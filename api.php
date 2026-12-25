@@ -140,12 +140,16 @@ if ($do === 'chat') {
     Db::insert('chat', ['table_id' => $t['id'], 'user_id' => $uid, 'kind' => $kind, 'message' => $msg, 'created_at' => time()]);
     Db::run('UPDATE poker_game_tables SET version=version+1 WHERE id=?', [$t['id']]);
 } else {
+    if ($do === 'throw') {
+        Security::throttle("throw|$uid", 5, 10, 'Došli vám veci na hádzanie. Chvíľu počkajte.');
+    }
     $command = match ($do) {
         'act'    => static fn(Engine $e) => $e->act($uid, (string)($in['action'] ?? ''), $amount, (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0)),
         'sit'    => static fn(Engine $e) => $e->sit($uid, (int)($in['seat'] ?? 0), $amount),
         'unwait' => static fn(Engine $e) => $e->stopWaiting($uid),
         'topup'  => static fn(Engine $e) => $e->topUp($uid, $amount),
         'sitout' => static fn(Engine $e) => $e->sitOut($uid, !empty($in['out'])),
+        'throw'  => static fn(Engine $e) => $e->throwAt($uid, (int)($in['seat'] ?? 0), (string)($in['item'] ?? '')),
         'show'   => static fn(Engine $e) => $e->show($uid),
         'leave'  => static fn(Engine $e) => $e->leave($uid),
         'start'  => static fn(Engine $e) => $e->start($user),

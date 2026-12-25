@@ -459,3 +459,30 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 .emoji{position:absolute;left:0;top:0;font-size:3.200rem;line-height:1;width:64px;height:64px;display:grid;place-items:center;filter:drop-shadow(0 5px 6px rgba(0,0,0,.5))}
 .spark{position:absolute;left:0;top:0;width:9px;height:9px;border-radius:2px;background:linear-gradient(135deg,#fff3c0,#e0a020)}
 @media(orientation:landscape) and (max-height:520px){.deck{scale:.7;transform-origin:0 0}.emoji{font-size:2.400rem}.felt::after{top:44%;width:24%}}
+
+/* hráč a hádzanie */
+.seat:not(.hero) .who,.seat:not(.hero) .plate[role=button]{cursor:pointer}
+.react-list p{grid-column:1/-1;margin:.3rem .3rem .2rem;font-size:.85rem;line-height:1.25;color:var(--dim)}
+.person{grid-area:2/1/3/2;position:absolute;left:0;right:0;bottom:.5rem;margin:0 auto;z-index:20;width:min(25rem,calc(100% - 1rem));background:linear-gradient(#4a2432,#2c121c);border:1px solid rgba(222,178,96,.5);border-radius:.9rem;padding:.7rem .8rem .8rem;box-shadow:0 12px 34px rgba(0,0,0,.65);animation:rise .18s ease-out}
+.person[hidden]{display:none}
+.person-head{display:flex;align-items:center;gap:.7rem;line-height:1.2}
+.person-head>div{flex:1;min-width:0}
+.person-head b{display:block;font-size:1.15rem;overflow-wrap:anywhere}
+.person-head .avatar{width:48px;height:48px}
+.person-head .btn-close{padding:.8rem;align-self:flex-start}
+.person p{margin:.5rem 0 0;line-height:1.3}
+.stars{margin-left:.5rem;padding:.05rem .45rem;border-radius:.4rem;font-size:.85rem;font-weight:650;color:var(--ink);background:#9fd8a9}
+.stars.s2{background:var(--mustard)}.stars.s3{background:#ff9c8c}
+.throws{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.7rem}
+.throws button{border:1px solid var(--line);border-radius:.6rem;background:rgba(0,0,0,.22);color:var(--cream);padding:.35rem 0 .3rem;line-height:1.1}
+.throws button:hover{background:var(--room-3)}.throws button:active{transform:scale(.95)}
+.throws span{display:block;font-size:1.9rem;line-height:1.15}.throws small{font-size:.85rem}
+.thrown{position:absolute;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;font-size:2.200rem;line-height:1;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45))}
+.splat{position:absolute;left:0;top:0;transform-origin:50% 50%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.drop{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%}
+.drop.petal{width:12px;height:9px;border-radius:80% 10% 80% 30%}
+@keyframes rise{from{opacity:0;translate:0 12px}}
+.seat{pointer-events:none}.seat .who,.seat .plate,.seat button{pointer-events:auto}
+.seat.talks{z-index:8}
+.left-side:not(.hero) .bubble{left:0;transform:none}.right-side .bubble{left:auto;right:0;transform:none}
+.top-side .bubble{bottom:auto;top:calc(100% + 4px)}

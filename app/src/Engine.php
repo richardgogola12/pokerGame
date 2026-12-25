@@ -150,6 +150,10 @@ final class Engine
                 'away' => $s && !$u['is_bot'] && $s['last_seen_at'] < $sec - 25,
                 'inHand' => (bool)$p,
             ];
+            if ($u['is_bot']) {
+                $style = Bot::style($u['username']);
+                $row += ['title' => $style['title'], 'stars' => $style['stars'], 'about' => $style['about']];
+            }
             if ($p) {
                 $row += [
                     'bet' => $p['bet'], 'folded' => (bool)$p['folded'], 'allIn' => (bool)$p['all_in'],
@@ -733,6 +737,7 @@ final class Engine
             );
             $this->hp[$no]['bet'] = 0;
         }
+        $this->botTalk($showdown);
         $this->h['result'] = json_encode(['showdown' => $showdown, 'pots' => $out], JSON_UNESCAPED_UNICODE);
         $this->h['stage'] = 'done';
         $this->h['turn_seat'] = null;
@@ -808,11 +813,94 @@ final class Engine
 
     private function botTurn(int $no): void
     {
+        $style = Bot::style($this->seats[$no]['username']);
         [$action, $amount] = Bot::decide(
             $this->hole($no), Cards::parse($this->h['board']), count($this->live()) - 1,
-            $this->legal($no), $this->h['pot'], $this->h['big_blind'], $this->h['current_bet']
+            $this->legal($no), $this->h['pot'], $this->h['big_blind'], $this->h['current_bet'],
+            $style, $style['moody'] && $this->upset($no)
         );
         $this->apply($no, $action, $amount);
+    }
+
+    /** Prehral tento bot v posledných štyroch hrách pri stole veľký bank? */
+    private function upset(int $no): bool
+    {
+        return (bool)Db::value(
+            'SELECT 1 FROM poker_game_hand_players p JOIN poker_game_hands h ON h.id=p.hand_id
+             WHERE h.table_id=? AND h.hand_no>=? AND h.id<>? AND p.user_id=? AND p.committed>p.won+15*h.big_blind LIMIT 1',
+            [$this->t['id'], $this->h['hand_no'] - 4, $this->h['id'], $this->seats[$no]['user_id']]
+        );
+    }
+
+    // ------------------------------------------------------------------ reči a hádzanie
+
+    /** Čo sa dá po hráčovi hodiť. */
+    public const ITEMS = ['🍅', '🥚', '🍺', '🌹'];
+
+    private function post(int $no, string $kind, string $message): void
+    {
+        Db::insert('chat', ['table_id' => $this->t['id'], 'user_id' => $this->seats[$no]['user_id'], 'kind' => $kind, 'message' => $message, 'created_at' => intdiv($this->now, 1000)]);
+        $this->changed = true;
+    }
+
+    private function botSays(int $no, string $event): void
+    {
+        $line = Bot::line($this->seats[$no]['username'], $event);
+        $this->post($no, mb_strlen($line) < 3 ? 'emote' : 'bot', $line);
+    }
+
+    /** Po skončení hry sa občas ozve jeden z botov. Z hlášok sa nedajú vyčítať zakryté karty. */
+    private function botTalk(bool $showdown): void
+    {
+        $won = $lost = [];
+        foreach ($this->hp as $no => $p) {
+            if (($this->seats[$no]['user_id'] ?? 0) !== $p['user_id']) {
+                continue;
+            }
+            if ($p['won'] > $p['committed']) {
+                $won[] = $no;
+            } elseif ($p['committed'] >= 15 * $this->h['big_blind']) {
+                $lost[] = $no;
+            }
+        }
+        $isBot = fn(int $no): bool => (bool)$this->seats[$no]['is_bot'];
+        $big = $this->h['pot'] >= 25 * $this->h['big_blind'];
+        $roll = random_int(1, 100);
+        $losers = array_values(array_filter($lost, $isBot));
+        if ($losers && $won && $roll <= 45) {
+            $no = $losers[array_rand($losers)];
+            $this->botSays($no, 'lose');
+            if ($roll <= 15) {
+                $this->post($no, 'throw', self::ITEMS[array_rand(self::ITEMS)] . ' ' . $this->seats[$won[0]]['username']);
+            }
+        } elseif ($won && $isBot($won[0]) && $roll <= ($big ? 55 : 14)) {
+            $this->botSays($won[0], $showdown ? 'win' : 'steal');
+        }
+    }
+
+    /** Hodí vec po inom hráčovi. Zasiahnutý bot sa občas ozve alebo hodí niečo naspäť. */
+    public function throwAt(int $userId, int $no, string $item): void
+    {
+        $from = $this->mySeat($userId);
+        if (!in_array($item, self::ITEMS, true)) {
+            throw new GameError('Toto sa hodiť nedá.');
+        }
+        if (!isset($this->seats[$no]) || $no === $from) {
+            throw new GameError('Na tomto mieste nie je po kom hádzať.');
+        }
+        $this->post($from, 'throw', "$item {$this->seats[$no]['username']}");
+        if (!$this->seats[$no]['is_bot']) {
+            return;
+        }
+        $roll = random_int(1, 100);
+        $kind = in_array($item, ['🍅', '🥚'], true) ? 'hit' : 'gift';
+        if ($roll <= 60) {
+            $this->botSays($no, $kind);
+        }
+        if ($roll > 45) {
+            $back = $kind === 'gift' ? $item : ['🍅', '🥚'][random_int(0, 1)];
+            $this->post($no, 'throw', "$back {$this->seats[$from]['username']}");
+        }
     }
 
     private function timeout(int $no): void

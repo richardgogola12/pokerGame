@@ -5,7 +5,7 @@ const Stage = (() => {
   const $ = id => document.getElementById(id);
   const stage = $('stage');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const on = { sit: null, kick: null };   // akcie doplní živá hra
+  const on = { sit: null, kick: null, person: null };   // akcie doplní živá hra
 
   let S = null;            // posledný vykreslený stav
   let deadline = 0;        // čas konca ťahu v performance.now()
@@ -75,6 +75,22 @@ const Stage = (() => {
     '😡': () => { voice(120, 85, 0, .55, 380, .8); voice(127, 80, .05, .6, 700, .5); noise(0, .5, 240, .35); },
     '🍀': () => [1047, 1319, 1568, 2093, 2637].forEach((f, i) => { tone(f, i * .07, .5, .07); tone(f * 2, i * .07, .25, .025); }),
     '🤔': () => { voice(180, 165, 0, .3, 330, .6); voice(165, 235, .32, .45, 360, .6); },
+  });
+  /** Šum s kĺzavou výškou: let vzduchom, čľup, praskanie. */
+  function sweep(from, to, at, len, vol, q = 1.2) {
+    const n = Math.floor(audio.sampleRate * len), b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0), t = audio.currentTime + at;
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * .3); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    s.connect(f).connect(g).connect(audio.destination); s.start(t);
+  }
+  Object.assign(SOUND, {
+    whoosh: () => sweep(500, 1900, 0, .5, .3),
+    'hit🍅': () => { sweep(900, 180, 0, .2, .9, .8); voice(190, 70, 0, .16, 300, .7); noise(.1, .25, 700, .25); },
+    'hit🥚': () => { noise(0, .03, 3200, .9); noise(.035, .03, 2300, .7); sweep(1200, 260, .05, .28, .6, .8); },
+    'hit🍺': () => { [2150, 3280, 4870].forEach((f, i) => tone(f, 0, .55 - i * .12, .09)); [2150 * 1.03, 3280 * 1.03].forEach(f => tone(f, .09, .4, .05)); sweep(5200, 2600, .15, .8, .12, .5); },
+    'hit🌹': () => [659, 831, 988, 1319].forEach((f, i) => tone(f, i * .1, .7, .08)),
   });
   function play(name) { if (pref.sound && audio && audio.state === 'running' && SOUND[name]) SOUND[name](); }
 
@@ -192,6 +208,10 @@ const Stage = (() => {
     }
     const state = s.gone ? 'Odišiel hráč' : s.leaving ? 'Odchádza' : s.sitOut ? (s.stack || S.tour ? 'Pauza' : 'Bez žetónov') : s.away ? 'Odpojený' : S.tour && S.tour.state === 'wait' ? 'Pripravený' : num(s.stack);
     const plate = h('div', 'plate', h('span', 'nm', s.name), h('span', 'st', state));
+    if (on.person && !hero && !s.gone) {
+      plate.tabIndex = 0; plate.setAttribute('role', 'button');
+      plate.setAttribute('aria-label', `${s.name}, ${state}. Zobraziť hráča`);
+    }
     const la = lastAction(s);
     if (la && !(hero && !la[0])) plate.append(h('span', `act ${la[0]}`, la[1]));
 
@@ -214,7 +234,8 @@ const Stage = (() => {
     if (s.folded) el.classList.add('folded');
     el.classList.add([5, 6, 7, 8].includes(slot) ? 'right-side' : 'left-side');
     const b = bubbles.get(s.name);
-    if (b) el.append(h('div', 'bubble', b.text));
+    if (slot === 4 || slot === 5) el.classList.add('top-side');
+    if (b) { el.append(h('div', 'bubble', b.text)); el.classList.add('talks'); }
     return el;
   }
 
@@ -399,6 +420,98 @@ const Stage = (() => {
     ], { duration: 2600, easing: 'ease-out' }).onfinish = () => b.remove();
   }
 
+  /* ------------------------------------------------------------ hádzanie po hráčoch */
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const SVG = 'http://www.w3.org/2000/svg';
+  /** Nepravidelná škvrna s výbežkami, vždy iná. */
+  function blob(color, size, rough) {
+    const n = 22, pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 2 * Math.PI, d = size * (i % 2 ? rnd(1 - rough, 1 - rough * .7) : Math.random() < .4 ? 1 : rnd(1 - rough, 1 - rough * .4));
+      pts.push([50 + Math.cos(a) * d, 50 + Math.sin(a) * d]);
+    }
+    const mid = (a, b) => `${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`;
+    const el = document.createElementNS(SVG, 'path');
+    el.setAttribute('d', `M${mid(pts[n - 1], pts[0])}` + pts.map((p, i) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${mid(p, pts[(i + 1) % n])}`).join('') + 'Z');
+    el.setAttribute('fill', color);
+    return el;
+  }
+  const SPLAT = {
+    '🍅': { drops: ['#c9281c', '#e8503a', '#ffd27a'], make: () => [blob('#a51b13', 48, .42), blob('#d93424', 41, .4), blob('#f0644c', 18, .3), blob('#ffd98a', 5, .2)] },
+    '🥚': { drops: ['#fffbe9', '#ffc531', '#f3ead2'], make: () => [blob('#fffaf0', 48, .35), blob('#fff', 38, .3), blob('#f2a50c', 17, .08), blob('#ffcf4a', 12, .1)] },
+    '🍺': { drops: ['#f3b02c', '#fff6da', '#e2941a'], make: () => [blob('#eda92a', 46, .38), blob('#fff4d6', 34, .3), blob('#ffffff', 20, .25)] },
+    '🌹': { drops: ['#d1173a', '#f04a63', '#8f0f2a'], make: null },
+  };
+  function middle(no) {
+    const el = drawn[no] && drawn[no].el.querySelector('.who');
+    if (!el) return null;
+    const r = el.getBoundingClientRect(), box = stage.getBoundingClientRect();
+    return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, w: r.width };
+  }
+  /** Vec preletí cez stôl, dopadne na hráča a zanechá stopu. */
+  function hurl(fromName, toName, item, delay = 0) {
+    setTimeout(() => {
+      const no = name => S && S.seats.find(s => s.name === name && !s.gone)?.no;
+      const a = middle(no(fromName)), b = middle(no(toName)), fx = SPLAT[item];
+      if (!a || !b || !fx || document.hidden) return;
+      if (calm.matches) { play('hit' + item); splat(b, item); return; }
+      const el = h('div', 'thrown', item), far = Math.hypot(b.x - a.x, b.y - a.y), up = Math.min(130, 45 + far * .22), time = 480 + far * .55;
+      const at = (x, y, rot, k) => ({ transform: `translate(${x - 24}px,${y - 24}px) rotate(${rot}deg) scale(${k})` });
+      $('fx').append(el);
+      const path = [];
+      for (let i = 0; i <= 10; i++) { const t = i / 10; path.push(at(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - up * 4 * t * (1 - t), item === '🍺' ? -25 * Math.sin(t * Math.PI) : 540 * t, .7 + 1.1 * Math.sin(t * Math.PI) + .3 * t)); }
+      el.animate(path, { duration: time, easing: 'linear' }).onfinish = () => {
+        el.remove();
+        play('hit' + item);
+        splat(b, item);
+        const who = drawn[no(toName)]?.el.querySelector('.who');
+        if (who) who.animate([{ transform: 'none' }, { transform: 'translate(-5px,3px) rotate(-9deg)' }, { transform: 'translate(5px,-2px) rotate(8deg)' }, { transform: 'translate(-3px,1px) rotate(-4deg)' }, { transform: 'none' }], { duration: 420 });
+        if (S.me.seat === no(toName) && navigator.vibrate) { try { navigator.vibrate(70); } catch { /* nepodporované */ } }
+      };
+      play('whoosh');
+    }, delay);
+  }
+  function splat(p, item) {
+    const { make, drops } = SPLAT[item];
+    if (make) {
+      const svg = document.createElementNS(SVG, 'svg'), size = p.w * 1.55, x = p.x - size / 2, y = p.y - size / 2, rot = rnd(0, 360);
+      svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'splat');
+      svg.style.width = svg.style.height = size + 'px';
+      svg.append(...make());
+      $('fx').append(svg);
+      const at = (dy, kx, ky) => `translate(${x}px,${y + dy}px) scale(${kx},${ky}) rotate(${rot}deg)`;
+      svg.animate([
+        { transform: at(0, .25, .25), opacity: 1 }, { transform: at(0, 1.12, 1.12), opacity: 1, offset: .05 }, { transform: at(0, 1, 1), opacity: 1, offset: .1 },
+        { transform: at(3, 1, 1.02), opacity: 1, offset: .5, easing: 'ease-in' }, { transform: at(22, .92, 1.12), opacity: 0 },
+      ], { duration: 3000 }).onfinish = () => svg.remove();
+    } else {
+      const el = h('div', 'thrown', item);
+      $('fx').append(el);
+      const at = (dy, k) => `translate(${p.x - 24}px,${p.y - 24 + dy}px) scale(${k})`;
+      el.animate([{ transform: at(0, 1), opacity: 1 }, { transform: at(-6, 1.35), opacity: 1, offset: .12 }, { transform: at(0, 1.1), opacity: 1, offset: .8 }, { transform: at(-14, 1), opacity: 0 }], { duration: 2600 }).onfinish = () => el.remove();
+    }
+    if (calm.matches) return;
+    for (let i = 0; i < 16; i++) {
+      const el = h('i', make ? 'drop' : 'drop petal'), ang = rnd(0, 2 * Math.PI), v = rnd(24, 85), dx = Math.cos(ang) * v, dy = Math.sin(ang) * v - 22;
+      el.style.background = drops[i % drops.length];
+      el.style.opacity = 0;
+      $('fx').append(el);
+      el.animate([
+        { transform: `translate(${p.x}px,${p.y}px) scale(1)`, opacity: 1 },
+        { transform: `translate(${p.x + dx}px,${p.y + dy}px) rotate(${rnd(60, 220)}deg) scale(1)`, opacity: 1, offset: .4, easing: 'ease-in' },
+        { transform: `translate(${p.x + dx * 1.25}px,${p.y + dy + 80}px) rotate(${rnd(200, 420)}deg) scale(.6)`, opacity: 0 },
+      ], { duration: make ? rnd(500, 800) : rnd(1200, 1900), easing: 'ease-out' }).onfinish = () => el.remove();
+    }
+  }
+  const pick = e => {
+    const seat = e.target.closest('.seat');
+    if (!on.person || !seat || e.target.closest('button') || seat.classList.contains('hero') || !e.target.closest('.who,.plate')) return;
+    e.preventDefault();
+    on.person(+seat.dataset.no);
+  };
+  $('seats').addEventListener('click', pick);
+  $('seats').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') pick(e); });
+
   // Časomiera okolo postavičky
   (function clock() {
     if (S && S.hand && S.hand.turn !== null && S.hand.left !== null) {
@@ -452,5 +565,5 @@ const Stage = (() => {
   let rz = 0;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S) { arrivals.clear(); drawSeats(true); drawBets(); } }, 120); });
 
-  return { on, apply, reset, react, play, pref, line, say, stage };
+  return { on, apply, reset, react, hurl, play, pref, line, say, stage };
 })();

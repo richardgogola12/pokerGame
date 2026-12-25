@@ -367,6 +367,27 @@ $e = peek($t);
 ok($e->t['auto_bots'] === 0 && $bots($e) === 2, 'odobratého bota nenahradí ďalší');
 Engine::close($t);
 
+echo "Povahy botov a hádzanie\n";
+$names = array_column(Db::all('SELECT username FROM poker_game_users WHERE is_bot=1'), 'username');
+ok(count(array_unique(array_map(static fn($n) => Bot::style($n)['title'], $names))) === count($names), 'každý bot má vlastnú povahu');
+$short = true;
+foreach ($names as $n) {
+    foreach (['win', 'steal', 'lose', 'hit', 'gift'] as $event) {
+        for ($i = 0; $i < 12; $i++) {
+            $short = $short && mb_strlen(Bot::line($n, $event)) <= 60;
+        }
+    }
+}
+ok($short, 'hlášky sa zmestia do bubliny');
+[$t, $u] = setup([1000, 1000]);
+$throw = static fn(int $who, int $seat, string $what) => Engine::run($t, static fn($g) => $g->throwAt($who, $seat, $what));
+$throw($u[0], 2, '🍅');
+$last = Db::one('SELECT kind, message, user_id FROM poker_game_chat WHERE table_id=? ORDER BY id DESC LIMIT 1', [$t]);
+ok($last['kind'] === 'throw' && $last['user_id'] === $u[0] && str_starts_with($last['message'], '🍅 t'), 'hodená paradajka je v priebehu hry');
+ok(rejected(fn() => $throw($u[0], 1, '🍅')) && rejected(fn() => $throw($u[0], 5, '🍅')), 'po sebe ani do prázdna sa nehádže');
+ok(rejected(fn() => $throw($u[0], 2, '💣')) && rejected(fn() => $throw($v[0], 2, '🍅')), 'neznáma vec ani hráč mimo stola neprejde');
+Engine::close($t);
+
 echo "Upozornenia\n";
 foreach (['https://evil.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.sk/x', 'https://127.0.0.1/x', 'https://a@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x'] as $bad) {
     ok(rejected(fn() => Push::subscribe($u[0], $bad, str_repeat('A', 87), str_repeat('A', 22))), "odmietne $bad");

@@ -277,10 +277,15 @@
     for (const m of list) {
       if (m.id <= chatId) continue;
       chatId = m.id;
-      line('', [h('b', '', m.name + ': '), m.message]);
+      const [item, ...who] = m.message.split(' '), target = who.join(' ');
+      line(m.kind === 'throw' ? 'sys' : '', m.kind === 'throw' ? `${m.name}: ${item} pre hráča ${target}` : [h('b', '', m.name + ': '), m.message]);
       if (first) continue;
       if (!m.mine && !$('side').classList.contains('open') && m.kind === 'text') $('unread').hidden = false;
-if (m.kind === 'emote') Stage.react(m.name, m.message);
+      // Boti odpovedajú až po chvíli, aby to vyzeralo prirodzene.
+      const bot = S.seats.some(s => s.name === m.name && s.bot);
+      if (m.kind === 'throw') Stage.hurl(m.name, target, item, bot ? 1700 : 0);
+      else if (bot) setTimeout(() => (m.kind === 'emote' ? Stage.react(m.name, m.message) : say(m.name, { text: m.message, id: m.id }, 4500)), 1100);
+      else if (m.kind === 'emote') Stage.react(m.name, m.message);
       else say(m.name, { text: m.message.length > 60 ? m.message.slice(0, 58) + '…' : m.message, id: m.id }, 4500);
     }
   }
@@ -295,6 +300,35 @@ if (m.kind === 'emote') Stage.react(m.name, m.message);
   }
   $('btn-react').addEventListener('click', () => reactions($('react-list').hidden));
   addEventListener('pointerdown', e => { if (!e.target.closest('#react')) reactions(false); });
+
+  /* ------------------------------------------------------------ hráč: kto to je a čo po ňom hodiť */
+  const person = $('person');
+  const ITEMS = [['🍅', 'paradajku'], ['🥚', 'vajce'], ['🍺', 'pivo'], ['🌹', 'ružu']];
+  const closePerson = () => { person.hidden = true; };
+  function openPerson(no) {
+    const s = S.seats.find(x => x.no === no && !x.gone);
+    if (!s) return;
+    reactions(false);
+    const x = h('button', 'btn-close'); x.type = 'button'; x.setAttribute('aria-label', 'Zavrieť');
+    x.addEventListener('click', closePerson);
+    const level = s.bot ? h('span', `stars s${s.stars}`, ['', 'ľahký súper', 'stredný súper', 'ťažký súper'][s.stars]) : null;
+    person.replaceChildren(h('div', 'person-head', icon('a-' + s.avatar, 'avatar'), h('div', '', h('b', '', s.name), h('span', '', s.bot ? s.title : `${num(s.stack)} žetónov`, level)), x),
+      ...(s.bot ? [h('p', '', s.about)] : []),
+      S.me.seat ? h('div', 'throws', ...ITEMS.map(([item, name]) => {
+        const b = h('button', '', h('span', '', item), h('small', '', name)); b.type = 'button';
+        b.setAttribute('aria-label', `Hodiť ${name}, ${s.name}`);
+        b.addEventListener('click', async () => {
+          closePerson();
+          try { apply(await api('throw', { t: code, chat: chatId, seat: no, item })); } catch (e) { say2(e); }
+        });
+        return b;
+      })) : h('p', 'muted', 'Hádzať môže iba ten, kto sedí pri stole.'));
+    person.hidden = false;
+  }
+  Stage.on.person = openPerson;
+  addEventListener('pointerdown', e => { if (!e.target.closest('#person')) closePerson(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closePerson(); });
+
   async function chat(kind, message) {
     try { apply(await api('chat', { t: code, chat: chatId, kind, message })); return true; } catch (e) { say2(e); return false; }
   }
