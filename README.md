@@ -1,0 +1,42 @@
+# Poker s kamarátmi
+
+Texas Hold'em pre viacerých hráčov v prehliadači. PHP, MySQL a Bootstrap, bez frameworku, bez cronu a bez WebSocketov, takže beží na bežnom webhostingu.
+
+## Čo hra vie
+
+- stoly pre 2 až 9 hráčov, verejné alebo súkromné s odkazom a voliteľným heslom
+- blindy, navyšovanie, all-in, hlavný a vedľajšie banky, delenie banku, časový limit na ťah
+- žetóny s vkladom, dokúpením, denníkom pohybov a žetónmi zadarmo každé 4 hodiny
+- boti, chat, reakcie, história hier, rebríček, pravidlá
+- ovládanie prispôsobené telefónu, inštalácia na plochu (PWA)
+- správa hráčov a stolov, aktualizácia z tohto repozitára jedným tlačidlom
+
+## Inštalácia
+
+Treba PHP 8.1+ s rozšíreniami pdo_mysql, openssl, mbstring, curl a zip, MySQL 5.7+ alebo MariaDB 10.3+ a https.
+
+1. Nahrajte súbory na hosting. Priečinok `tests` nahrávať netreba.
+2. Skopírujte `app/config.example.php` ako `app/config.php`, doplňte databázu, `app_key` a `setup_key`.
+3. Otvorte `install.php`, zadajte `setup_key` a vytvorte účet správcu. Tabuľky `poker_game_*` vzniknú samy.
+4. `install.php` potom môžete z hostingu zmazať.
+
+`app/config.php` nikdy nedávajte do repozitára. `app_key` po spustení nemeňte, šifrujú sa ním karty.
+
+## Aktualizácie
+
+Správca vidí novú verziu v časti Správa a nainštaluje ju po zadaní hesla. Pred prepísaním sa kontroluje syntax PHP a vytvorí sa záloha v `app/storage`. `app/config.php` ostáva nedotknutý.
+
+Vydanie novej verzie: zvýšte číslo v `app/VERSION` (mení aj verziu cache v prehliadačoch), zmeny databázy pridajte ako ďalší súbor do `app/migrations` a zlúčte do `main`. Kto môže zapisovať do vetvy `main`, ten rozhoduje o kóde na hostingu, preto si účet na GitHube chráňte dvojfázovým overením.
+
+## Bezpečnosť
+
+- karty rozdáva server cez `random_int`, v databáze sú šifrované AES-256-GCM a prehliadač dostane iba vlastné a vyložené
+- každý ťah beží v transakcii so zamknutým stolom a poradovým číslom, zopakovaný alebo súbežný ťah sa odmietne
+- heslá cez `password_hash`, v databáze sú iba odtlačky relácií, CSRF token, obmedzenie počtu pokusov, prísna Content-Security-Policy
+- zásahy správcu vyžadujú heslo a zapisujú sa do denníka
+
+## Testy
+
+`php tests/run.php --full` nad testovacou databázou s vytvorenými tabuľkami, nikdy nie nad ostrou.
+
+Bootstrap (MIT) a písma Sofia Sans (OFL) sú priložené v `assets`.

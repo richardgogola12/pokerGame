@@ -1,0 +1,195 @@
+CREATE TABLE IF NOT EXISTS poker_game_settings (
+  name VARCHAR(50) NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INT UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(20) NOT NULL,
+  pass_hash VARCHAR(255) NOT NULL,
+  recovery_hash VARCHAR(255) NOT NULL DEFAULT '',
+  role VARCHAR(10) NOT NULL DEFAULT 'player',
+  is_bot TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  is_banned TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  avatar VARCHAR(20) NOT NULL DEFAULT 'liska',
+  chips BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  bonus_at INT UNSIGNED NOT NULL DEFAULT 0,
+  hands_played INT UNSIGNED NOT NULL DEFAULT 0,
+  hands_won INT UNSIGNED NOT NULL DEFAULT 0,
+  biggest_pot BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  net_chips BIGINT NOT NULL DEFAULT 0,
+  best_score INT UNSIGNED NOT NULL DEFAULT 0,
+  best_hand VARCHAR(60) NOT NULL DEFAULT '',
+  created_at INT UNSIGNED NOT NULL,
+  last_seen_at INT UNSIGNED NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_sessions (
+  token_hash CHAR(64) NOT NULL PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  ip_hash CHAR(64) NOT NULL,
+  user_agent VARCHAR(190) NOT NULL DEFAULT '',
+  created_at INT UNSIGNED NOT NULL,
+  last_seen_at INT UNSIGNED NOT NULL,
+  expires_at INT UNSIGNED NOT NULL,
+  KEY ix_user (user_id),
+  KEY ix_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_throttle (
+  key_hash CHAR(64) NOT NULL PRIMARY KEY,
+  hits INT UNSIGNED NOT NULL,
+  window_start INT UNSIGNED NOT NULL,
+  KEY ix_window (window_start)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_tables (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  code CHAR(10) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  name VARCHAR(40) NOT NULL,
+  owner_id INT UNSIGNED NOT NULL,
+  is_private TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  pass_hash VARCHAR(255) NOT NULL DEFAULT '',
+  max_seats TINYINT UNSIGNED NOT NULL,
+  small_blind INT UNSIGNED NOT NULL,
+  big_blind INT UNSIGNED NOT NULL,
+  min_buyin INT UNSIGNED NOT NULL,
+  max_buyin INT UNSIGNED NOT NULL,
+  turn_time SMALLINT UNSIGNED NOT NULL,
+  is_open TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  version BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  due_at BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  dealer_seat TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  hand_no INT UNSIGNED NOT NULL DEFAULT 0,
+  hand_id INT UNSIGNED NULL,
+  created_at INT UNSIGNED NOT NULL,
+  active_at INT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_code (code),
+  KEY ix_open (is_open, is_private),
+  KEY ix_active (is_open, active_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_members (
+  table_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  joined_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (table_id, user_id),
+  KEY ix_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_seats (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  table_id INT UNSIGNED NOT NULL,
+  seat_no TINYINT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  stack BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  pending BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  sit_out TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  sit_out_at INT UNSIGNED NOT NULL DEFAULT 0,
+  leave_next TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  missed TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  last_seen_at INT UNSIGNED NOT NULL,
+  joined_at INT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_seat (table_id, seat_no),
+  UNIQUE KEY uq_user (table_id, user_id),
+  KEY ix_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_hands (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  table_id INT UNSIGNED NOT NULL,
+  hand_no INT UNSIGNED NOT NULL,
+  small_blind INT UNSIGNED NOT NULL,
+  big_blind INT UNSIGNED NOT NULL,
+  stage VARCHAR(10) NOT NULL,
+  board VARCHAR(20) NOT NULL DEFAULT '',
+  deck_enc VARCHAR(400) NOT NULL DEFAULT '',
+  dealer_seat TINYINT UNSIGNED NOT NULL,
+  sb_seat TINYINT UNSIGNED NOT NULL,
+  bb_seat TINYINT UNSIGNED NOT NULL,
+  current_bet BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  min_raise BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  turn_seat TINYINT UNSIGNED NULL,
+  act_at BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  seq INT UNSIGNED NOT NULL DEFAULT 0,
+  pot BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  result TEXT NULL,
+  started_at INT UNSIGNED NOT NULL,
+  ended_at INT UNSIGNED NULL,
+  KEY ix_table (table_id, hand_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_hand_players (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  hand_id INT UNSIGNED NOT NULL,
+  seat_no TINYINT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  hole_enc VARCHAR(120) NOT NULL,
+  start_stack BIGINT UNSIGNED NOT NULL,
+  bet BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  committed BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  acted TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  folded TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  all_in TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  shown TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  won BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  hand_name VARCHAR(60) NOT NULL DEFAULT '',
+  UNIQUE KEY uq_hand_seat (hand_id, seat_no),
+  KEY ix_user (user_id, hand_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_actions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  hand_id INT UNSIGNED NOT NULL,
+  seq INT UNSIGNED NOT NULL,
+  seat_no TINYINT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  stage VARCHAR(10) NOT NULL,
+  action VARCHAR(10) NOT NULL,
+  amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at INT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_seq (hand_id, seq)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_chat (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  table_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  kind VARCHAR(10) NOT NULL DEFAULT 'text',
+  message VARCHAR(200) NOT NULL,
+  created_at INT UNSIGNED NOT NULL,
+  KEY ix_table (table_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_transactions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  amount BIGINT NOT NULL,
+  balance BIGINT UNSIGNED NOT NULL,
+  kind VARCHAR(20) NOT NULL,
+  table_id INT UNSIGNED NULL,
+  created_at INT UNSIGNED NOT NULL,
+  KEY ix_user (user_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_audit (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL,
+  event VARCHAR(40) NOT NULL,
+  detail VARCHAR(255) NOT NULL DEFAULT '',
+  ip_hash CHAR(64) NOT NULL DEFAULT '',
+  created_at INT UNSIGNED NOT NULL,
+  KEY ix_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO poker_game_users (username, pass_hash, is_bot, avatar, created_at) VALUES
+  ('Bot Bety', '!', 1, 'macka', UNIX_TIMESTAMP()),
+  ('Bot Cyril', '!', 1, 'medved', UNIX_TIMESTAMP()),
+  ('Bot Dorota', '!', 1, 'sova', UNIX_TIMESTAMP()),
+  ('Bot Edo', '!', 1, 'zaba', UNIX_TIMESTAMP()),
+  ('Bot Fero', '!', 1, 'panda', UNIX_TIMESTAMP()),
+  ('Bot Gita', '!', 1, 'zajac', UNIX_TIMESTAMP()),
+  ('Bot Hugo', '!', 1, 'jazvec', UNIX_TIMESTAMP()),
+  ('Bot Iveta', '!', 1, 'liska', UNIX_TIMESTAMP());

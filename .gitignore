@@ -1,0 +1,6 @@
+# Tajné údaje a zálohy nikdy nepatria do repozitára
+/app/config.php
+/app/storage/*
+!/app/storage/.htaccess
+!/app/storage/index.html
+*.zip

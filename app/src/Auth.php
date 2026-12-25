@@ -1,0 +1,254 @@
+<?php
+declare(strict_types=1);
+defined('POKER') or exit;
+
+final class Auth
+{
+    private const COOKIE = 'pg_session';
+    private const LIFETIME = 30 * 86400;
+    private const IDLE = 7 * 86400;
+    public const AVATARS = ['liska', 'medved', 'macka', 'sova', 'zaba', 'panda', 'zajac', 'jazvec'];
+    public const START_CHIPS = 10000;
+
+    private static ?array $user = null;
+    private static ?string $token = null;
+
+    public static function token(): string
+    {
+        if (self::$token === null) {
+            $t = $_COOKIE[self::COOKIE] ?? '';
+            self::$token = is_string($t) && preg_match('/^[0-9a-f]{64}$/', $t) ? $t : '';
+        }
+        return self::$token;
+    }
+
+    public static function user(): ?array
+    {
+        if (self::$user !== null || self::token() === '') {
+            return self::$user;
+        }
+        $hash = hash('sha256', self::token());
+        $now = time();
+        $row = Db::one(
+            'SELECT u.*, s.last_seen_at AS session_seen FROM poker_game_sessions s
+             JOIN poker_game_users u ON u.id = s.user_id
+             WHERE s.token_hash=? AND s.expires_at>? AND s.last_seen_at>? AND u.is_banned=0 AND u.is_bot=0',
+            [$hash, $now, $now - self::IDLE]
+        );
+        if (!$row) {
+            self::$token = ''; // neplatná cookie nesmie slúžiť ani ako základ CSRF tokenu
+            return null;
+        }
+        if ($now - $row['session_seen'] > 60) {
+            Db::run('UPDATE poker_game_sessions SET last_seen_at=? WHERE token_hash=?', [$now, $hash]);
+            Db::run('UPDATE poker_game_users SET last_seen_at=? WHERE id=?', [$now, $row['id']]);
+        }
+        unset($row['session_seen']);
+        return self::$user = $row;
+    }
+
+    public static function requireUser(): array
+    {
+        $u = self::user();
+        if (!$u) {
+            $next = basename((string)$_SERVER['SCRIPT_NAME']) === 'table.php' ? '?next=' . urlencode('table.php?t=' . query('t')) : '';
+            redirect('index.php' . $next);
+        }
+        return $u;
+    }
+
+    public static function requireAdmin(): array
+    {
+        $u = self::requireUser();
+        if ($u['role'] !== 'admin') {
+            redirect('lobby.php');
+        }
+        return $u;
+    }
+
+    /** Po prihlásení sa vracia iba na pozvánku k stolu, nikdy na cudziu adresu. */
+    public static function safeNext(string $next): string
+    {
+        return preg_match('/^table\.php\?t=[A-Z0-9]{10}$/', $next) ? $next : 'lobby.php';
+    }
+
+    public static function checkPassword(string $password, string $username): void
+    {
+        if (mb_strlen($password) < 10) {
+            throw new GameError('Heslo musí mať aspoň 10 znakov.');
+        }
+        if (strlen($password) > 72) {
+            throw new GameError('Heslo je príliš dlhé. Použite najviac 72 znakov bez diakritiky.');
+        }
+        $low = mb_strtolower($password);
+        if (str_contains($low, mb_strtolower($username))
+            || count(array_unique(mb_str_split($low))) < 5
+            || preg_match('/^(1234567890|0123456789|qwertyuiop|qwertzuiop|password|heslo)/', $low)) {
+            throw new GameError('Toto heslo sa dá ľahko uhádnuť. Zvoľte iné, napríklad štyri náhodné slová.');
+        }
+    }
+
+    /** @return array{0:int,1:string} id používateľa a záchranný kód, ktorý sa zobrazí iba raz */
+    public static function register(string $username, string $password, string $avatar, string $role = 'player'): array
+    {
+        $username = trim($username);
+        if (!preg_match('/^[\p{L}\p{N}_\-]{3,20}$/u', $username)) {
+            throw new GameError('Meno musí mať 3 až 20 znakov: písmená, číslice, pomlčku alebo podčiarkovník.');
+        }
+        self::checkPassword($password, $username);
+        $code = self::newRecoveryCode();
+        try {
+            $id = Db::tx(static function () use ($username, $password, $avatar, $role, $code): int {
+                $id = Db::insert('users', [
+                    'username' => $username,
+                    'pass_hash' => password_hash($password, PASSWORD_DEFAULT),
+                    'recovery_hash' => password_hash(self::normalizeCode($code), PASSWORD_DEFAULT),
+                    'role' => $role,
+                    'avatar' => in_array($avatar, self::AVATARS, true) ? $avatar : self::AVATARS[0],
+                    'created_at' => time(),
+                    'last_seen_at' => time(),
+                ]);
+                Wallet::add($id, self::START_CHIPS, 'start');
+                return $id;
+            });
+        } catch (PDOException $e) {
+            if (Db::isDuplicate($e)) {
+                throw new GameError('Toto meno už niekto používa. Vyberte si iné.');
+            }
+            throw $e;
+        }
+        return [$id, $code];
+    }
+
+    public static function login(string $username, string $password): int
+    {
+        $username = trim($username);
+        $lower = mb_strtolower($username);
+        $pair = 'login|' . Security::ip() . '|' . $lower;
+        Security::throttle('login-ip|' . Security::ip(), 40, 900);
+        Security::throttle($pair, 8, 900, 'Priveľa neúspešných pokusov. Skúste to znova o 15 minút.');
+        Security::throttle('login-user|' . $lower, 60, 900);
+
+        $u = Db::one('SELECT id, pass_hash, is_banned FROM poker_game_users WHERE username=? AND is_bot=0', [$username]);
+        if (!self::verify($password, $u['pass_hash'] ?? null)) {
+            Security::audit('login_fail', $username);
+            throw new GameError('Meno alebo heslo nesedí.');
+        }
+        if ($u['is_banned']) {
+            throw new GameError('Tento účet zablokoval správca.');
+        }
+        if (password_needs_rehash($u['pass_hash'], PASSWORD_DEFAULT)) {
+            Db::update('users', (int)$u['id'], ['pass_hash' => password_hash($password, PASSWORD_DEFAULT)]);
+        }
+        Security::throttleReset($pair);
+        self::startSession((int)$u['id']);
+        return (int)$u['id'];
+    }
+
+    /** Pri neznámom mene trvá rovnako dlho, aby čas odpovede neprezradil, či účet existuje. */
+    private static function verify(string $secret, ?string $hash): bool
+    {
+        if ($hash === null) {
+            password_hash($secret, PASSWORD_DEFAULT);
+            return false;
+        }
+        return password_verify($secret, $hash);
+    }
+
+    public static function startSession(int $userId): void
+    {
+        if (self::token() !== '') {
+            Db::run('DELETE FROM poker_game_sessions WHERE token_hash=?', [hash('sha256', self::token())]);
+        }
+        $token = bin2hex(random_bytes(32));
+        $now = time();
+        Db::insert('sessions', [
+            'token_hash' => hash('sha256', $token), 'user_id' => $userId, 'ip_hash' => Security::ipHash(),
+            'user_agent' => mb_substr(mb_scrub((string)($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 190),
+            'created_at' => $now, 'last_seen_at' => $now, 'expires_at' => $now + self::LIFETIME,
+        ]);
+        Security::cookie(self::COOKIE, $token, $now + self::LIFETIME);
+        self::$token = $token;
+        self::$user = null;
+        // Priebežné upratovanie, cron netreba.
+        Db::run('DELETE FROM poker_game_sessions WHERE expires_at<? OR last_seen_at<?', [$now, $now - self::IDLE]);
+        Db::run('DELETE FROM poker_game_throttle WHERE window_start<?', [$now - 86400]);
+        Db::run('DELETE FROM poker_game_audit WHERE created_at<?', [$now - 180 * 86400]);
+    }
+
+    public static function logout(): void
+    {
+        if (self::token() !== '') {
+            Db::run('DELETE FROM poker_game_sessions WHERE token_hash=?', [hash('sha256', self::token())]);
+        }
+        Security::cookie(self::COOKIE, '', 1);
+        self::$token = '';
+        self::$user = null;
+    }
+
+    public static function logoutEverywhere(int $userId): void
+    {
+        Db::run('DELETE FROM poker_game_sessions WHERE user_id=?', [$userId]);
+    }
+
+    public static function confirmPassword(array $user, string $password): void
+    {
+        Security::throttle('confirm|' . $user['id'], 8, 900);
+        if (!password_verify($password, $user['pass_hash'])) {
+            throw new GameError('Súčasné heslo nesedí.');
+        }
+        Security::throttleReset('confirm|' . $user['id']);
+    }
+
+    public static function changePassword(array $user, string $old, string $new): void
+    {
+        self::confirmPassword($user, $old);
+        self::checkPassword($new, $user['username']);
+        Db::update('users', (int)$user['id'], ['pass_hash' => password_hash($new, PASSWORD_DEFAULT)]);
+        self::logoutEverywhere((int)$user['id']);
+        self::startSession((int)$user['id']);
+        Security::audit('password_change', '', (int)$user['id']);
+    }
+
+    /** Obnova hesla. Vracia nový záchranný kód, starý prestane platiť. */
+    public static function recover(string $username, string $code, string $new): string
+    {
+        $username = trim($username);
+        Security::throttle('recover-ip|' . Security::ip(), 15, 3600);
+        Security::throttle('recover|' . mb_strtolower($username), 10, 3600);
+        $u = Db::one('SELECT * FROM poker_game_users WHERE username=? AND is_bot=0 AND is_banned=0', [$username]);
+        if (!self::verify(self::normalizeCode($code), $u['recovery_hash'] ?? null)) {
+            throw new GameError('Meno alebo záchranný kód nesedí.');
+        }
+        self::checkPassword($new, $username);
+        $next = self::newRecoveryCode();
+        Db::update('users', (int)$u['id'], [
+            'pass_hash' => password_hash($new, PASSWORD_DEFAULT),
+            'recovery_hash' => password_hash(self::normalizeCode($next), PASSWORD_DEFAULT),
+        ]);
+        self::logoutEverywhere((int)$u['id']);
+        Security::audit('password_recover', '', (int)$u['id']);
+        return $next;
+    }
+
+    public static function newRecoveryCode(): string
+    {
+        return implode('-', str_split(self::randomCode(20), 5));
+    }
+
+    private static function normalizeCode(string $code): string
+    {
+        return (string)preg_replace('/[^A-Z0-9]/', '', strtoupper($code));
+    }
+
+    /** Bez znakov, ktoré sa pletú (0/O, 1/I/L). */
+    public static function randomCode(int $length): string
+    {
+        $abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        $out = '';
+        for ($i = 0; $i < $length; $i++) {
+            $out .= $abc[random_int(0, strlen($abc) - 1)];
+        }
+        return $out;
+    }
+}
