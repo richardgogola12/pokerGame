@@ -50,22 +50,41 @@ const Stage = (() => {
     s.connect(f).connect(g).connect(audio.destination); s.start(audio.currentTime + at);
   }
   const SOUND = {
-    chip: () => { for (let i = 0; i < 3; i++) tone(2600 + Math.random() * 1400, i * .05, .06, .05, 'triangle'); },
-    card: () => noise(0, .09, 2400, .3),
+    // Keramický žetón znie ako niekoľko krátkych vysokých tónov naraz.
+    chip: () => { for (let i = 0; i < 4; i++) { const f = 3100 + Math.random() * 900, at = i * .055 + Math.random() * .02; tone(f, at, .05, .05, 'triangle'); tone(f * 1.52, at, .035, .03); noise(at, .02, 5200, .22); } },
+    card: () => { noise(0, .1, 2100, .28); noise(.05, .04, 4200, .16); },
     check: () => { noise(0, .05, 300, .7); noise(.11, .05, 300, .7); },
     fold: () => noise(0, .16, 1100, .2),
     turn: () => { tone(660, 0, .18); tone(880, .13, .28); },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .3, .1, 'triangle')),
   };
-  function play(name) { if (pref.sound && audio && audio.state === 'running') SOUND[name](); }
+  /** Tón s kĺzavou výškou cez rezonančný filter, znie ako ľudský hlas. */
+  function voice(from, to, at, len, formant, vol = .2) {
+    const o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain(), t = audio.currentTime + at;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+    f.type = 'bandpass'; f.frequency.value = formant; f.Q.value = 2.2;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.05, len / 3)); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(f).connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+  }
+  Object.assign(SOUND, {
+    '👍': () => { tone(784, 0, .14, .14, 'triangle'); tone(1175, .1, .3, .14, 'triangle'); },
+    '👏': () => { for (let i = 0; i < 9; i++) for (let k = 0; k < 2; k++) noise(i * .12 + Math.random() * .04, .06, 1000 + Math.random() * 900, .55); },
+    '😂': () => { for (let i = 0; i < 6; i++) { voice(390 - i * 18, 270 - i * 14, i * .14, .12, 950, .5); noise(i * .14, .04, 1800, .08); } },
+    '😮': () => { voice(260, 520, 0, .28, 620, .45); voice(520, 300, .26, .5, 520, .4); },
+    '😎': () => [[196, 0], [233, .16], [262, .32], [294, .42], [262, .56]].forEach(([f, at]) => { tone(f, at, .22, .16, 'triangle'); tone(f * 2, at, .12, .05, 'square'); }),
+    '😡': () => { voice(120, 85, 0, .55, 380, .8); voice(127, 80, .05, .6, 700, .5); noise(0, .5, 240, .35); },
+    '🍀': () => [1047, 1319, 1568, 2093, 2637].forEach((f, i) => { tone(f, i * .07, .5, .07); tone(f * 2, i * .07, .25, .025); }),
+    '🤔': () => { voice(180, 165, 0, .3, 330, .6); voice(165, 235, .32, .45, 360, .6); },
+  });
+  function play(name) { if (pref.sound && audio && audio.state === 'running' && SOUND[name]) SOUND[name](); }
 
   /* ------------------------------------------------------------ díler rozdáva */
-  const dealer = $('dealer');
+  const FLIGHT = 400, FLIP = 230;
   let rest = 0;
   function hands(ms) {
-    dealer.classList.add('dealing');
+    stage.classList.add('dealing');
     clearTimeout(rest);
-    rest = setTimeout(() => dealer.classList.remove('dealing'), ms);
+    rest = setTimeout(() => stage.classList.remove('dealing'), ms);
   }
   /** Skrytá karta čaká, kým k nej doletí tá od dílera, potom sa objaví alebo otočí. */
   function land(el, at, flip) {
@@ -73,26 +92,30 @@ const Stage = (() => {
     if (wait <= 0) return;
     el.style.animation = 'none';
     el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: wait });
-    if (flip) el.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: 190, delay: wait, easing: 'ease-out' });
+    if (flip) el.animate([{ transform: 'perspective(600px) rotateY(-90deg) translateY(-6px)' }, { transform: 'perspective(600px) rotateY(0) translateY(0)' }], { duration: FLIP, delay: wait, easing: 'cubic-bezier(.2,.8,.3,1.2)' });
   }
+  /** Karta letí od dílera v miernom oblúku a otáča sa. Vlastná a spoločná sa po dopade prevráti. */
   function dealTo(el, delay, flip) {
-    const FLIGHT = 340;
+    el.style.animation = 'none'; // rozbehnutá animácia by skreslila rozmery
     const to = el.getBoundingClientRect(), box = stage.getBoundingClientRect(), from = $('deck').getBoundingClientRect();
     const back = card(null);
     back.classList.add('fly');
     back.style.setProperty('--w', to.width + 'px');
+    back.style.opacity = 0;
     $('fx').append(back);
     const x = to.left - box.left, y = to.top - box.top;
     const x0 = from.left - box.left + from.width / 2 - to.width / 2, y0 = from.top - box.top + from.height / 2 - to.height / 2;
-    const k = from.width / to.width;
+    const k = from.width / to.width, bend = (x - x0) * .16, turn = flip ? 360 : 372;
     back.animate([
       { transform: `translate(${x0}px,${y0}px) rotate(0) scale(${k})`, opacity: 1 },
-      { transform: `translate(${x}px,${y}px) rotate(${flip ? 360 : 372}deg) scale(1)`, opacity: 1 },
-    ], { duration: FLIGHT, delay, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => back.remove();
-    back.style.opacity = 0;
+      { transform: `translate(${x0 + (x - x0) * .55 + bend}px,${y0 + (y - y0) * .5 - 14}px) rotate(${turn * .62}deg) scale(${k + (1.1 - k) * .75})`, opacity: 1, offset: .5 },
+      { transform: `translate(${x}px,${y}px) rotate(${turn}deg) scale(1)`, opacity: 1 },
+    ], { duration: FLIGHT, delay, easing: 'cubic-bezier(.25,.6,.35,1)' });
+    if (flip) back.animate([{ transform: `translate(${x}px,${y}px) perspective(600px) rotateY(0)`, opacity: 1 }, { transform: `translate(${x}px,${y}px) perspective(600px) rotateY(90deg)`, opacity: 1 }], { duration: 110, delay: delay + FLIGHT });
+    setTimeout(() => back.remove(), delay + FLIGHT + (flip ? 110 : 0));
     setTimeout(() => play('card'), delay);
     hands(delay + FLIGHT);
-    const at = performance.now() + delay + FLIGHT;
+    const at = performance.now() + delay + FLIGHT + (flip ? 100 : 0);
     land(el, at, flip);
     return at;
   }
@@ -119,10 +142,12 @@ const Stage = (() => {
     const moving = !!old && !calm.matches && !document.hidden && deal;
     if (hd && hd.left !== null) deadline = performance.now() + hd.left;
     if (newHand) arrivals.clear();
-    if (moving && ohd && hd && ohd.id === hd.id) animate(old, n);
+    const same = moving && ohd && hd && ohd.id === hd.id;
+    if (same) animate(old, n);
     drawSeats(!!old && (old.table.seats !== n.table.seats || old.me.seat !== n.me.seat));
     drawBets();
     drawCenter(newHand, moving);
+    if (same) settle(old, n);
     if (newHand && moving && hd.stage === 'preflop') dealHand();
     drawLog();
     if (hd && old && sounds) {
@@ -189,7 +214,7 @@ const Stage = (() => {
     if (s.folded) el.classList.add('folded');
     el.classList.add([5, 6, 7, 8].includes(slot) ? 'right-side' : 'left-side');
     const b = bubbles.get(s.name);
-    if (b) el.append(h('div', 'bubble' + (b.big ? ' big' : ''), b.text));
+    if (b) el.append(h('div', 'bubble', b.text));
     return el;
   }
 
@@ -276,26 +301,102 @@ const Stage = (() => {
     $('podium').replaceChildren(...done.map(r => h('li', r.place === 1 ? 'first' : '', h('b', '', r.place + '.'), h('span', '', r.name), r.prize ? h('em', '', '+' + num(r.prize)) : null)));
   }
 
-  /* ------------------------------------------------------------ let žetónov */
-  function fly(amount, from, to, delay = 0) {
-    const el = h('div', 'fly', chips(amount, 2, 4));
-    $('fx').append(el);
+  /* ------------------------------------------------------------ let žetónov a kariet */
+  const TRAVEL = 460;
+  /** Pošle niekoľko žetónov za sebou v oblúku, posledný dopadne po TRAVEL + rozostupy. */
+  function fly(amount, from, to, delay = 0, count = 4) {
     const W = stage.clientWidth, H = stage.clientHeight;
-    const at = p => `translate(${p[0] / 100 * W - 14}px,${p[1] / 100 * H - 14}px)`;
-    el.animate([{ transform: at(from), opacity: 1 }, { transform: at(to), opacity: 1, offset: .85 }, { transform: at(to), opacity: 0 }], { duration: 520, delay, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }).onfinish = () => el.remove();
+    const col = chips(amount, 1, 1);
+    for (let i = 0; i < count; i++) {
+      const el = h('div', 'fly', col.cloneNode(true));
+      el.style.opacity = 0;
+      $('fx').append(el);
+      const x0 = from[0] / 100 * W - 12, y0 = from[1] / 100 * H - 10, x = to[0] / 100 * W - 12 + (i % 2 ? 5 : -5) * (i / count), y = to[1] / 100 * H - 10;
+      const up = Math.min(46, Math.hypot(x - x0, y - y0) * .22);
+      el.animate([
+        { transform: `translate(${x0}px,${y0}px) scale(.9)`, opacity: 1 },
+        { transform: `translate(${(x0 + x) / 2}px,${(y0 + y) / 2 - up}px) scale(1.15)`, opacity: 1, offset: .5, easing: 'ease-in' },
+        { transform: `translate(${x}px,${y}px) scale(1)`, opacity: 1, offset: .92 },
+        { transform: `translate(${x}px,${y}px) scale(1)`, opacity: 0 },
+      ], { duration: TRAVEL, delay: delay + i * 55, easing: 'ease-out' }).onfinish = () => el.remove();
+    }
   }
+  const drop = (el, delay) => el.animate([{ opacity: 0, scale: '.8' }, { opacity: 0, scale: '.8', offset: .7 }, { opacity: 1, scale: '1.14', offset: .86 }, { opacity: 1, scale: '1' }], { duration: delay + 160 });
+  /** Zložené karty skĺznu k dílerovi. */
+  function muck(no) {
+    const el = drawn[no] && drawn[no].el, box = stage.getBoundingClientRect(), to = $('deck').getBoundingClientRect();
+    if (!el) return;
+    el.querySelectorAll('.hole .card-p').forEach((c, i) => {
+      const r = c.getBoundingClientRect(), b = card(null);
+      b.classList.add('fly');
+      b.style.setProperty('--w', c.offsetWidth + 'px');
+      b.style.opacity = 0;
+      $('fx').append(b);
+      b.animate([
+        { transform: `translate(${r.left - box.left}px,${r.top - box.top}px) rotate(0)`, opacity: 1 },
+        { transform: `translate(${to.left - box.left - 34 + i * 6}px,${to.top - box.top + 4}px) rotate(${-150 - i * 40}deg) scale(${22 / c.offsetWidth})`, opacity: 1, offset: .85 },
+        { transform: `translate(${to.left - box.left - 34 + i * 6}px,${to.top - box.top + 4}px) rotate(${-155 - i * 40}deg) scale(${22 / c.offsetWidth})`, opacity: 0 },
+      ], { duration: 520, delay: i * 50, easing: 'cubic-bezier(.3,.6,.3,1)' }).onfinish = () => b.remove();
+    });
+  }
+  /** Zlaté úlomky pri vlastnej výhre. */
+  function sparks(p) {
+    const x = p[0] / 100 * stage.clientWidth, y = p[1] / 100 * stage.clientHeight;
+    for (let i = 0; i < 26; i++) {
+      const el = h('i', 'spark'), a = -Math.PI * (.1 + Math.random() * .8), v = 70 + Math.random() * 130;
+      el.style.opacity = 0;
+      $('fx').append(el);
+      const dx = Math.cos(a) * v, dy = Math.sin(a) * v, r = Math.random() * 720;
+      el.animate([
+        { transform: `translate(${x}px,${y}px) rotate(0)`, opacity: 1 },
+        { transform: `translate(${x + dx}px,${y + dy}px) rotate(${r / 2}deg)`, opacity: 1, offset: .45, easing: 'ease-in' },
+        { transform: `translate(${x + dx * 1.3}px,${y + dy + 150}px) rotate(${r}deg) scale(.6)`, opacity: 0 },
+      ], { duration: 1100 + Math.random() * 500, delay: 850, easing: 'ease-out' }).onfinish = () => el.remove();
+    }
+  }
+  const POT = [50, 34];
   function animate(old, n) {
-    const POT = [50, 34];
     const cleared = n.seats.every(s => !s.bet);
     for (const o of old.seats) {
       const s = n.seats.find(x => x.no === o.no);
       const { p } = spot(o.no);
       if (s && s.bet > (o.bet || 0)) fly(s.bet - (o.bet || 0), [p[0], p[1]], [p[2], p[3]]);
-      if (cleared && o.bet) fly(o.bet, [p[2], p[3]], POT);
+      if (s && s.folded && !o.folded && o.inHand) muck(o.no);
+      if (cleared && o.bet) fly(o.bet, [p[2], p[3]], POT, 0, 3);
     }
     if (n.hand.stage === 'done' && old.hand.stage !== 'done') {
-      for (const pot of n.hand.result.pots) for (const w of pot.winners) { const { p } = spot(w.seat); fly(w.amount, POT, [p[0], p[1]], 500); }
+      for (const pot of n.hand.result.pots) for (const w of pot.winners) {
+        const { p } = spot(w.seat);
+        fly(w.amount, POT, [p[0], p[1]], 450, 8);
+        if (w.seat === n.me.seat) sparks(p);
+      }
     }
+  }
+  /** Stávka a bank sa ukážu, až keď k nim žetóny doletia. */
+  function settle(old, n) {
+    for (const b of $('bets').children) {
+      const no = +b.dataset.no, o = old.seats.find(s => s.no === no);
+      if (n.seats.find(s => s.no === no).bet > (o && o.bet || 0) && !(o && o.bet)) drop(b, TRAVEL);
+    }
+    if (old.seats.some(s => s.bet) && n.seats.every(s => !s.bet)) for (const p of $('pots').children) drop(p, TRAVEL);
+  }
+
+  /** Reakcia vyskočí od hráča a zahrá svoj zvuk. */
+  function react(name, emoji) {
+    play(emoji);
+    const s = S && S.seats.find(x => x.name === name), el = s && drawn[s.no] && drawn[s.no].el.querySelector('.who');
+    const box = stage.getBoundingClientRect(), r = el ? el.getBoundingClientRect() : { left: box.left + box.width / 2 - 25, top: box.top + box.height * .6, width: 50, height: 50 };
+    // Vlastná reakcia vyskočí vedľa kariet, aby ich nezakryla.
+    const own = el && s.no === S.me.seat ? -r.width / 2 - 40 : 0;
+    const x = Math.max(4, Math.min(box.width - 68, r.left - box.left + r.width / 2 - 32 + own)), y = r.top - box.top + r.height / 2 - 32;
+    const b = h('div', 'emoji', emoji);
+    $('fx').append(b);
+    const lift = Math.max(6, y - 66);
+    const at = (dy, rot, k) => `translate(${x}px,${dy}px) rotate(${rot}deg) scale(${k})`;
+    b.animate(calm.matches ? [{ transform: at(lift, 0, 1) }, { transform: at(lift, 0, 1) }] : [
+      { transform: at(y, 0, .2), opacity: 0 }, { transform: at(lift, -14, 1.35), opacity: 1, offset: .12 }, { transform: at(lift, 12, 1.1), offset: .22 },
+      { transform: at(lift, -9, 1.2), offset: .34 }, { transform: at(lift, 7, 1.1), offset: .46 }, { transform: at(lift, 0, 1.1), opacity: 1, offset: .8 }, { transform: at(lift - 26, 0, .9), opacity: 0 },
+    ], { duration: 2600, easing: 'ease-out' }).onfinish = () => b.remove();
   }
 
   // Časomiera okolo postavičky
@@ -351,5 +452,5 @@ const Stage = (() => {
   let rz = 0;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S) { arrivals.clear(); drawSeats(true); drawBets(); } }, 120); });
 
-  return { on, apply, reset, play, pref, line, say, stage };
+  return { on, apply, reset, react, play, pref, line, say, stage };
 })();

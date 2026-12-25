@@ -59,7 +59,7 @@ const UI = (() => {
       if (!n) continue;
       if (used++ >= cols) break;
       const col = h('span', 'chip-col');
-      for (let i = 0; i < Math.min(n, perCol); i++) col.append(h('span', `chip ${cls}`, i === Math.min(n, perCol) - 1 ? label : ''));
+      for (let i = 0; i < Math.min(n, perCol); i++) col.append(h('span', `chip ${cls}`, i === Math.min(n, perCol) - 1 ? h('span', '', label) : null));
       wrap.append(col);
       left -= n * value;
     }

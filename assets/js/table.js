@@ -280,7 +280,8 @@
       line('', [h('b', '', m.name + ': '), m.message]);
       if (first) continue;
       if (!m.mine && !$('side').classList.contains('open') && m.kind === 'text') $('unread').hidden = false;
-      say(m.name, { text: m.message.length > 60 ? m.message.slice(0, 58) + '…' : m.message, big: m.kind === 'emote', id: m.id }, 4500);
+if (m.kind === 'emote') Stage.react(m.name, m.message);
+      else say(m.name, { text: m.message.length > 60 ? m.message.slice(0, 58) + '…' : m.message, id: m.id }, 4500);
     }
   }
   // Reakcie sú v chate aj pri stole, na telefóne je chat zatvorený.
