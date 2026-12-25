@@ -6,6 +6,12 @@ define('ROOT', dirname(__DIR__));
 define('APP', __DIR__);
 define('VERSION', trim((string)@file_get_contents(APP . '/VERSION')) ?: '0');
 
+// Niektoré hostingy majú output_buffering vypnutý. Vlastný buffer drží hlavičky otvorené
+// a pri chybe dovolí zahodiť rozpísanú stránku.
+if (PHP_SAPI !== 'cli') {
+    ob_start();
+}
+
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
@@ -14,6 +20,19 @@ mb_internal_encoding('UTF-8');
 
 /** Chyba, ktorej text môže vidieť hráč. Všetko ostatné sa iba zaloguje. */
 final class GameError extends RuntimeException {}
+
+/** Príčina chyby pre toho, kto hru inštaluje. Bez hesiel, mien a ciest na serveri. */
+function install_hint(Throwable $e): string
+{
+    if ($e instanceof PDOException) {
+        return 'databáza odmietla príkaz (kód ' . ($e->errorInfo[1] ?? $e->getCode()) . ').';
+    }
+    $where = ' [' . basename($e->getFile()) . ':' . $e->getLine() . ']';
+    if (get_class($e) === RuntimeException::class) {
+        return $e->getMessage() . $where;
+    }
+    return get_class($e) . $where;
+}
 
 spl_autoload_register(static function (string $class): void {
     if (preg_match('/^[A-Za-z]+$/', $class) && is_file($file = APP . "/src/$class.php")) {
@@ -34,13 +53,16 @@ set_exception_handler(static function (Throwable $e): void {
         fwrite(STDERR, $e . "\n");
         exit(1);
     }
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
     if (!headers_sent()) {
         http_response_code(500);
         header('Content-Type: text/html; charset=utf-8');
     }
     echo '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         . '<title>Hra je nedostupná</title><h1>Hra je momentálne nedostupná</h1>'
-        . '<p>Skúste to o chvíľu znova. Správca nájde podrobnosti v logu servera.</p></html>';
+        . '<p>' . (defined('INSTALLING') ? 'Príčina: ' . e(install_hint($e)) : 'Skúste to o chvíľu znova. Správca nájde podrobnosti v logu servera.') . '</p></html>';
 });
 
 if (!is_file(APP . '/config.php')) {

@@ -22,6 +22,8 @@ final class Page
 
     public static function head(string $title, ?array $user, string $active = '', string $bodyClass = ''): void
     {
+        // Token môže nastavovať cookie, preto musí vzniknúť skôr, než odíde prvý znak stránky.
+        $csrf = Security::csrf();
         header('Content-Type: text/html; charset=utf-8');
         ?>
 <!doctype html>
@@ -32,7 +34,7 @@ final class Page
   <title><?= e($title) ?> | Poker s kamarátmi</title>
   <meta name="description" content="Texas Hold'em o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
   <meta name="theme-color" content="#2a111b">
-  <meta name="csrf" content="<?= Security::csrf() ?>">
+  <meta name="csrf" content="<?= $csrf ?>">
   <meta name="version" content="<?= e(VERSION) ?>">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

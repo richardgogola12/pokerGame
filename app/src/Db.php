@@ -24,7 +24,12 @@ final class Db
                 );
             } catch (PDOException $e) {
                 // Pôvodná výnimka môže v stope niesť heslo, preto sa ďalej neposiela.
-                throw new RuntimeException('Pripojenie k databáze zlyhalo (kód ' . $e->getCode() . ').');
+                throw new RuntimeException('Pripojenie k databáze zlyhalo (kód ' . $e->getCode() . '). ' . match ((int)$e->getCode()) {
+                    1045, 1044 => 'Server neprijal meno alebo heslo z app/config.php.',
+                    1049 => 'Databáza s týmto názvom neexistuje.',
+                    2002, 2003, 2005 => 'Databázový server na tejto adrese neodpovedá. Skontrolujte host v app/config.php.',
+                    default => 'Skontrolujte časť db v app/config.php.',
+                });
             }
             self::$pdo->exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
         }
