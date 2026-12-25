@@ -7,6 +7,12 @@ Texas Hold'em pre viacerých hráčov v prehliadači. PHP, MySQL a Bootstrap, be
 - stoly pre 2 až 9 hráčov, verejné alebo súkromné s odkazom a voliteľným heslom
 - blindy, navyšovanie, all-in, hlavný a vedľajšie banky, delenie banku, časový limit na ťah
 - žetóny s vkladom, dokúpením, denníkom pohybov a žetónmi zadarmo každé 4 hodiny
+- turnaje pri jednom stole: rovnaký štart, rastúce blindy, výhry pre najlepších
+- nastavenia stola, ktoré po založení mení iba jeho zakladateľ
+- dealer, ktorý rozdáva karty, a voliteľná farba stola, rub kariet a žetóny
+- priatelia s online stavom, pozvánkami a vzájomným skóre
+- upozornenia na telefón (Web Push), keď ste na ťahu alebo vás niekto pozve
+- prehrávanie odohraných hier ťah po ťahu
 - boti, chat, reakcie, história hier, rebríček, pravidlá
 - ovládanie prispôsobené telefónu, inštalácia na plochu (PWA)
 - správa hráčov a stolov, aktualizácia z tohto repozitára jedným tlačidlom
