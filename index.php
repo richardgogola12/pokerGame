@@ -67,10 +67,10 @@ Page::head($invited ? 'Pozvánka k stolu' : 'Prihlásenie', null, '', 'landing')
         <label class="form-label" for="u2">Meno, ktoré uvidia ostatní</label>
         <input class="form-control" id="u2" name="username" autocomplete="username" autocapitalize="none" required minlength="3" maxlength="20" value="<?= $tab === 'register' ? e(post('username')) : '' ?>">
         <?php Page::avatarPicker(in_array(post('avatar'), Auth::AVATARS, true) ? post('avatar') : 'liska') ?>
-        <label class="form-label" for="h2">Heslo, aspoň 10 znakov</label>
-        <input class="form-control" id="h2" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
+        <label class="form-label" for="h2">Heslo, aspoň 4 znaky</label>
+        <input class="form-control" id="h2" name="password" type="password" autocomplete="new-password" required minlength="4" maxlength="72">
         <label class="form-label" for="h3">Heslo ešte raz</label>
-        <input class="form-control" id="h3" name="password2" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
+        <input class="form-control" id="h3" name="password2" type="password" autocomplete="new-password" required minlength="4" maxlength="72">
         <button class="btn btn-primary btn-lg w-100">Vytvoriť účet a dostať <?= chips(Auth::START_CHIPS) ?> žetónov</button>
       </form>
     </div>

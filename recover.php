@@ -25,8 +25,8 @@ Page::head('Obnova hesla', null);
     <input class="form-control" id="u" name="username" autocomplete="username" required maxlength="20" value="<?= e(post('username')) ?>">
     <label class="form-label" for="c">Záchranný kód</label>
     <input class="form-control" id="c" name="code" autocomplete="off" required maxlength="40">
-    <label class="form-label" for="p">Nové heslo, aspoň 10 znakov</label>
-    <input class="form-control" id="p" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
+    <label class="form-label" for="p">Nové heslo, aspoň 4 znaky</label>
+    <input class="form-control" id="p" name="password" type="password" autocomplete="new-password" required minlength="4" maxlength="72">
     <button class="btn btn-primary btn-lg w-100">Zmeniť heslo</button>
   </form>
   <p class="mt-3"><a href="index.php">Späť na prihlásenie</a></p>

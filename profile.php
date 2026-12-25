@@ -72,8 +72,8 @@ Page::head('Môj účet', $user);
       <h2 class="mt-5">Zmeniť heslo</h2>
       <form method="post"><?= Security::csrfField() ?><input type="hidden" name="do" value="password">
         <label class="form-label" for="o">Súčasné heslo</label><input class="form-control" id="o" name="old" type="password" autocomplete="current-password" required maxlength="72">
-        <label class="form-label" for="n">Nové heslo, aspoň 10 znakov</label><input class="form-control" id="n" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
-        <label class="form-label" for="n2">Nové heslo ešte raz</label><input class="form-control" id="n2" name="password2" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
+        <label class="form-label" for="n">Nové heslo, aspoň 4 znaky</label><input class="form-control" id="n" name="password" type="password" autocomplete="new-password" required minlength="4" maxlength="72">
+        <label class="form-label" for="n2">Nové heslo ešte raz</label><input class="form-control" id="n2" name="password2" type="password" autocomplete="new-password" required minlength="4" maxlength="72">
         <button class="btn btn-outline-light">Zmeniť heslo</button></form>
       <h2 class="mt-5">Záchranný kód</h2>
       <form method="post"><?= Security::csrfField() ?><input type="hidden" name="do" value="code">

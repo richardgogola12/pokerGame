@@ -57,10 +57,10 @@ Page::head('Inštalácia', null);
     <input class="form-control" id="k" name="setup_key" type="password" autocomplete="off" required>
     <label class="form-label" for="u">Meno správcu</label>
     <input class="form-control" id="u" name="username" autocomplete="username" required minlength="3" maxlength="20" value="<?= e(post('username')) ?>">
-    <label class="form-label" for="p">Heslo, aspoň 10 znakov</label>
-    <input class="form-control" id="p" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
+    <label class="form-label" for="p">Heslo, aspoň 4 znaky</label>
+    <input class="form-control" id="p" name="password" type="password" autocomplete="new-password" required minlength="4" maxlength="72">
     <label class="form-label" for="p2">Heslo ešte raz</label>
-    <input class="form-control" id="p2" name="password2" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
+    <input class="form-control" id="p2" name="password2" type="password" autocomplete="new-password" required minlength="4" maxlength="72">
     <button class="btn btn-primary btn-lg w-100">Nainštalovať</button>
   </form>
 <?php endif ?>

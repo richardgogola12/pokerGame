@@ -80,17 +80,14 @@ final class Auth
 
     public static function checkPassword(string $password, string $username): void
     {
-        if (mb_strlen($password) < 10) {
-            throw new GameError('Heslo musí mať aspoň 10 znakov.');
+        if (mb_strlen($password) < 4) {
+            throw new GameError('Heslo musí mať aspoň 4 znaky.');
         }
         if (strlen($password) > 72) {
             throw new GameError('Heslo je príliš dlhé. Použite najviac 72 znakov bez diakritiky.');
         }
-        $low = mb_strtolower($password);
-        if (str_contains($low, mb_strtolower($username))
-            || count(array_unique(mb_str_split($low))) < 5
-            || preg_match('/^(1234567890|0123456789|qwertyuiop|qwertzuiop|password|heslo)/', $low)) {
-            throw new GameError('Toto heslo sa dá ľahko uhádnuť. Zvoľte iné, napríklad štyri náhodné slová.');
+        if (mb_strtolower($password) === mb_strtolower($username)) {
+            throw new GameError('Heslo nemôže byť rovnaké ako meno.');
         }
     }
 
@@ -133,7 +130,9 @@ final class Auth
         $pair = 'login|' . Security::ip() . '|' . $lower;
         Security::throttle('login-ip|' . Security::ip(), 40, 900);
         Security::throttle($pair, 8, 900, 'Priveľa neúspešných pokusov. Skúste to znova o 15 minút.');
-        Security::throttle('login-user|' . $lower, 60, 900);
+        // Heslá smú byť krátke, preto má každý účet aj spoločný strop pokusov zo všetkých adries.
+        Security::throttle('login-user|' . $lower, 20, 900, 'Priveľa neúspešných pokusov. Skúste to znova o 15 minút.');
+        Security::throttle('login-day|' . $lower, 100, 86400, 'Priveľa neúspešných pokusov. Skúste to znova zajtra.');
 
         $u = Db::one('SELECT id, pass_hash, is_banned FROM poker_game_users WHERE username=? AND is_bot=0', [$username]);
         if (!self::verify($password, $u['pass_hash'] ?? null)) {
@@ -146,7 +145,9 @@ final class Auth
         if (password_needs_rehash($u['pass_hash'], PASSWORD_DEFAULT)) {
             Db::update('users', (int)$u['id'], ['pass_hash' => password_hash($password, PASSWORD_DEFAULT)]);
         }
-        Security::throttleReset($pair);
+        foreach ([$pair, 'login-user|' . $lower, 'login-day|' . $lower] as $key) {
+            Security::throttleReset($key);
+        }
         self::startSession((int)$u['id'], $remember);
         return (int)$u['id'];
     }
