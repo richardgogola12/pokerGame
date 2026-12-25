@@ -55,6 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $t = $openTable(query('t'));
     $seat = Db::one('SELECT id, last_seen_at, visible_at FROM poker_game_seats WHERE table_id=? AND user_id=?', [$t['id'], $uid]);
     $visible = query('h') !== '1';
+    if (!$seat) {
+        Db::run('UPDATE poker_game_queue SET seen_at=? WHERE table_id=? AND user_id=?', [time(), $t['id'], $uid]);
+    }
     $idle = $seat ? time() - $seat['last_seen_at'] : 0;
     if ($idle > 25 || ($t['due_at'] > 0 && $t['due_at'] <= microtime(true) * 1000)) {
         Engine::run($t['id'], static fn(Engine $e) => $e->seen($uid, $visible));
@@ -140,6 +143,7 @@ if ($do === 'chat') {
     $command = match ($do) {
         'act'    => static fn(Engine $e) => $e->act($uid, (string)($in['action'] ?? ''), $amount, (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0)),
         'sit'    => static fn(Engine $e) => $e->sit($uid, (int)($in['seat'] ?? 0), $amount),
+        'unwait' => static fn(Engine $e) => $e->stopWaiting($uid),
         'topup'  => static fn(Engine $e) => $e->topUp($uid, $amount),
         'sitout' => static fn(Engine $e) => $e->sitOut($uid, !empty($in['out'])),
         'show'   => static fn(Engine $e) => $e->show($uid),

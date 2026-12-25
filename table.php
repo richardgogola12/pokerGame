@@ -67,6 +67,11 @@ Page::head($t['name'], $user, '', 'at-table');
 
   <?php Room::stage() ?>
 
+  <div class="react" id="react" hidden>
+    <div class="react-list" id="react-list" hidden></div>
+    <button class="react-btn" id="btn-react" type="button" aria-expanded="false" aria-controls="react-list" aria-label="Poslať reakciu">😂</button>
+  </div>
+
   <footer class="controls" id="controls"></footer>
 
   <aside class="side" id="side" aria-label="Chat a priebeh hry">

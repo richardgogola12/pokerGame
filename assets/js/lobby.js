@@ -83,7 +83,7 @@
     const f = new FormData(form), btn = form.querySelector('.modal-footer .btn');
     btn.disabled = true;
     try {
-      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
+      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
       location.href = 'table.php?t=' + d.code;
     } catch (err) { say(err); btn.disabled = false; }
   });

@@ -1,0 +1,11 @@
+ALTER TABLE poker_game_tables ADD COLUMN auto_bots TINYINT UNSIGNED NOT NULL DEFAULT 1;
+ALTER TABLE poker_game_seats ADD COLUMN auto_bot TINYINT UNSIGNED NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS poker_game_queue (
+  table_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  amount INT UNSIGNED NOT NULL,
+  created_at INT UNSIGNED NOT NULL,
+  seen_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (table_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

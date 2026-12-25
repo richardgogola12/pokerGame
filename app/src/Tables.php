@@ -36,7 +36,7 @@ final class Tables
         if (!in_array($sb, self::BLINDS, true)) {
             throw new GameError('Skontrolujte výšku blindov.');
         }
-        return $row + ['small_blind' => $sb, 'big_blind' => $sb * 2, 'min_buyin' => $sb * 40, 'max_buyin' => $sb * 400];
+        return $row + ['auto_bots' => empty($in['bots']) ? 0 : 1, 'small_blind' => $sb, 'big_blind' => $sb * 2, 'min_buyin' => $sb * 40, 'max_buyin' => $sb * 400];
     }
 
     /** Polia formulára pre nový stôl ($t = null) aj pre nastavenia existujúceho. */
@@ -68,7 +68,12 @@ final class Tables
         echo '<div class="row g-3">';
         $select('seats', 'Miest', $map(range(2, 9), 'strval'), $t['max_seats'] ?? 6, 'col-6');
         $select('turn', 'Čas na ťah', $map(self::TURN_TIMES, static fn($s) => "$s s"), $t['turn_time'] ?? 30, 'col-6');
-        echo '</div><div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="f-private" name="private"' . (!$t || $t['is_private'] ? ' checked' : '') . '>
+        echo '</div>';
+        if (!$t || !$tour) {
+            echo '<div class="form-check form-switch mt-4" data-only="cash"><input class="form-check-input" type="checkbox" role="switch" id="f-bots" name="bots"' . (!$t || $t['auto_bots'] ? ' checked' : '') . '>
+            <label class="form-check-label" for="f-bots">Dopĺňať botov, aby bolo obsadených aspoň 60 % miest</label></div>';
+        }
+        echo '<div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="f-private" name="private"' . (!$t || $t['is_private'] ? ' checked' : '') . '>
             <label class="form-check-label" for="f-private">Súkromný stôl, príde iba ten, komu pošlem odkaz</label></div>
             <div id="f-pass-box"' . ($t && !$t['is_private'] ? ' hidden' : '') . '><label class="form-label" for="f-pass">' . ($t && $t['pass_hash'] !== '' ? 'Nové heslo stola (prázdne ponechá súčasné)' : 'Heslo stola (nepovinné)') . '</label>
             <input class="form-control" id="f-pass" name="password" maxlength="40" autocomplete="off">';

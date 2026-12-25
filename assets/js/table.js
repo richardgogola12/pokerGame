@@ -117,6 +117,8 @@
       wait(h('span', '', T.myPlace ? `Skončili ste na ${T.myPlace}. mieste.` : 'Turnaj sa skončil.'), T.myPlace || S.table.owner ? button('btn btn-primary', 'Otvoriť nové kolo', '', () => send('again')) : null);
     } else if (T && T.state === 'on' && (!S.me.seat || !me)) {
       wait(h('span', '', T.myPlace ? `Skončili ste na ${T.myPlace}. mieste. Môžete sa pozerať ďalej.` : 'Turnaj už beží, môžete sa pozerať.'));
+    } else if (S.me.waiting) {
+      wait(h('span', '', 'Prisadnete si hneď po skončení tejto hry.'), button('btn btn-outline-light', 'Zrušiť', '', () => send('unwait')));
     } else if (!S.me.seat || !me) {
       wait(h('span', '', S.me.chips >= S.table.minBuyin ? `Pozeráte sa. Na účte máte ${num(S.me.chips)} žetónov.` : `K stolu treba aspoň ${num(S.table.minBuyin)} žetónov, na účte máte ${num(S.me.chips)}.`),
         S.me.chips >= S.table.minBuyin && freeSeat() ? button('btn btn-primary', 'Prisadnúť', '', () => openBuyin(freeSeat())) : null);
@@ -191,7 +193,9 @@
 
   function freeSeat() {
     for (let i = 1; i <= S.table.seats; i++) if (!S.seats.some(s => s.no === i)) return i;
-    return 0;
+    // Bot miesto prenechá, pri rozohranej hre až po jej skončení.
+    const bot = !S.tour && S.seats.find(s => s.bot);
+    return bot ? bot.no : 0;
   }
 
   addEventListener('keydown', e => {
@@ -265,11 +269,17 @@
       say(m.name, { text: m.message.length > 60 ? m.message.slice(0, 58) + '…' : m.message, big: m.kind === 'emote', id: m.id }, 4500);
     }
   }
+  // Reakcie sú v chate aj pri stole, na telefóne je chat zatvorený.
+  const reactions = on => { $('react-list').hidden = !on; $('btn-react').setAttribute('aria-expanded', on); };
   for (const x of ['👍', '👏', '😂', '😮', '😎', '😡', '🍀', '🤔']) {
-    const b = h('button', '', x); b.type = 'button';
-    b.addEventListener('click', () => chat('emote', x));
-    $('emotes').append(b);
+    for (const box of [$('emotes'), $('react-list')]) {
+      const b = h('button', '', x); b.type = 'button';
+      b.addEventListener('click', () => { reactions(false); chat('emote', x); });
+      box.append(b);
+    }
   }
+  $('btn-react').addEventListener('click', () => reactions($('react-list').hidden));
+  addEventListener('pointerdown', e => { if (!e.target.closest('#react')) reactions(false); });
   async function chat(kind, message) {
     try { apply(await api('chat', { t: code, chat: chatId, kind, message })); return true; } catch (e) { say2(e); return false; }
   }
@@ -293,6 +303,7 @@
     $('m-leave').textContent = !S.tour ? 'Odísť od stola' : S.tour.state === 'on' ? 'Vzdať turnaj' : 'Odhlásiť sa z turnaja';
     if (me) $('m-sitout').textContent = me.sitOut ? 'Vrátiť sa do hry' : 'Dať si pauzu';
     $('m-sound').textContent = pref.sound ? 'Vypnúť zvuk' : 'Zapnúť zvuk';
+    $('react').hidden = !me;
     $('m-four').textContent = pref.four ? 'Dvojfarebné karty' : 'Štvorfarebné karty';
     stage.classList.toggle('four', pref.four);
   }
@@ -335,13 +346,13 @@
   /* ------------------------------------------------------------ nastavenia stola, iba zakladateľ */
   const cfg = $('config-form');
   if (cfg) {
-    $('m-config').addEventListener('click', () => modal('config').show());
+    $('m-config').addEventListener('click', () => { if ($('f-bots')) $('f-bots').checked = S.table.autoBots; modal('config').show(); });
     $('f-private').addEventListener('change', () => { $('f-pass-box').hidden = !$('f-private').checked; });
     cfg.addEventListener('submit', async e => {
       e.preventDefault();
       const f = new FormData(cfg);
       const d = await send('config', {
-        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'),
+        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'),
         private: $('f-private').checked, password: f.get('password'), nopass: !!f.get('nopass'),
       });
       if (!d) return;
@@ -358,6 +369,9 @@
   }
 
   Stage.on.sit = openBuyin;
-  Stage.on.kick = seat => send('kick', { seat });
+  Stage.on.kick = async seat => {
+    const auto = S.table.autoBots && !S.tour, d = await send('kick', { seat });
+    if (d && auto && !d.table.autoBots) toast('Bot odchádza a ďalší sa už nedoplnia. Zapnete to v nastaveniach stola.');
+  };
   poll();
 })();

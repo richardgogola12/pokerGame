@@ -20,6 +20,7 @@ final class Engine
     private const REMOVE_WAITING = 1800;   // čakanie na začiatok turnaja
     private const REMOVE_AWAY = 300;       // kedy odpojený hráč uvoľní miesto
     private const REMOVE_SITOUT = 900;
+    private const WAIT_GONE = 90;         // koľko sekúnd drží poradie čakajúcemu, ktorý zatvoril hru
     private const MAX_MISSED = 2;
     private const NEXT = ['preflop' => ['flop', 3], 'flop' => ['turn', 1], 'turn' => ['river', 1]];
 
@@ -196,10 +197,11 @@ final class Engine
             'table' => [
                 'name' => $t['name'], 'seats' => $t['max_seats'], 'sb' => $t['small_blind'], 'bb' => $t['big_blind'],
                 'minBuyin' => $t['min_buyin'], 'maxBuyin' => $t['max_buyin'], 'turnTime' => $t['turn_time'],
-                'private' => (bool)$t['is_private'], 'locked' => $t['pass_hash'] !== '', 'levelMinutes' => $t['level_minutes'], 'owner' => $t['owner_id'] === $user['id'] || $user['role'] === 'admin',
+                'private' => (bool)$t['is_private'], 'locked' => $t['pass_hash'] !== '', 'levelMinutes' => $t['level_minutes'], 'autoBots' => (bool)$t['auto_bots'], 'owner' => $t['owner_id'] === $user['id'] || $user['role'] === 'admin',
             ],
             'tour' => $this->tournamentView($user),
-            'me' => ['seat' => $me, 'chips' => (int)Db::value('SELECT chips FROM poker_game_users WHERE id=?', [$user['id']])],
+            'me' => ['seat' => $me, 'waiting' => $me === null && (bool)Db::value('SELECT 1 FROM poker_game_queue WHERE table_id=? AND user_id=?', [$t['id'], $user['id']]),
+                'chips' => (int)Db::value('SELECT chips FROM poker_game_users WHERE id=?', [$user['id']])],
             'seats' => $seats, 'hand' => $hand, 'legal' => $legal, 'actions' => $actions, 'chat' => $chat,
         ];
     }
@@ -296,11 +298,107 @@ final class Engine
                 $this->setSitOut($no, true);
             }
         }
+        $this->seatWaiting();
         if ($this->seats && !$this->humans(array_keys($this->seats))) {
             foreach (array_keys($this->seats) as $no) {
                 $this->removeSeat($no);
             }
         }
+        $this->autoBots();
+    }
+
+    // ------------------------------------------------------------------ boti a čakajúci hráči
+
+    /** Najmenší počet obsadených miest: 60 %, zaokrúhlené nahor. */
+    public static function botTarget(int $seats): int
+    {
+        return intdiv($seats * 6 + 9, 10);
+    }
+
+    /** Doplní botov, keď je ľudí málo, a po príchode ľudí ich zasa odoberie. Botov, ktorých pridal zakladateľ, neodoberá. */
+    private function autoBots(): void
+    {
+        if (!$this->t['auto_bots'] || !$this->humans($this->ready())) {
+            return;
+        }
+        $target = self::botTarget($this->t['max_seats']);
+        while (count($this->seats) < $target && $this->seatBot(true)) {
+            // miesto sa obsadilo
+        }
+        foreach ($this->seats as $no => $s) {
+            if (count($this->seats) > $target && $s['auto_bot']) {
+                $this->removeSeat($no);
+            }
+        }
+    }
+
+    private function seatBot(bool $auto): bool
+    {
+        $free = array_filter(range(1, $this->t['max_seats']), fn($n) => !isset($this->seats[$n]) && !$this->dealt($n));
+        $bot = $free ? Db::value('SELECT id FROM poker_game_users WHERE is_bot=1 AND id NOT IN (SELECT user_id FROM poker_game_seats WHERE table_id=?) ORDER BY RAND() LIMIT 1', [$this->t['id']]) : null;
+        if (!$bot) {
+            return false;
+        }
+        $this->addSeat((int)$bot, $free[array_rand($free)], $this->isTournament() ? 0 : $this->botStack(), $auto);
+        return true;
+    }
+
+    /** Patrí miesto do rozohranej hry? Platí aj pre toho, kto už zložil alebo odišiel. */
+    private function dealt(int $no): bool
+    {
+        return $this->h && $this->h['stage'] !== 'done' && isset($this->hp[$no]);
+    }
+
+    private function seatWaiting(): void
+    {
+        $sec = intdiv($this->now, 1000);
+        foreach (Db::all('SELECT * FROM poker_game_queue WHERE table_id=? ORDER BY created_at, user_id', [$this->t['id']]) as $q) {
+            $free = array_values(array_filter(range(1, $this->t['max_seats']), fn($n) => !isset($this->seats[$n])));
+            $bots = array_keys(array_filter($this->seats, static fn($s) => (bool)$s['is_bot']));
+            $no = $free[0] ?? $bots[0] ?? null;
+            $valid = $q['seen_at'] >= $sec - self::WAIT_GONE && $this->seatOf($q['user_id']) === null
+                && $q['amount'] >= $this->t['min_buyin'] && $q['amount'] <= $this->t['max_buyin'] && self::seatsTaken($q['user_id']) < 3;
+            if ($valid && $no === null) {
+                continue;
+            }
+            Db::run('DELETE FROM poker_game_queue WHERE table_id=? AND user_id=?', [$this->t['id'], $q['user_id']]);
+            $this->changed = true;
+            if (!$valid) {
+                continue;
+            }
+            try {
+                Wallet::take($q['user_id'], $q['amount'], 'buyin', $this->t['id']);
+            } catch (GameError) {
+                continue; // žetóny medzitým minul inde
+            }
+            if (isset($this->seats[$no])) {
+                $this->removeSeat($no);
+            }
+            $this->addSeat($q['user_id'], $no, $q['amount']);
+        }
+    }
+
+    private static function seatsTaken(int $userId): int
+    {
+        return (int)Db::value('SELECT COUNT(*) FROM poker_game_seats WHERE user_id=?', [$userId]);
+    }
+
+    /** Prisadne, len čo sa skončí rozohraná hra. Vklad sa odpočíta až vtedy. */
+    private function wait(int $userId, int $amount): void
+    {
+        if ((int)Db::value('SELECT chips FROM poker_game_users WHERE id=?', [$userId]) < $amount) {
+            throw new GameError('Na účte nemáte dosť žetónov.');
+        }
+        $sec = intdiv($this->now, 1000);
+        Db::run('INSERT INTO poker_game_queue (table_id, user_id, amount, created_at, seen_at) VALUES (?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE amount=VALUES(amount), seen_at=VALUES(seen_at)', [$this->t['id'], $userId, $amount, $sec, $sec]);
+        $this->changed = true;
+    }
+
+    public function stopWaiting(int $userId): void
+    {
+        Db::run('DELETE FROM poker_game_queue WHERE table_id=? AND user_id=?', [$this->t['id'], $userId]);
+        $this->changed = true;
     }
 
     private function ready(): array
@@ -766,18 +864,21 @@ final class Engine
         if ($this->seatOf($userId) !== null) {
             throw new GameError('Pri tomto stole už sedíte.');
         }
-        if ($no < 1 || $no > $this->t['max_seats'] || isset($this->seats[$no])) {
+        // Pri hre o žetóny bot svoje miesto človeku prenechá.
+        $bot = !$this->isTournament() && ($this->seats[$no]['is_bot'] ?? false);
+        if ($no < 1 || $no > $this->t['max_seats'] || (isset($this->seats[$no]) && !$bot)) {
             throw new GameError('Toto miesto je obsadené. Vyberte si iné.');
-        }
-        // Zložený hráč mohol odísť, no jeho miesto patrí do rozohranej hry.
-        if ($this->h && $this->h['stage'] !== 'done' && isset($this->hp[$no])) {
-            throw new GameError('Miesto sa uvoľní po skončení tejto hry.');
         }
         if ($amount < $this->t['min_buyin'] || $amount > $this->t['max_buyin']) {
             throw new GameError('Vklad musí byť od ' . chips($this->t['min_buyin']) . ' do ' . chips($this->t['max_buyin']) . ' žetónov.');
         }
-        if ((int)Db::value('SELECT COUNT(*) FROM poker_game_seats WHERE user_id=?', [$userId]) >= 3) {
+        if (self::seatsTaken($userId) >= 3) {
             throw new GameError('Naraz môžete sedieť najviac pri troch stoloch.');
+        }
+        // Zložený hráč mohol odísť, no jeho miesto patrí do rozohranej hry.
+        if ($this->dealt($no)) {
+            $this->wait($userId, $amount);
+            return;
         }
         if ($this->isTournament()) {
             if ($this->t['started_at'] > 0) {
@@ -790,6 +891,10 @@ final class Engine
             $this->startIfFull();
         } else {
             Wallet::take($userId, $amount, 'buyin', $this->t['id']);
+            $this->stopWaiting($userId);
+            if ($bot) {
+                $this->removeSeat($no);
+            }
             $this->addSeat($userId, $no, $amount);
         }
         foreach ($this->seats as $k => $s) {
@@ -799,12 +904,13 @@ final class Engine
         }
     }
 
-    private function addSeat(int $userId, int $no, int $stack): void
+    private function addSeat(int $userId, int $no, int $stack, bool $autoBot = false): void
     {
         $sec = intdiv($this->now, 1000);
         $row = [
             'table_id' => $this->t['id'], 'seat_no' => $no, 'user_id' => $userId, 'stack' => $stack, 'pending' => 0,
             'sit_out' => 0, 'sit_out_at' => 0, 'leave_next' => 0, 'missed' => 0, 'last_seen_at' => $sec, 'visible_at' => $sec, 'joined_at' => $sec,
+            'auto_bot' => $autoBot ? 1 : 0,
         ];
         $u = Db::one('SELECT username, is_bot FROM poker_game_users WHERE id=?', [$userId]);
         $this->seats[$no] = $this->orig['seats'][$no] = ['id' => Db::insert('seats', $row)] + $row + $u
@@ -921,16 +1027,9 @@ final class Engine
         if ($this->isTournament() && $this->t['started_at'] > 0) {
             throw new GameError('Do rozbehnutého turnaja sa boti pridať nedajú.');
         }
-        $free = array_filter(range(1, $this->t['max_seats']), fn($n) => !isset($this->seats[$n])
-            && !($this->h && $this->h['stage'] !== 'done' && isset($this->hp[$n])));
-        if (!$free) {
-            throw new GameError('Pri stole nie je voľné miesto.');
+        if (!$this->seatBot(false)) {
+            throw new GameError(count($this->seats) >= $this->t['max_seats'] ? 'Pri stole nie je voľné miesto.' : 'Bota teraz pridať nemožno. Skúste to po skončení tejto hry.');
         }
-        $bot = Db::value('SELECT id FROM poker_game_users WHERE is_bot=1 AND id NOT IN (SELECT user_id FROM poker_game_seats WHERE table_id=?) ORDER BY RAND() LIMIT 1', [$this->t['id']]);
-        if (!$bot) {
-            throw new GameError('Všetci boti už sedia pri stole.');
-        }
-        $this->addSeat((int)$bot, $free[array_rand($free)], $this->isTournament() ? 0 : $this->botStack());
         $this->startIfFull();
     }
 
@@ -943,6 +1042,10 @@ final class Engine
         if (!isset($this->seats[$no]) || $this->seats[$no]['user_id'] === $user['id']) {
             throw new GameError('Na tomto mieste nie je koho odobrať.');
         }
+        if ($this->seats[$no]['is_bot']) {
+            // Inak by namiesto odobratého bota hneď prišiel ďalší.
+            $this->t['auto_bots'] = 0;
+        }
         $this->leaveSeat($no);
     }
 
@@ -954,8 +1057,16 @@ final class Engine
             throw new GameError('Počas turnaja sa nastavenia meniť nedajú.');
         }
         $row = Tables::settings($in, $this->isTournament());
+        foreach ($this->seats as $no => $s) {
+            if ($no > $row['max_seats'] && $s['is_bot'] && !$this->isTournament() && !$this->dealt($no)) {
+                $this->removeSeat($no);
+            }
+        }
         $highest = max([0, ...array_keys($this->seats), ...($this->h && $this->h['stage'] !== 'done' ? array_keys($this->hp) : [])]);
         if ($row['max_seats'] < $highest) {
+            if ($this->seats[$highest]['is_bot'] ?? false) {
+                throw new GameError('Na rušenom mieste práve hrá bot. Skúste to po skončení tejto hry.');
+            }
             throw new GameError("Na mieste číslo $highest niekto sedí, preto treba aspoň $highest miest.");
         }
         $password = (string)($in['password'] ?? '');
@@ -1176,6 +1287,7 @@ final class Engine
             foreach (array_keys($e->seats) as $no) {
                 $e->removeSeat($no);
             }
+            Db::run('DELETE FROM poker_game_queue WHERE table_id=?', [$tableId]);
             $e->t['is_open'] = 0;
             $e->changed = true;
             $e->save();

@@ -35,6 +35,8 @@ Page::head('Pravidlá', $user, 'rules');
     <dt>Zložiť</dt><dd>Zahodíte karty a v tejto hre končíte.</dd>
     <dt>All-in</dt><dd>Vložíte všetko. Môžete vyhrať iba toľko od každého, koľko ste sami vložili, zvyšok ide do vedľajšieho banku.</dd>
   </dl>
+  <h2>Boti</h2>
+  <p>Pri hre o žetóny boti doplnia stôl tak, aby bolo obsadených aspoň 60 % miest. Keď si prisadne človek, bot mu po skončení hry uvoľní miesto. Zakladateľ to môže vypnúť v nastaveniach stola.</p>
   <h2>Turnaj</h2>
   <p>Všetci zaplatia rovnaký vstup a začínajú s <?= chips(Tables::TOUR_STACK) ?> turnajovými žetónmi. Blindy postupne rastú, dokúpiť sa nedá a kto príde o všetko, končí. Pri dvoch až troch hráčoch berie všetko víťaz, pri štyroch až šiestich sa bank delí 65 a 35 percent, pri siedmich a viac 50, 30 a 20 percent.</p>
   <h2>Kombinácie od najsilnejšej</h2>

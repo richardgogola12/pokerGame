@@ -13,7 +13,8 @@ Texas Hold'em pre viacerých hráčov v prehliadači. PHP, MySQL a Bootstrap, be
 - priatelia s online stavom, pozvánkami a vzájomným skóre
 - upozornenia na telefón (Web Push), keď ste na ťahu alebo vás niekto pozve
 - prehrávanie odohraných hier ťah po ťahu
-- boti, chat, reakcie, história hier, rebríček, pravidlá
+- boti, ktorí sami doplnia stôl na 60 % miest a ľuďom miesto uvoľnia
+- chat, reakcie priamo pri stole, história hier, rebríček, pravidlá
 - ovládanie prispôsobené telefónu, inštalácia na plochu (PWA)
 - správa hráčov a stolov, aktualizácia z tohto repozitára jedným tlačidlom
 

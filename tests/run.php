@@ -25,7 +25,7 @@ function setup(array $stacks, int $sb = 10): array
         $users[$i] = Db::insert('users', ['username' => "t$n-$i-" . Auth::randomCode(5), 'pass_hash' => '!', 'chips' => 1000000, 'created_at' => time()]);
     }
     $id = Db::insert('tables', ['code' => Auth::randomCode(10), 'name' => 'Test', 'owner_id' => $users[0], 'max_seats' => 9,
-        'small_blind' => $sb, 'big_blind' => 2 * $sb, 'min_buyin' => 1, 'max_buyin' => 1000000, 'turn_time' => 20, 'created_at' => time(), 'active_at' => time()]);
+        'small_blind' => $sb, 'big_blind' => 2 * $sb, 'min_buyin' => 1, 'max_buyin' => 1000000, 'turn_time' => 20, 'auto_bots' => 0, 'created_at' => time(), 'active_at' => time()]);
     Db::tx(function () use ($id, $users, $stacks): void {
         foreach ($stacks as $i => $stack) {
             Wallet::take($users[$i], $stack, 'buyin', $id);
@@ -278,7 +278,7 @@ for ($i = 0; $i < 4000 && !peek($t)->t['finished_at']; $i++) {
         continue;
     }
     $l = $e->legal($e->h['turn_seat']);
-    act($t, $l['raise'] && mt_rand(1, 3) === 1 ? 'raise' : ($l['check'] ? 'check' : 'call'), $l['max']);
+    act($t, $left && $l['raise'] && mt_rand(1, 3) === 1 ? 'raise' : ($l['check'] ? 'check' : 'call'), $l['max']);
 }
 $res = Db::all('SELECT user_id, place, prize FROM poker_game_results WHERE table_id=? ORDER BY place', [$t]);
 ok(array_column($res, 'place') === [1, 2, 3, 4] && array_column($res, 'prize') === [1300, 700, 0, 0], 'poradie 1 až 4 a výhry 65/35');
@@ -292,6 +292,9 @@ Engine::close($t);
 ok($wallets($u) === $w + 3000, 'zrušený turnaj vráti vstupy');
 [$t, $u, $owner] = tour(3, 0);
 Engine::run($t, fn($g) => $g->start($owner));
+if (peek($t)->h['turn_seat'] === 2) {
+    act($t, 'call'); // ťah dostal ešte ako prítomný
+}
 Db::run('UPDATE poker_game_seats SET last_seen_at=1 WHERE table_id=? AND user_id=?', [$t, $u[1]]);
 for ($i = 0; $i < 60; $i++) {
     $e = peek($t);
@@ -313,6 +316,55 @@ $e = peek($t);
 ok($e->t['name'] === 'Premenovaný' && $e->h['big_blind'] === 20 && $e->t['big_blind'] === 100, 'rozohraná hra ostáva s pôvodnými blindmi');
 ok(!Tables::needsPassword($e->t, ['id' => $u[1]]), 'sediaci hráč nové heslo nepotrebuje');
 ok(rejected(fn() => Engine::run($t, fn($g) => $g->configure($own, ['seats' => 2] + $cfg))), 'obsadené miesto sa nedá zrušiť');
+Engine::close($t);
+
+echo "Boti\n";
+ok(array_map([Engine::class, 'botTarget'], range(2, 9)) === [2, 2, 3, 3, 4, 5, 5, 6], '60 % miest zaokrúhlených nahor');
+$bots = static fn(Engine $g) => count(array_filter($g->seats, static fn($s) => (bool)$s['is_bot']));
+$on = static fn(int $t, int $seats) => Db::run('UPDATE poker_game_tables SET auto_bots=1, max_seats=?, min_buyin=100 WHERE id=?', [$seats, $t]);
+$done = static function (int $t): void {
+    for ($i = 0; $i < 60 && ($e = peek($t)) && $e->h && $e->h['stage'] !== 'done'; $i++) {
+        expire($t);
+    }
+    expire($t);
+};
+[$t, $u] = setup([1000]);
+$on($t, 6);
+$e = peek($t);
+ok(count($e->seats) === 4 && $bots($e) === 3 && $e->h !== null, 'k jednému hráčovi zo šiestich miest prisadnú traja boti a hrá sa');
+[, $v] = setup([500]);
+$free = current(array_diff(range(1, 6), array_keys($e->seats)));
+Engine::run($t, fn($g) => $g->sit($v[0], $free, 500));
+Db::run('UPDATE poker_game_seats SET last_seen_at=? WHERE table_id=?', [time(), $t]);
+$done($t);
+$e = peek($t);
+ok(count($e->seats) === 4 && $bots($e) === 2, 'po príchode druhého hráča jeden bot odíde');
+Engine::close($t);
+
+[$t, $u] = setup([1000]);
+$on($t, 2);
+$e = peek($t);
+ok(count($e->seats) === 2 && $bots($e) === 1, 'stôl pre dvoch doplní bot');
+$chips = static fn(int $id) => (int)Db::value('SELECT chips FROM poker_game_users WHERE id=?', [$id]);
+$had = $chips($v[0]);
+Engine::run($t, fn($g) => $g->sit($v[0], 2, 500));
+ok(peek($t)->seatOf($v[0]) === null && $chips($v[0]) === $had, 'počas hry človek čaká a vklad sa ešte neodpočíta');
+$done($t);
+$e = peek($t);
+ok($e->seatOf($v[0]) === 2 && $bots($e) === 0 && $chips($v[0]) === $had - 500, 'po hre dostane miesto bota a vklad sa odpočíta raz');
+ok((int)Db::value('SELECT COUNT(*) FROM poker_game_queue WHERE table_id=?', [$t]) === 0, 'poradie je prázdne');
+[, $w] = setup([10]);
+ok(rejected(fn() => Engine::run($t, fn($g) => $g->sit($w[0], 1, 500))), 'miesto človeka sa obsadiť nedá');
+Engine::close($t);
+
+[$t, $u] = setup([1000]);
+$on($t, 6);
+$e = peek($t);
+$botSeat = key(array_filter($e->seats, static fn($s) => (bool)$s['is_bot']));
+Engine::run($t, fn($g) => $g->kick(['id' => $u[0], 'role' => 'player'], $botSeat));
+$done($t);
+$e = peek($t);
+ok($e->t['auto_bots'] === 0 && $bots($e) === 2, 'odobratého bota nenahradí ďalší');
 Engine::close($t);
 
 echo "Upozornenia\n";
