@@ -131,5 +131,67 @@ const UI = (() => {
     document.getElementById('install').addEventListener('click', async () => { if (prompt) { prompt.prompt(); await prompt.userChoice; prompt = null; hint.hidden = true; } });
   }
 
+  /* Upozornenia: odber je viazaný na prihlásenie, preto sa po novom prihlásení potvrdí znova. */
+  const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const me = document.body.dataset.user;
+  const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  async function register(sub, test) {
+    const k = sub.toJSON();
+    await api('push', { endpoint: k.endpoint, p256dh: k.keys.p256dh, auth: k.keys.auth, test });
+    localStorage.setItem('poker-push', me);
+    sessionStorage.setItem('poker-push-sent', csrf);
+  }
+  async function pushOn() {
+    if (await Notification.requestPermission() !== 'granted') { toast('Upozornenia sú zakázané. Povoľte ich v nastaveniach prehliadača pre túto stránku.', true); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const { key } = await api('pushkey');
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+    await register(sub, true);
+    toast('Upozornenia sú zapnuté.');
+  }
+  async function pushOff() {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (sub) { await api('unpush', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    localStorage.removeItem('poker-push');
+    toast('Upozornenia sú vypnuté.');
+  }
+  async function pushSetup() {
+    const buttons = document.querySelectorAll('[data-push]'), box = document.getElementById('push-hint'), note = document.getElementById('push-state');
+    const iosTab = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
+    if (!pushOk || iosTab) {
+      if (note) note.textContent = iosTab ? 'Na iPhone si hru najprv pridajte na plochu cez Zdieľať a otvorte ju odtiaľ. Potom sa tu dajú upozornenia zapnúť.' : 'Tento prehliadač upozornenia nepodporuje.';
+      for (const b of buttons) b.hidden = true;
+      return;
+    }
+    const isOn = () => Notification.permission === 'granted' && localStorage.getItem('poker-push') === me;
+    const draw = () => {
+      if (box) box.hidden = isOn() || Notification.permission === 'denied';
+      if (note) for (const b of buttons) b.textContent = isOn() ? 'Vypnúť upozornenia' : 'Zapnúť upozornenia';
+    };
+    draw();
+    for (const b of buttons) b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await (isOn() ? pushOff() : pushOn()); } catch (e) { e.game ? toast(e.message, true) : toast('Upozornenia sa nepodarilo zapnúť. Skúste to znova.', true); }
+      b.disabled = false; draw();
+    });
+    if (isOn() && sessionStorage.getItem('poker-push-sent') !== csrf) {
+      try {
+        const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        if (sub) await register(sub, false); else { localStorage.removeItem('poker-push'); draw(); }
+      } catch { /* skúsi sa pri ďalšej stránke */ }
+    }
+  }
+  if (me) pushSetup();
+
+  // Vzhľad stola: ukážka sa mení hneď pri výbere
+  const looks = document.getElementById('looks-form');
+  if (looks) {
+    document.getElementById('back-sample').append(card(null), card(null));
+    const draw = () => { document.getElementById('looks-preview').className = 'looks-preview ' + [...looks.querySelectorAll('input:checked')].map(i => `${i.name}-${i.value}`).join(' '); };
+    looks.addEventListener('change', draw);
+    draw();
+  }
+
   return { h, icon, num, short, card, chips, toast, api, say, copy };
 })();

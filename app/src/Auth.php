@@ -5,8 +5,9 @@ defined('POKER') or exit;
 final class Auth
 {
     private const COOKIE = 'pg_session';
-    private const LIFETIME = 30 * 86400;
-    private const IDLE = 7 * 86400;
+    /** Prihlásenie platí toľko od poslednej návštevy a každou návštevou sa predĺži. */
+    private const REMEMBER = 180 * 86400;
+    private const SHORT = 12 * 3600;
     public const AVATARS = ['liska', 'medved', 'macka', 'sova', 'zaba', 'panda', 'zajac', 'jazvec'];
     public const START_CHIPS = 10000;
 
@@ -30,20 +31,25 @@ final class Auth
         $hash = hash('sha256', self::token());
         $now = time();
         $row = Db::one(
-            'SELECT u.*, s.last_seen_at AS session_seen FROM poker_game_sessions s
+            'SELECT u.*, s.last_seen_at AS session_seen, s.expires_at AS session_end FROM poker_game_sessions s
              JOIN poker_game_users u ON u.id = s.user_id
-             WHERE s.token_hash=? AND s.expires_at>? AND s.last_seen_at>? AND u.is_banned=0 AND u.is_bot=0',
-            [$hash, $now, $now - self::IDLE]
+             WHERE s.token_hash=? AND s.expires_at>? AND u.is_banned=0 AND u.is_bot=0',
+            [$hash, $now]
         );
         if (!$row) {
             self::$token = ''; // neplatná cookie nesmie slúžiť ani ako základ CSRF tokenu
             return null;
         }
         if ($now - $row['session_seen'] > 60) {
-            Db::run('UPDATE poker_game_sessions SET last_seen_at=? WHERE token_hash=?', [$now, $hash]);
+            $remember = $row['session_end'] - $row['session_seen'] > 86400;
+            $end = $now + ($remember ? self::REMEMBER : self::SHORT);
+            Db::run('UPDATE poker_game_sessions SET last_seen_at=?, expires_at=? WHERE token_hash=?', [$now, $end, $hash]);
+            if ($remember && !headers_sent()) {
+                Security::cookie(self::COOKIE, self::token(), $end);
+            }
             Db::run('UPDATE poker_game_users SET last_seen_at=? WHERE id=?', [$now, $row['id']]);
         }
-        unset($row['session_seen']);
+        unset($row['session_seen'], $row['session_end']);
         return self::$user = $row;
     }
 
@@ -120,7 +126,7 @@ final class Auth
         return [$id, $code];
     }
 
-    public static function login(string $username, string $password): int
+    public static function login(string $username, string $password, bool $remember = true): int
     {
         $username = trim($username);
         $lower = mb_strtolower($username);
@@ -141,7 +147,7 @@ final class Auth
             Db::update('users', (int)$u['id'], ['pass_hash' => password_hash($password, PASSWORD_DEFAULT)]);
         }
         Security::throttleReset($pair);
-        self::startSession((int)$u['id']);
+        self::startSession((int)$u['id'], $remember);
         return (int)$u['id'];
     }
 
@@ -155,7 +161,7 @@ final class Auth
         return password_verify($secret, $hash);
     }
 
-    public static function startSession(int $userId): void
+    public static function startSession(int $userId, bool $remember = true): void
     {
         if (self::token() !== '') {
             Db::run('DELETE FROM poker_game_sessions WHERE token_hash=?', [hash('sha256', self::token())]);
@@ -165,13 +171,14 @@ final class Auth
         Db::insert('sessions', [
             'token_hash' => hash('sha256', $token), 'user_id' => $userId, 'ip_hash' => Security::ipHash(),
             'user_agent' => mb_substr(mb_scrub((string)($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 190),
-            'created_at' => $now, 'last_seen_at' => $now, 'expires_at' => $now + self::LIFETIME,
+            'created_at' => $now, 'last_seen_at' => $now, 'expires_at' => $now + ($remember ? self::REMEMBER : self::SHORT),
         ]);
-        Security::cookie(self::COOKIE, $token, $now + self::LIFETIME);
+        // Bez zapamätania cookie zanikne zatvorením prehliadača.
+        Security::cookie(self::COOKIE, $token, $remember ? $now + self::REMEMBER : 0);
         self::$token = $token;
         self::$user = null;
         // Priebežné upratovanie, cron netreba.
-        Db::run('DELETE FROM poker_game_sessions WHERE expires_at<? OR last_seen_at<?', [$now, $now - self::IDLE]);
+        Db::run('DELETE FROM poker_game_sessions WHERE expires_at<?', [$now]);
         Db::run('DELETE FROM poker_game_throttle WHERE window_start<?', [$now - 86400]);
         Db::run('DELETE FROM poker_game_audit WHERE created_at<?', [$now - 180 * 86400]);
     }

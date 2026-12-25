@@ -1,0 +1,59 @@
+ALTER TABLE poker_game_tables ADD COLUMN kind VARCHAR(10) NOT NULL DEFAULT 'cash';
+ALTER TABLE poker_game_tables ADD COLUMN entry INT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_tables ADD COLUMN start_stack INT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_tables ADD COLUMN level_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_tables ADD COLUMN level_no SMALLINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_tables ADD COLUMN round_no INT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_tables ADD COLUMN entrants TINYINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_tables ADD COLUMN prize_pool BIGINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_tables ADD COLUMN started_at INT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_tables ADD COLUMN finished_at INT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_seats ADD COLUMN visible_at INT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE poker_game_users ADD COLUMN felt VARCHAR(12) NOT NULL DEFAULT 'petrol';
+ALTER TABLE poker_game_users ADD COLUMN card_back VARCHAR(12) NOT NULL DEFAULT 'pruhy';
+ALTER TABLE poker_game_users ADD COLUMN chip_set VARCHAR(12) NOT NULL DEFAULT 'klasik';
+
+CREATE TABLE IF NOT EXISTS poker_game_results (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  table_id INT UNSIGNED NOT NULL,
+  round_no INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  place TINYINT UNSIGNED NOT NULL,
+  prize BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at INT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_round_user (table_id, round_no, user_id),
+  KEY ix_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_friends (
+  user_a INT UNSIGNED NOT NULL,
+  user_b INT UNSIGNED NOT NULL,
+  requested_by INT UNSIGNED NOT NULL,
+  accepted TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at INT UNSIGNED NOT NULL,
+  PRIMARY KEY (user_a, user_b),
+  KEY ix_b (user_b)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_invites (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  table_id INT UNSIGNED NOT NULL,
+  from_id INT UNSIGNED NOT NULL,
+  to_id INT UNSIGNED NOT NULL,
+  created_at INT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_table_to (table_id, to_id),
+  KEY ix_to (to_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS poker_game_push (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  session_hash CHAR(64) NOT NULL,
+  endpoint_hash CHAR(64) NOT NULL,
+  endpoint TEXT NOT NULL,
+  p256dh VARCHAR(120) NOT NULL,
+  auth VARCHAR(40) NOT NULL,
+  created_at INT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_endpoint (endpoint_hash),
+  KEY ix_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

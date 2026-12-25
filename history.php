@@ -5,7 +5,7 @@ Security::start();
 $user = Auth::requireUser();
 $before = max(0, (int)query('pred'));
 $hands = Db::all(
-    "SELECT h.*, p.hole_enc, p.seat_no AS my_seat, p.committed, p.won, p.folded, t.name FROM poker_game_hand_players p
+    "SELECT h.*, p.hole_enc, p.seat_no AS my_seat, p.committed, p.won, p.folded, t.name, t.kind FROM poker_game_hand_players p
      JOIN poker_game_hands h ON h.id=p.hand_id JOIN poker_game_tables t ON t.id=h.table_id
      WHERE p.user_id=? AND h.stage='done' AND (?=0 OR h.id<?) ORDER BY h.id DESC LIMIT 20",
     [$user['id'], $before, $before]
@@ -36,10 +36,11 @@ Page::head('Moje hry', $user, 'history');
     <summary>
       <span class="hand-cards" data-cards="<?= $cards(Security::decrypt($h['hole_enc'], "hole|{$h['id']}|{$h['my_seat']}")) ?>"></span>
       <span class="hand-board" data-cards="<?= $h['board'] ? $cards($h['board']) : '' ?>"></span>
-      <span class="hand-meta"><?= e($h['name']) ?>, hra <?= $h['hand_no'] ?><br><?= date('j. n. Y H:i', $h['started_at']) ?></span>
+      <span class="hand-meta"><?= e($h['name']) ?><?= $h['kind'] === 'sng' ? ' (turnaj)' : '' ?>, hra <?= $h['hand_no'] ?><br><?= date('j. n. Y H:i', $h['started_at']) ?></span>
       <b class="hand-net <?= $net > 0 ? 'plus' : ($net < 0 ? 'minus' : '') ?>"><?= $cancelled ? 'zrušená' : ($net > 0 ? '+' : '') . chips($net) ?></b>
     </summary>
     <div class="hand-detail">
+      <?php if (!$cancelled): ?><a class="btn btn-primary btn-sm mb-3" href="replay.php?h=<?= $h['id'] ?>">Prehrať ťah po ťahu</a><?php endif ?>
       <ul class="hand-players"><?php foreach ($players[$h['id']] as $p): ?>
         <li><?= e($p['username']) ?><?php if ($p['shown']): ?> <span data-cards="<?= $cards(Security::decrypt($p['hole_enc'], "hole|{$h['id']}|{$p['seat_no']}")) ?>"></span><?php endif ?>
           <?= e($p['hand_name']) ?><?= $p['won'] ? ' <b class="plus">berie ' . chips($p['won']) . '</b>' : '' ?></li><?php endforeach ?></ul>

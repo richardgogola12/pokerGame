@@ -22,37 +22,24 @@ Page::head('Stoly', $user, 'lobby');
     <span>Pridajte si hru na plochu telefónu a hrajte na celú obrazovku.</span>
     <button class="btn btn-sm btn-primary" id="install">Pridať</button>
   </div>
+  <div id="invites"></div>
+  <div id="push-hint" class="install-hint" hidden>
+    <span>Zapnite si upozornenia a hra vás zavolá, keď ste na ťahu alebo vás pozve kamarát.</span>
+    <button class="btn btn-sm btn-primary" data-push>Zapnúť</button>
+  </div>
   <div id="tables" class="tables" aria-live="polite"><p class="muted">Načítavam stoly…</p></div>
 </main>
 
 <div class="modal fade" id="create" tabindex="-1" aria-labelledby="create-h" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down"><form class="modal-content" id="create-form">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down"><form class="modal-content" id="create-form">
     <div class="modal-header"><h2 class="modal-title" id="create-h">Založiť stôl</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavrieť"></button></div>
     <div class="modal-body">
-      <label class="form-label" for="f-name">Názov stola</label>
-      <input class="form-control" id="f-name" name="name" required minlength="3" maxlength="30" value="<?= e(mb_substr('Stôl ' . $user['username'], 0, 30)) ?>">
-      <div class="row g-3">
-        <div class="col-12 col-sm-6">
-          <label class="form-label" for="f-blind">Blindy</label>
-          <select class="form-select" id="f-blind" name="blind"><?php foreach (Tables::BLINDS as $b): ?><option value="<?= $b ?>"<?= $b === 10 ? ' selected' : '' ?>><?= chips($b) ?> / <?= chips($b * 2) ?>, vklad od <?= chips($b * 40) ?></option><?php endforeach ?></select>
-        </div>
-        <div class="col-6 col-sm-3">
-          <label class="form-label" for="f-seats">Miest</label>
-          <select class="form-select" id="f-seats" name="seats"><?php for ($i = 2; $i <= 9; $i++): ?><option<?= $i === 6 ? ' selected' : '' ?>><?= $i ?></option><?php endfor ?></select>
-        </div>
-        <div class="col-6 col-sm-3">
-          <label class="form-label" for="f-turn">Čas na ťah</label>
-          <select class="form-select" id="f-turn" name="turn"><?php foreach (Tables::TURN_TIMES as $s): ?><option value="<?= $s ?>"<?= $s === 30 ? ' selected' : '' ?>><?= $s ?> s</option><?php endforeach ?></select>
-        </div>
+      <div class="kind" role="group" aria-label="Typ hry">
+        <input type="radio" class="btn-check" name="kind" id="k-cash" value="cash" checked><label class="btn btn-outline-light" for="k-cash">Hra o žetóny</label>
+        <input type="radio" class="btn-check" name="kind" id="k-sng" value="sng"><label class="btn btn-outline-light" for="k-sng">Turnaj</label>
       </div>
-      <div class="form-check form-switch mt-4">
-        <input class="form-check-input" type="checkbox" role="switch" id="f-private" name="private" checked>
-        <label class="form-check-label" for="f-private">Súkromný stôl, príde iba ten, komu pošlem odkaz</label>
-      </div>
-      <div id="f-pass-box">
-        <label class="form-label" for="f-pass">Heslo stola (nepovinné)</label>
-        <input class="form-control" id="f-pass" name="password" maxlength="40" autocomplete="off">
-      </div>
+      <p class="muted" id="kind-note"></p>
+      <?php Tables::fields(null, mb_substr('Stôl ' . $user['username'], 0, 30)) ?>
     </div>
     <div class="modal-footer"><button class="btn btn-primary btn-lg w-100">Založiť stôl</button></div>
   </form></div>

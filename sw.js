@@ -24,3 +24,23 @@ self.addEventListener('fetch', e => {
     }));
   }
 });
+
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data.json(); } catch { /* prázdna správa */ }
+  e.waitUntil(self.registration.showNotification(d.title || 'Poker', {
+    body: d.body || '', tag: d.tag, renotify: !!d.tag, icon: 'assets/img/icon-192.png', badge: 'assets/img/badge.png',
+    vibrate: [120, 70, 120], data: { url: d.url },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const target = new URL(e.notification.data.url || 'lobby.php', self.registration.scope);
+  if (target.origin !== self.location.origin) return;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async list => {
+    const same = list.find(c => c.url === target.href) || list[0];
+    if (!same) return self.clients.openWindow(target.href);
+    await same.focus();
+    return same.url === target.href ? undefined : same.navigate(target.href);
+  }));
+});

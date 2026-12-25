@@ -56,6 +56,7 @@ final class Wallet
         return [
             'start' => 'Uvítacie žetóny', 'bonus' => 'Žetóny zadarmo', 'buyin' => 'Vklad k stolu',
             'rebuy' => 'Dokúpenie pri stole', 'cashout' => 'Odchod od stola', 'admin' => 'Úprava správcom',
+            'entry' => 'Vstup do turnaja', 'prize' => 'Výhra v turnaji', 'refund' => 'Vrátený vstup do turnaja',
         ][$kind] ?? $kind;
     }
 }

@@ -38,22 +38,32 @@ $openTable = static function (string $code) use ($user): array {
 // ---------------------------------------------------------------- čítanie
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($do === 'lobby') {
-        reply(['tables' => Tables::lobby($user), 'chips' => $user['chips']]);
+        reply(['tables' => Tables::lobby($user), 'chips' => $user['chips'], 'invites' => Friends::invitesFor($uid)]);
+    }
+    if ($do === 'friends') {
+        reply(['friends' => array_values(array_map(
+            static fn($f) => ['name' => $f['name'], 'avatar' => $f['avatar'], 'online' => $f['online'], 'playing' => $f['playing']],
+            array_filter(Friends::all($uid), static fn($f) => $f['accepted'])
+        ))]);
+    }
+    if ($do === 'pushkey') {
+        reply(['key' => Push::publicKey()]);
     }
     if ($do !== 'state') {
         reply(['error' => 'Neznáma požiadavka.'], 404);
     }
     $t = $openTable(query('t'));
-    $seat = Db::one('SELECT id, last_seen_at FROM poker_game_seats WHERE table_id=? AND user_id=?', [$t['id'], $uid]);
+    $seat = Db::one('SELECT id, last_seen_at, visible_at FROM poker_game_seats WHERE table_id=? AND user_id=?', [$t['id'], $uid]);
+    $visible = query('h') !== '1';
     $idle = $seat ? time() - $seat['last_seen_at'] : 0;
     if ($idle > 25 || ($t['due_at'] > 0 && $t['due_at'] <= microtime(true) * 1000)) {
-        Engine::run($t['id'], static fn(Engine $e) => $e->seen($uid));
+        Engine::run($t['id'], static fn(Engine $e) => $e->seen($uid, $visible));
         if ($idle > 25) {
             Db::run('UPDATE poker_game_tables SET version=version+1 WHERE id=?', [$t['id']]);
         }
         $t = $openTable($t['code']);
-    } elseif ($idle > 8) {
-        Db::run('UPDATE poker_game_seats SET last_seen_at=? WHERE id=?', [time(), $seat['id']]);
+    } elseif ($seat && ($idle > 8 || ($visible ? $seat['visible_at'] < time() - 5 : $seat['visible_at'] > 0))) {
+        Db::run('UPDATE poker_game_seats SET last_seen_at=?, visible_at=? WHERE id=?', [time(), $visible ? time() : 0, $seat['id']]);
     }
     if (query('v') === (string)$t['version']) {
         reply(['same' => true]);
@@ -84,9 +94,37 @@ if ($do === 'bonus') {
     reply(['bonus' => Wallet::bonus($uid), 'chips' => (int)Db::value('SELECT chips FROM poker_game_users WHERE id=?', [$uid])]);
 }
 
+if ($do === 'push') {
+    Push::subscribe($uid, (string)($in['endpoint'] ?? ''), (string)($in['p256dh'] ?? ''), (string)($in['auth'] ?? ''));
+    if (!empty($in['test'])) {
+        Push::later($uid, 'test', 'Upozornenia fungujú', 'Takto vám hra dá vedieť, že ste na ťahu.', 'lobby.php');
+    }
+    reply(['ok' => true]);
+}
+if ($do === 'unpush') {
+    Push::unsubscribe($uid, (string)($in['endpoint'] ?? ''));
+    reply(['ok' => true]);
+}
+if ($do === 'hideinvite') {
+    Db::run('DELETE FROM poker_game_invites WHERE id=? AND to_id=?', [(int)($in['id'] ?? 0), $uid]);
+    reply(['ok' => true]);
+}
+
 $t = $openTable((string)($in['t'] ?? ''));
 $amount = max(0, (int)($in['amount'] ?? 0));
 $result = null;
+
+if ($do === 'invite') {
+    Friends::invite($user, $t, (string)($in['name'] ?? ''));
+    reply(['ok' => true]);
+}
+if ($do === 'close') {
+    if ($t['owner_id'] !== $uid && $user['role'] !== 'admin') {
+        throw new GameError('Stôl môže zatvoriť iba ten, kto ho založil.');
+    }
+    Engine::close($t['id']);
+    reply(['closed' => true]);
+}
 
 if ($do === 'chat') {
     Security::throttle("chat|$uid", 6, 10, 'Píšete príliš rýchlo.');
@@ -106,6 +144,9 @@ if ($do === 'chat') {
         'sitout' => static fn(Engine $e) => $e->sitOut($uid, !empty($in['out'])),
         'show'   => static fn(Engine $e) => $e->show($uid),
         'leave'  => static fn(Engine $e) => $e->leave($uid),
+        'start'  => static fn(Engine $e) => $e->start($user),
+        'again'  => static fn(Engine $e) => $e->again($user),
+        'config' => static fn(Engine $e) => $e->configure($user, $in),
         'bot'    => static fn(Engine $e) => $e->addBot($user),
         'kick'   => static fn(Engine $e) => $e->kick($user, (int)($in['seat'] ?? 0)),
         default  => throw new GameError('Neznáma požiadavka.'),

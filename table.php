@@ -46,7 +46,7 @@ Page::head($t['name'], $user, '', 'at-table');
 <div class="room" id="room" data-code="<?= e($t['code']) ?>" data-me="<?= e($user['username']) ?>">
   <header class="table-bar">
     <a class="icon-btn" href="lobby.php" aria-label="Späť na stoly"><?= Page::icon('i-back') ?></a>
-    <div class="table-title"><b><?= e($t['name']) ?></b><span id="blinds"></span></div>
+    <div class="table-title"><b id="table-name"><?= e($t['name']) ?></b><span id="blinds"></span></div>
     <button class="icon-btn" id="btn-invite" aria-label="Pozvať kamaráta"><?= Page::icon('i-invite') ?></button>
     <button class="icon-btn" id="btn-chat" aria-label="Chat a priebeh hry"><?= Page::icon('i-chat') ?><span class="dot" id="unread" hidden></span></button>
     <div class="dropdown">
@@ -54,6 +54,7 @@ Page::head($t['name'], $user, '', 'at-table');
       <ul class="dropdown-menu dropdown-menu-end">
         <li><button class="dropdown-item" id="m-topup">Dokúpiť žetóny</button></li>
         <li><button class="dropdown-item" id="m-sitout">Dať si pauzu</button></li>
+        <li><button class="dropdown-item" id="m-config">Nastavenia stola</button></li>
         <li><button class="dropdown-item" id="m-bot">Pridať bota</button></li>
         <li><hr class="dropdown-divider"></li>
         <li><button class="dropdown-item" id="m-sound" aria-pressed="true">Zvuk je zapnutý</button></li>
@@ -64,17 +65,7 @@ Page::head($t['name'], $user, '', 'at-table');
     </div>
   </header>
 
-  <main class="stage" id="stage">
-    <div class="rail"><div class="felt"></div></div>
-    <div class="center">
-      <div class="pots" id="pots"></div>
-      <div class="board" id="board" aria-label="Spoločné karty"></div>
-      <div class="message" id="message" aria-live="polite"></div>
-    </div>
-    <div id="bets"></div>
-    <div id="seats"></div>
-    <div id="fx" aria-hidden="true"></div>
-  </main>
+  <?php Room::stage() ?>
 
   <footer class="controls" id="controls"></footer>
 
@@ -103,10 +94,23 @@ Page::head($t['name'], $user, '', 'at-table');
   <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title" id="invite-h">Pozvať kamaráta</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavrieť"></button></div>
     <div class="modal-body">
+      <h3>Priatelia</h3>
+      <ul class="people" id="invite-friends"></ul>
+      <p class="muted" id="invite-none" hidden>Nikoho ďalšieho nemáte. <a href="friends.php">Pridať priateľa</a></p>
+      <h3 class="mt-4">Odkaz</h3>
       <p>Pošlite tento odkaz. Kto ho otvorí, vytvorí si účet a prisadne si k vám.<?= $t['pass_hash'] !== '' ? ' Nezabudnite mu povedať aj heslo stola.' : '' ?></p>
       <input class="form-control" id="invite-url" readonly aria-label="Odkaz na stôl">
     </div>
     <div class="modal-footer"><button class="btn btn-outline-light" data-copy="#invite-url">Kopírovať odkaz</button><button class="btn btn-primary" id="invite-share" hidden>Zdieľať</button></div>
   </div></div>
 </div>
-<?php Page::foot('table.js');
+<?php if ($t['owner_id'] === $user['id'] || $user['role'] === 'admin'): ?>
+<div class="modal fade" id="config" tabindex="-1" aria-labelledby="config-h" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><form class="modal-content" id="config-form">
+    <div class="modal-header"><h2 class="modal-title" id="config-h">Nastavenia stola</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavrieť"></button></div>
+    <div class="modal-body"><?php Tables::fields($t) ?></div>
+    <div class="modal-footer"><button class="btn btn-primary btn-lg w-100">Uložiť nastavenia</button><button type="button" class="btn btn-outline-danger w-100 mt-3" id="config-close">Zatvoriť stôl</button></div>
+  </form></div>
+</div>
+<?php endif ?>
+<?php Page::foot('stage.js', 'table.js');

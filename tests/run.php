@@ -237,5 +237,88 @@ for ($g = 0; $g < 12; $g++) {
 }
 ok($bad === 0, "žiadny žetón nepribudol ani sa nestratil ($hands hier, " . round(microtime(true) - $start, 1) . ' s)');
 
+echo "Turnaj\n";
+function tour(int $n, int $entry, int $seats = 9): array
+{
+    [$t, $u] = setup(array_fill(0, $n, 1));
+    Db::run('DELETE FROM poker_game_seats WHERE table_id=?', [$t]);
+    Db::update('tables', $t, ['kind' => 'sng', 'entry' => $entry, 'min_buyin' => $entry, 'max_buyin' => $entry, 'start_stack' => 3000, 'level_minutes' => 5, 'max_seats' => $seats, 'small_blind' => 10, 'big_blind' => 20]);
+    foreach ($u as $i => $id) {
+        Engine::run($t, fn($g) => $g->sit($id, $i + 1, $entry));
+    }
+    return [$t, $u, Db::one('SELECT * FROM poker_game_users WHERE id=?', [$u[0]])];
+}
+$wallets = fn(array $u) => (int)Db::value('SELECT SUM(chips) FROM poker_game_users WHERE id IN (' . implode(',', $u) . ')');
+[$t, $u, $owner] = tour(4, 500);
+$e = peek($t);
+ok(!$e->h && $e->seats[1]['stack'] === 0, 'pred začiatkom sa nerozdáva');
+$w = $wallets($u);
+Engine::run($t, fn($g) => $g->leave($u[3]));
+ok($wallets($u) === $w + 500, 'odhlásenie pred začiatkom vráti vstup');
+Engine::run($t, fn($g) => $g->sit($u[3], 4, 500));
+ok(rejected(fn() => Engine::run($t, fn($g) => $g->start(['id' => $u[1], 'role' => 'player']))), 'začať môže iba zakladateľ');
+$w = $wallets($u);
+Engine::run($t, fn($g) => $g->start($owner));
+$e = peek($t);
+ok($e->h && array_sum(array_column($e->seats, 'stack')) + $e->h['pot'] === 12000, 'všetci začínajú s 3 000');
+ok(rejected(fn() => Engine::run($t, fn($g) => $g->topUp($u[0], 100))), 'dokúpiť sa nedá');
+Db::run('UPDATE poker_game_tables SET started_at=started_at-660 WHERE id=?', [$t]);
+$left = false;
+$sum = true;
+for ($i = 0; $i < 4000 && !peek($t)->t['finished_at']; $i++) {
+    $e = peek($t);
+    if ($e->h['stage'] === 'done' || $e->h['turn_seat'] === null) {
+        expire($t);
+        continue;
+    }
+    if (!$left && $e->h['hand_no'] === 3) {
+        ok($e->t['big_blind'] === 50, 'blindy po dvoch úrovniach narástli na 25/50');
+        Engine::run($t, fn($g) => $g->leave($u[2]));
+        $left = true;
+        continue;
+    }
+    $l = $e->legal($e->h['turn_seat']);
+    act($t, $l['raise'] && mt_rand(1, 3) === 1 ? 'raise' : ($l['check'] ? 'check' : 'call'), $l['max']);
+}
+$res = Db::all('SELECT user_id, place, prize FROM poker_game_results WHERE table_id=? ORDER BY place', [$t]);
+ok(array_column($res, 'place') === [1, 2, 3, 4] && array_column($res, 'prize') === [1300, 700, 0, 0], 'poradie 1 až 4 a výhry 65/35');
+ok($wallets($u) === $w + 2000, 'na účty sa vrátil presne bank turnaja, nie turnajové žetóny');
+Engine::run($t, fn($g) => $g->again($owner));
+ok(peek($t)->t['started_at'] === 0 && peek($t)->t['big_blind'] === 20, 'nové kolo pri tom istom stole');
+[$t, $u] = tour(3, 1000, 3);
+$w = $wallets($u);
+ok(peek($t)->t['started_at'] > 0, 'plný stôl začne sám');
+Engine::close($t);
+ok($wallets($u) === $w + 3000, 'zrušený turnaj vráti vstupy');
+[$t, $u, $owner] = tour(3, 0);
+Engine::run($t, fn($g) => $g->start($owner));
+Db::run('UPDATE poker_game_seats SET last_seen_at=1 WHERE table_id=? AND user_id=?', [$t, $u[1]]);
+for ($i = 0; $i < 60; $i++) {
+    $e = peek($t);
+    if ($e->h['turn_seat'] === 2) {
+        break;
+    }
+    $e->h['turn_seat'] === null || $e->h['stage'] === 'done' ? expire($t) : act($t, $e->legal($e->h['turn_seat'])['check'] ? 'check' : 'call');
+}
+ok($e->h['turn_seat'] === 2 && $e->h['act_at'] - microtime(true) * 1000 < 1500, 'na odpojeného sa v turnaji nečaká');
+Engine::close($t);
+
+echo "Nastavenia stola\n";
+[$t, $u] = setup([1000, 1000, 1000]);
+$cfg = ['name' => 'Premenovaný', 'blind' => 50, 'seats' => 4, 'turn' => 60, 'private' => true, 'password' => 'mrkva'];
+$own = ['id' => $u[0], 'role' => 'player'];
+ok(rejected(fn() => Engine::run($t, fn($g) => $g->configure(['id' => $u[1], 'role' => 'player'], $cfg))), 'cudzí hráč ich nezmení');
+Engine::run($t, fn($g) => $g->configure($own, $cfg));
+$e = peek($t);
+ok($e->t['name'] === 'Premenovaný' && $e->h['big_blind'] === 20 && $e->t['big_blind'] === 100, 'rozohraná hra ostáva s pôvodnými blindmi');
+ok(!Tables::needsPassword($e->t, ['id' => $u[1]]), 'sediaci hráč nové heslo nepotrebuje');
+ok(rejected(fn() => Engine::run($t, fn($g) => $g->configure($own, ['seats' => 2] + $cfg))), 'obsadené miesto sa nedá zrušiť');
+Engine::close($t);
+
+echo "Upozornenia\n";
+foreach (['https://evil.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.sk/x', 'https://127.0.0.1/x', 'https://a@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x'] as $bad) {
+    ok(rejected(fn() => Push::subscribe($u[0], $bad, str_repeat('A', 87), str_repeat('A', 22))), "odmietne $bad");
+}
+
 echo $fail ? "\nNeúspešné testy: $fail\n" : "\nVšetko v poriadku.\n";
 exit($fail ? 1 : 0);

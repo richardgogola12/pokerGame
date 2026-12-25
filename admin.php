@@ -4,6 +4,7 @@ require __DIR__ . '/app/bootstrap.php';
 Security::start();
 $user = Auth::requireAdmin();
 $error = '';
+Settings::migrate(); // dokončí zmeny databázy, ak sa aktualizácia prerušila
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {

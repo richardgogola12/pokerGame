@@ -13,6 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     Db::update('users', $user['id'], ['avatar' => post('avatar')]);
                 }
                 redirect('profile.php?m=1');
+            case 'looks':
+                Looks::save($user['id'], $_POST);
+                redirect('profile.php?m=4');
             case 'password':
                 if (post('password') !== post('password2')) {
                     throw new GameError('Nové heslá sa nezhodujú.');
@@ -33,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $e->getMessage();
     }
 }
-$atTables = (int)Db::value('SELECT COALESCE(SUM(stack+pending),0) FROM poker_game_seats WHERE user_id=?', [$user['id']]);
+$atTables = (int)Db::value('SELECT COALESCE(SUM(s.stack+s.pending),0) FROM poker_game_seats s JOIN poker_game_tables t ON t.id=s.table_id AND t.kind=\'cash\' WHERE s.user_id=?', [$user['id']]);
 $moves = Db::all('SELECT x.*, t.name FROM poker_game_transactions x LEFT JOIN poker_game_tables t ON t.id=x.table_id WHERE x.user_id=? ORDER BY x.id DESC LIMIT 25', [$user['id']]);
 $sessions = (int)Db::value('SELECT COUNT(*) FROM poker_game_sessions WHERE user_id=?', [$user['id']]);
 $played = $user['hands_played'];
@@ -42,7 +45,7 @@ Page::head('Môj účet', $user);
 <main class="container">
   <div class="page-head"><h1><?= e($user['username']) ?></h1>
     <form method="post" action="logout.php"><?= Security::csrfField() ?><button class="btn btn-outline-light">Odhlásiť sa</button></form></div>
-  <?php Page::alert($error, ['1' => 'Postavička je zmenená.', '2' => 'Heslo je zmenené a ostatné zariadenia sú odhlásené.', '3' => 'Ostatné zariadenia sú odhlásené.'][query('m')] ?? '') ?>
+  <?php Page::alert($error, ['1' => 'Postavička je zmenená.', '2' => 'Heslo je zmenené a ostatné zariadenia sú odhlásené.', '3' => 'Ostatné zariadenia sú odhlásené.', '4' => 'Vzhľad je uložený.'][query('m')] ?? '') ?>
   <div class="row g-4">
     <section class="col-lg-7">
       <div class="purse"><div data-chips="<?= $user['chips'] ?>"></div><div><b><?= chips($user['chips']) ?></b> žetónov na účte<?= $atTables ? '<br>a ' . chips($atTables) . ' pri stoloch' : '' ?></div></div>
@@ -59,6 +62,11 @@ Page::head('Môj účet', $user);
       </tbody></table></div>
     </section>
     <section class="col-lg-5">
+      <h2>Vzhľad stola</h2>
+      <?php Looks::form($user) ?>
+      <h2 class="mt-5">Upozornenia na tomto zariadení</h2>
+      <p class="muted" id="push-state">Upozornia vás na ťah, pozvánku aj začiatok turnaja, aj keď je hra zatvorená.</p>
+      <button class="btn btn-outline-light mb-5" data-push>Zapnúť upozornenia</button>
       <form method="post"><?= Security::csrfField() ?><input type="hidden" name="do" value="avatar">
         <?php Page::avatarPicker($user['avatar']) ?><button class="btn btn-outline-light">Zmeniť postavičku</button></form>
       <h2 class="mt-5">Zmeniť heslo</h2>

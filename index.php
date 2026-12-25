@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Auth::startSession($id);
             Page::recoveryCode('Účet je pripravený', $code, $next);
         }
-        Auth::login(post('username'), post('password'));
+        Auth::login(post('username'), post('password'), post('remember') === '1');
         redirect($next);
     } catch (GameError $e) {
         $error = $e->getMessage();
@@ -58,6 +58,7 @@ Page::head($invited ? 'Pozvánka k stolu' : 'Prihlásenie', null, '', 'landing')
         <input class="form-control" id="u1" name="username" autocomplete="username" autocapitalize="none" required maxlength="20" value="<?= $tab === 'login' ? e(post('username')) : '' ?>">
         <label class="form-label" for="h1">Heslo</label>
         <input class="form-control" id="h1" name="password" type="password" autocomplete="current-password" required maxlength="72">
+        <div class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" role="switch" id="r1" name="remember" value="1" checked><label class="form-check-label" for="r1">Zapamätať si ma na tomto zariadení</label></div>
         <button class="btn btn-primary btn-lg w-100">Prihlásiť sa</button>
         <p class="mt-3"><a href="recover.php">Nepamätám si heslo</a></p>
       </form>

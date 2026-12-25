@@ -47,7 +47,7 @@ final class Page
   <script src="<?= self::asset('vendor/bootstrap.bundle.min.js') ?>" defer></script>
   <script src="<?= self::asset('js/ui.js') ?>" defer></script>
 </head>
-<body class="<?= e($bodyClass) ?>">
+<body class="<?= e(trim($bodyClass . ' ' . ($user ? Looks::classes($user) : ''))) ?>"<?= $user ? ' data-user="' . e($user['username']) . '"' : '' ?>>
         <?php
         if ($user && $bodyClass !== 'at-table') {
             self::nav($user, $active);
@@ -56,10 +56,11 @@ final class Page
 
     private static function nav(array $user, string $active): void
     {
-        $links = ['lobby' => 'Stoly', 'history' => 'Moje hry', 'leaderboard' => 'Rebríček', 'rules' => 'Pravidlá'];
+        $links = ['lobby' => 'Stoly', 'friends' => 'Priatelia', 'history' => 'Moje hry', 'leaderboard' => 'Rebríček', 'rules' => 'Pravidlá'];
         if ($user['role'] === 'admin') {
             $links['admin'] = 'Správa';
         }
+        $pending = Friends::pending($user['id']);
         ?>
 <nav class="navbar navbar-expand-md topbar" aria-label="Hlavná navigácia">
   <div class="container">
@@ -72,7 +73,7 @@ final class Page
     <div class="collapse navbar-collapse" id="menu">
       <ul class="navbar-nav me-auto">
         <?php foreach ($links as $key => $label): ?>
-        <li class="nav-item"><a class="nav-link<?= $key === $active ? ' active" aria-current="page' : '' ?>" href="<?= $key ?>.php"><?= $label ?></a></li>
+        <li class="nav-item"><a class="nav-link<?= $key === $active ? ' active" aria-current="page' : '' ?>" href="<?= $key ?>.php"><?= $label ?><?php if ($key === 'friends' && $pending): ?> <span class="count"><?= $pending ?></span><?php endif ?></a></li>
         <?php endforeach ?>
       </ul>
     </div>

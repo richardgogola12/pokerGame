@@ -5,7 +5,7 @@ Security::start();
 $user = Auth::requireUser();
 $rows = Db::all(
     'SELECT u.id, u.username, u.avatar, u.hands_played, u.hands_won, u.net_chips,
-            u.chips + COALESCE((SELECT SUM(s.stack+s.pending) FROM poker_game_seats s WHERE s.user_id=u.id),0) AS total
+            u.chips + COALESCE((SELECT SUM(s.stack+s.pending) FROM poker_game_seats s JOIN poker_game_tables t ON t.id=s.table_id AND t.kind=\'cash\' WHERE s.user_id=u.id),0) AS total
      FROM poker_game_users u WHERE u.is_bot=0 AND u.is_banned=0 ORDER BY total DESC, u.id LIMIT 50'
 );
 Page::head('Rebríček', $user, 'leaderboard');

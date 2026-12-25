@@ -51,7 +51,14 @@ final class Settings
             }
             foreach (preg_split('/;\s*(\n|$)/', (string)file_get_contents($file)) as $sql) {
                 if (trim($sql) !== '') {
-                    Db::pdo()->exec($sql);
+                    try {
+                        Db::pdo()->exec($sql);
+                    } catch (PDOException $e) {
+                        // Prerušená migrácia sa dá spustiť znova: stĺpec alebo index už existuje.
+                        if (!in_array($e->errorInfo[1] ?? 0, [1060, 1061], true)) {
+                            throw $e;
+                        }
+                    }
                 }
             }
             self::set('schema', (string)$no);

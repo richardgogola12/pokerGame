@@ -2,10 +2,11 @@
 (() => {
   const { h, icon, num, api, say, toast } = UI;
   const box = document.getElementById('tables');
+  const $inv = document.getElementById('invites');
   let last = '';
 
   function tableCard(t) {
-    const wrap = h('div', 'mini-wrap', h('div', 'mini', h('b', '', `${num(t.sb)}/${num(t.bb)}`), h('span', '', `${t.players.length} z ${t.seats} miest`)));
+    const wrap = h('div', 'mini-wrap', h('div', 'mini', h('b', '', t.tour ? 'Turnaj' : `${num(t.sb)}/${num(t.bb)}`), h('span', '', t.running ? 'práve sa hrá' : `${t.players.length} z ${t.seats} miest`)));
     for (let i = 0; i < t.seats; i++) {
       const p = t.players.find(x => x.no === i + 1);
       const a = Math.PI / 2 + i / t.seats * 2 * Math.PI;
@@ -16,15 +17,26 @@
       wrap.append(s);
     }
     const a = h('a', 'tcard', wrap, h('h2', '', t.name),
-      h('p', '', t.mine ? 'Tu sedíte, vrátiť sa k hre' : `Vklad ${num(t.min)} až ${num(t.max)}${t.private ? ', súkromný' : ''}`));
+      h('p', '', t.mine ? 'Tu sedíte, vrátiť sa k hre' : `${t.tour ? (t.entry ? 'Vstup ' + num(t.entry) : 'Vstup zadarmo') : `Vklad ${num(t.min)} až ${num(t.max)}`}${t.private ? ', súkromný' : ''}`));
     a.href = 'table.php?t=' + encodeURIComponent(t.code);
     return a;
+  }
+
+  function drawInvites(list) {
+    $inv.replaceChildren(...list.map(i => {
+      const go = h('a', 'btn btn-sm btn-primary', 'Prisadnúť'), hide = h('button', 'btn btn-sm btn-outline-light', 'Skryť');
+      go.href = 'table.php?t=' + encodeURIComponent(i.code);
+      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : 'k stolu'} ${i.name}`), hide, go);
+      hide.addEventListener('click', async () => { row.remove(); try { await api('hideinvite', { id: i.id }); } catch (e) { say(e); } });
+      return row;
+    }));
   }
 
   async function load() {
     try {
       const d = await api('lobby');
       for (const w of document.querySelectorAll('[data-wallet]')) w.textContent = num(d.chips);
+      drawInvites(d.invites);
       const key = JSON.stringify(d.tables);
       if (key !== last) {
         last = key;
@@ -59,12 +71,19 @@
   const form = document.getElementById('create-form');
   const priv = document.getElementById('f-private');
   priv.addEventListener('change', () => { document.getElementById('f-pass-box').hidden = !priv.checked; });
+  function drawKind() {
+    const kind = new FormData(form).get('kind');
+    for (const el of form.querySelectorAll('[data-only]')) el.hidden = el.dataset.only !== kind;
+    document.getElementById('kind-note').textContent = kind === 'sng' ? 'Rovnaký štart pre všetkých, blindy rastú a hrá sa do posledného hráča.' : 'Každý si prinesie vlastné žetóny a môže kedykoľvek odísť.';
+  }
+  for (const r of form.querySelectorAll('[name=kind]')) r.addEventListener('change', drawKind);
+  drawKind();
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(form), btn = form.querySelector('.modal-footer .btn');
     btn.disabled = true;
     try {
-      const d = await api('create', { name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
+      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
       location.href = 'table.php?t=' + d.code;
     } catch (err) { say(err); btn.disabled = false; }
   });
