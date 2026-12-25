@@ -193,5 +193,16 @@ const UI = (() => {
     draw();
   }
 
+  // Niektoré telefóny s Androidom kreslia nainštalovanú hru až pod systémové tlačidlá a výšku lišty neoznámia.
+  // Spoznáme to podľa toho, že oknu z výšky displeja chýba iba horný riadok.
+  if (/android/i.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches) {
+    const pad = () => {
+      const covered = innerHeight > innerWidth && screen.height - innerHeight < 50;
+      document.documentElement.style.setProperty('--under', covered ? '48px' : '0px');
+    };
+    addEventListener('resize', pad);
+    pad();
+  }
+
   return { h, icon, num, short, card, chips, toast, api, say, copy };
 })();

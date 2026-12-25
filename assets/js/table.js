@@ -11,6 +11,20 @@
   let chatId = 0;
   let busy = false, raising = false, raiseTo = 0, preFold = false;
 
+  /* Lišty prehliadača na Androide vedia prekryť spodok stránky. Stôl má preto presne takú výšku, akú naozaj vidno. */
+  const view = window.visualViewport;
+  function fit() {
+    if (document.activeElement && document.activeElement.matches('input:not([type=range]):not([type=checkbox]),textarea')) return; // otvorená klávesnica
+    const seen = Math.round(view.height * view.scale);
+    document.body.style.height = seen < window.innerHeight + 1 && seen > 200 ? seen + 'px' : '';
+  }
+  if (view) {
+    view.addEventListener('resize', fit);
+    addEventListener('resize', fit);
+    addEventListener('focusout', () => setTimeout(fit, 300));
+    fit();
+  }
+
   let lock = null;
   async function keepAwake() {
     const want = S && S.me.seat && !document.hidden;
@@ -158,7 +172,7 @@
     }
     $('room').classList.toggle('raising', raising && !!L);
     // Počas ťahania posuvníka sa panel nesmie prekresliť pod prstom.
-    if (raising && box.querySelector('.raise') && !busy) return;
+    if (raising && box.querySelector('.raise-box') && !busy) return;
     box.replaceChildren(inner);
   }
 
@@ -167,7 +181,7 @@
     const me = S.seats.find(s => s.no === S.me.seat);
     const cur = Math.max(0, ...S.seats.map(s => s.bet || 0));
     const potBet = f => clamp(Math.round(cur + (hd.pot + Math.max(0, cur - (me.bet || 0))) * f), L);
-    const box = h('div', 'raise'), pre = h('div', 'presets');
+    const box = h('div', 'raise-box'), pre = h('div', 'presets');
     const range = h('input', 'form-range');
     const set = v => {
       raiseTo = clamp(v, L);

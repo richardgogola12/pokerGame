@@ -25,12 +25,14 @@ final class Page
         // Token môže nastavovať cookie, preto musí vzniknúť skôr, než odíde prvý znak stránky.
         $csrf = Security::csrf();
         header('Content-Type: text/html; charset=utf-8');
+        // Na Androide by stránka cez celý displej zasahovala pod systémové tlačidlá, okraje tam nechávame na prehliadač.
+        $cover = str_contains((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'Android') ? '' : ', viewport-fit=cover';
         ?>
 <!doctype html>
 <html lang="sk" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1<?= $cover ?>">
   <title><?= e($title) ?> | Poker s kamarátmi</title>
   <meta name="description" content="Texas Hold'em o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
   <meta name="theme-color" content="#2a111b">
