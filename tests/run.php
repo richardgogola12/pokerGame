@@ -187,6 +187,7 @@ ok((int)Db::value('SELECT chips FROM poker_game_users WHERE id=?', [$bbUser]) ==
 echo "Náhodná hra a zachovanie žetónov\n";
 mt_srand(7);
 Db::run('UPDATE poker_game_jackpot SET amount=1000000'); // aby ho výhra neznížila pod začiatočnú výšku
+$rewards = static fn(string $ids) => (int)Db::value("SELECT COALESCE(SUM(amount),0) FROM poker_game_transactions WHERE kind='level' AND user_id IN ($ids)");
 $hands = 0;
 $bad = 0;
 $start = microtime(true);
@@ -201,7 +202,7 @@ for ($g = 0; $g < 12; $g++) {
     $before = Jackpot::amount();
     $marks = implode(',', $users);
     // Do jackpotu pribudne presne to, čo pri stole ubudlo. Výhra z neho sa z oboch strán vyruší.
-    $total = fn() => Jackpot::amount() - $before + (int)Db::value("SELECT SUM(chips) FROM poker_game_users WHERE id IN ($marks)")
+    $total = fn() => Jackpot::amount() - $before - $rewards($marks) + (int)Db::value("SELECT SUM(chips) FROM poker_game_users WHERE id IN ($marks)")
         + (int)Db::value('SELECT COALESCE(SUM(stack+pending),0) FROM poker_game_seats WHERE table_id=?', [$t])
         + (int)Db::value("SELECT COALESCE(SUM(IF(h.stage='done',0,h.pot)),0) FROM poker_game_hands h JOIN poker_game_tables t ON t.hand_id=h.id WHERE t.id=?", [$t]);
     $expect = $total();
@@ -235,7 +236,7 @@ for ($g = 0; $g < 12; $g++) {
         }
     }
     Engine::close($t);
-    if ((int)Db::value("SELECT SUM(chips) FROM poker_game_users WHERE id IN ($marks)") + Jackpot::amount() - $before !== $expect) {
+    if ((int)Db::value("SELECT SUM(chips) FROM poker_game_users WHERE id IN ($marks)") + Jackpot::amount() - $before - $rewards($marks) !== $expect) {
         $bad++;
     }
 }
@@ -252,7 +253,7 @@ function tour(int $n, int $entry, int $seats = 9): array
     }
     return [$t, $u, Db::one('SELECT * FROM poker_game_users WHERE id=?', [$u[0]])];
 }
-$wallets = fn(array $u) => (int)Db::value('SELECT SUM(chips) FROM poker_game_users WHERE id IN (' . implode(',', $u) . ')');
+$wallets = fn(array $u) => (int)Db::value('SELECT SUM(chips) FROM poker_game_users WHERE id IN (' . implode(',', $u) . ')') - $rewards(implode(',', $u));
 [$t, $u, $owner] = tour(4, 500);
 $e = peek($t);
 ok(!$e->h && $e->seats[1]['stack'] === 0, 'pred začiatkom sa nerozdáva');
@@ -385,6 +386,9 @@ foreach ($names as $n) {
 ok($short, 'hlášky sa zmestia do bubliny');
 [$t, $u] = setup([1000, 1000]);
 $throw = static fn(int $who, int $seat, string $what) => Engine::run($t, static fn($g) => $g->throwAt($who, $seat, $what));
+ok(rejected(fn() => $throw($u[0], 2, '👑')), 'korunu má hráč až od svojej úrovne');
+Db::update('users', $u[0], ['xp' => Level::need(12)]);
+$throw($u[0], 2, '👑');
 $throw($u[0], 2, '🍅');
 $last = Db::one('SELECT kind, message, user_id FROM poker_game_chat WHERE table_id=? ORDER BY id DESC LIMIT 1', [$t]);
 ok($last['kind'] === 'throw' && $last['user_id'] === $u[0] && str_starts_with($last['message'], '🍅 t'), 'hodená paradajka je v priebehu hry');
@@ -411,7 +415,7 @@ $c0 = $chips($u[0]);
 $c1 = $chips($u[1]);
 $e = $finish($t);
 $r = $result($e);
-ok(count($r['jackpot']) === 2 && $chips($u[0]) === $c0 + 10000 && $chips($u[1]) === $c1 + 7500 && Jackpot::amount() === 22500, 'dva pokre naraz: 25 % a potom 25 % zo zvyšku, aj keď jeden bank prehral');
+ok(count($r['jackpot']) === 2 && $chips($u[0]) === $c0 + 10000 + 1000 && $chips($u[1]) === $c1 + 7500 + 1000 && Jackpot::amount() === 22500, 'dva pokre naraz: 25 % a potom 25 % zo zvyšku, aj keď jeden bank prehral, k tomu odmena za 2. úroveň');
 ok((int)Db::value("SELECT SUM(amount) FROM poker_game_transactions WHERE kind='jackpot' AND user_id=?", [$u[0]]) === 10000, 'jackpot je v pohyboch žetónov');
 Db::run('UPDATE poker_game_jackpot SET amount=12000');
 [$t, $u] = setup([1000, 1000]);
@@ -473,6 +477,21 @@ ok($e->h['board'] === 'Kd4c5h8s9d' && $e->h['board2'] === '3d6c7hTsJd', 'zvyšok
 ok([$e->seats[1]['stack'], $e->seats[2]['stack']] === [990, 990] && count($r['pots']) === 2 && $r['pots'][0]['winners'][0]['seat'] === 2 && $r['pots'][1]['winners'][0]['seat'] === 1, 'každé dohranie rozhodlo o polovici banku');
 Engine::close($t);
 Db::run('UPDATE poker_game_jackpot SET amount=?', [Jackpot::START]);
+
+echo "Úrovne\n";
+ok(array_map([Level::class, 'of'], [0, 99, 100, 299, 300, 600]) === [1, 1, 2, 2, 3, 4], 'hranice úrovní');
+[$t, $u] = setup([1000, 1000]);
+Db::update('users', $u[0], ['xp' => 95]);
+$c0 = $chips($u[0]);
+rig($t, [1 => 'AsAh', 2 => 'KsQh'], '2d3c7h8sTd');
+$finish($t);
+ok((int)Db::value('SELECT xp FROM poker_game_users WHERE id=?', [$u[0]]) === 115 && (int)Db::value('SELECT xp FROM poker_game_users WHERE id=?', [$u[1]]) === 10, '10 bodov za hru a 10 za výhru');
+ok($chips($u[0]) === $c0 + 1000, 'za druhú úroveň pribudne 1 000 žetónov');
+$player = Db::one('SELECT * FROM poker_game_users WHERE id=?', [$u[0]]);
+ok(rejected(fn() => Looks::save($player, ['casino' => 'vegas'])), 'zamknuté kasíno sa zapnúť nedá');
+Looks::save($player, ['casino' => 'pivnica']);
+ok(Db::value('SELECT casino FROM poker_game_users WHERE id=?', [$u[0]]) === 'pivnica', 'odomknuté kasíno sa uloží');
+Engine::close($t);
 
 echo "Upozornenia\n";
 foreach (['https://evil.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.sk/x', 'https://127.0.0.1/x', 'https://a@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x'] as $bad) {

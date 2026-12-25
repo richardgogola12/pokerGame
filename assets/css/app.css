@@ -10,6 +10,7 @@
   --felt:#137a71;--felt-2:#0c5a55;--rail:#5b1f2c;
   --mustard:#f4b731;--mustard-2:#ffcb57;--paper:#fffdf6;--ink:#24191d;
   --cream:#fbeedd;--dim:#cfafb0;--red:#d2362f;--good:#8fe0a8;--bad:#ffa79b;
+  --b1:#43202d;--b2:#2c121c;--p1:#46222f;--p2:#1d0b12;
   --w:46px;
   --cond:"Sofia Cond","Arial Narrow",sans-serif;
 }
@@ -375,7 +376,7 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
   .seat{width:84px}
   .plate .nm{font-size:.76rem}.plate .st{font-size:1.05rem}
   .controls{grid-column:2;grid-row:2;align-content:safe end;overflow-y:auto}
-  .raising .moves-row{grid-template-columns:1fr 1fr;position:sticky;bottom:0;background:var(--room-2)}.raising #raise-go{grid-column:1/-1}
+  .raising .moves-row{grid-template-columns:1fr 1fr;position:sticky;bottom:0;background:var(--b2)}.raising #raise-go{grid-column:1/-1}
   .raising .mv{min-height:44px;padding-inline:.3rem}.raising .presets button{min-height:36px}
   .moves-row,.moves-row.two{grid-template-columns:1fr}
   .mv{min-height:48px}.mv b{display:inline;margin-left:.3rem}
@@ -423,7 +424,7 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 .seat .who{border-radius:50%;box-shadow:0 0 0 2px #d8ab57,0 0 0 3px #5d3d10,0 5px 10px rgba(0,0,0,.6)}
 .seat .who::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 22%,rgba(255,255,255,.42),transparent 42%),radial-gradient(circle at 50% 50%,transparent 58%,rgba(0,0,0,.38));pointer-events:none}
 .seat.out .who{box-shadow:0 0 0 2px #6d5f55,0 5px 10px rgba(0,0,0,.6)}
-.plate{background:linear-gradient(#46222f,#1d0b12);border:1px solid rgba(222,178,96,.5);box-shadow:inset 0 1px 0 rgba(255,235,215,.16),0 4px 9px rgba(0,0,0,.5)}
+.plate{background:linear-gradient(var(--p1),var(--p2));border:1px solid rgba(222,178,96,.5);box-shadow:inset 0 1px 0 rgba(255,235,215,.16),0 4px 9px rgba(0,0,0,.5)}
 .turn .plate{border-color:var(--mustard-2);box-shadow:inset 0 1px 0 rgba(255,235,215,.2),0 0 0 1px var(--mustard),0 0 18px rgba(255,200,80,.5)}
 .turn .who::before{content:"";position:absolute;inset:-85%;border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.42),transparent 62%);z-index:-1;animation:glow 1.800s ease-in-out infinite alternate;pointer-events:none}
 .seat .dealer{background:radial-gradient(circle at 35% 25%,#fff,#efe5d3 60%,#c4b596);box-shadow:0 0 0 1px #8f7b56,0 2px 5px rgba(0,0,0,.6)}
@@ -432,7 +433,7 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 .free{background:radial-gradient(circle,rgba(20,8,13,.45),rgba(20,8,13,.8));border-color:#d9a8a0}
 .mv,.mv.f,.mv.c,.mv.r{background-image:linear-gradient(rgba(255,255,255,.2),transparent 48%,rgba(0,0,0,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 0 rgba(0,0,0,.4),0 6px 10px rgba(0,0,0,.3)}
 .mv:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 0 rgba(0,0,0,.4)}
-.controls,.table-bar{background:linear-gradient(#43202d,#2c121c)}
+.controls,.table-bar{background:linear-gradient(var(--b1),var(--b2))}
 .controls{border-top:1px solid rgba(222,178,96,.3)}.table-bar{border-bottom:1px solid rgba(222,178,96,.3)}
 .message{text-shadow:0 1px 4px rgba(0,0,0,.7)}
 
@@ -463,7 +464,7 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 /* hráč a hádzanie */
 .seat:not(.hero) .who,.seat:not(.hero) .plate[role=button]{cursor:pointer}
 .react-list p{grid-column:1/-1;margin:.3rem .3rem .2rem;font-size:.85rem;line-height:1.25;color:var(--dim)}
-.person{grid-area:2/1/3/2;position:absolute;left:0;right:0;bottom:.5rem;margin:0 auto;z-index:20;width:min(25rem,calc(100% - 1rem));background:linear-gradient(#4a2432,#2c121c);border:1px solid rgba(222,178,96,.5);border-radius:.9rem;padding:.7rem .8rem .8rem;box-shadow:0 12px 34px rgba(0,0,0,.65);animation:rise .18s ease-out}
+.person{grid-area:2/1/3/2;position:absolute;left:0;right:0;bottom:.5rem;margin:0 auto;z-index:20;width:min(25rem,calc(100% - 1rem));background:linear-gradient(var(--b1),var(--b2));border:1px solid rgba(222,178,96,.5);border-radius:.9rem;padding:.7rem .8rem .8rem;box-shadow:0 12px 34px rgba(0,0,0,.65);animation:rise .18s ease-out}
 .person[hidden]{display:none}
 .person-head{display:flex;align-items:center;gap:.7rem;line-height:1.2}
 .person-head>div{flex:1;min-width:0}
@@ -504,3 +505,35 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 @media(min-width:800px) and (min-height:600px){.twice .center .board{--w:56px}.jackpot-line{font-size:1.5rem}}
 @media(orientation:landscape) and (max-height:520px){.jackpot-line{display:none}.twice .center .board{--w:27px}.twice .strength{display:none}.banner{padding-block:.4rem}}
 @media(orientation:portrait) and (max-height:640px){.jackpot-line{display:none}}
+
+/* kasína: prostredie za stolom a farba celej miestnosti */
+.scene{position:absolute;inset:0;background:var(--scene) 50% 0/cover no-repeat;will-change:transform}
+body:not(.casino-klub) .stage{background:var(--p2)}
+body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 45%,transparent 55%,rgba(0,0,0,.4))}
+.casino-pivnica{--scene:url(../img/kasino/pivnica.svg);--room:#23130d;--room-2:#38211a;--room-3:#553428;--line:#7c5140;--b1:#4a2b1e;--b2:#2a1710;--p1:#4a2a1d;--p2:#1c0e09}
+.casino-lod{--scene:url(../img/kasino/lod.svg);--room:#0d1830;--room-2:#172642;--room-3:#27395c;--line:#456088;--b1:#223a61;--b2:#101d35;--p1:#24395c;--p2:#0b1424;--dim:#b3c4de}
+.casino-tatry{--scene:url(../img/kasino/tatry.svg);--room:#1b2140;--room-2:#283056;--room-3:#3b4573;--line:#5c6a9e;--b1:#3a4474;--b2:#1f2648;--p1:#39426e;--p2:#141a33;--dim:#c2c8e6}
+.casino-vegas{--scene:url(../img/kasino/vegas.svg);--room:#1c0a2c;--room-2:#2e1345;--room-3:#4a2169;--line:#7a3d9e;--b1:#49206a;--b2:#230d38;--p1:#46195f;--p2:#17071f;--dim:#dcb6e6}
+.casino-monako{--scene:url(../img/kasino/monako.svg);--room:#2b1510;--room-2:#43221a;--room-3:#643527;--line:#9b6a3f;--b1:#6a2430;--b2:#3a121b;--p1:#5a2a1e;--p2:#210d09;--dim:#e2c3a4}
+.casino-vesmir{--scene:url(../img/kasino/vesmir.svg);--room:#0d141f;--room-2:#182231;--room-3:#28374c;--line:#456079;--b1:#26364c;--b2:#111a28;--p1:#28384e;--p2:#0a1019;--dim:#b2c6d8}
+.casinos{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.7rem}
+.casino-card{border:2px solid transparent;border-radius:.8rem;padding:0 0 .5rem;background:var(--b2);color:var(--cream);text-align:center;overflow:hidden;line-height:1.2}
+.casino-card i{display:block;height:88px;margin-bottom:.4rem;background:var(--scene,radial-gradient(ellipse at 50% 30%,#6b3a48,#1a0910 80%)) 32% 0/260px no-repeat}
+.casino-card small{display:block;color:var(--dim)}.casino-card small[hidden]{display:none}
+.casino-card[aria-pressed=true]{border-color:var(--mustard)}
+.casino-card:disabled i{filter:grayscale(.85) brightness(.55)}
+.casino-klub{--scene:none}
+.casino-card.casino-klub i{background:radial-gradient(ellipse 75% 60% at 50% 30%,rgba(255,190,120,.35),transparent),radial-gradient(ellipse at 50% 45%,#4d2433,#1a0910 80%)}
+.swatch[class*=casino] i{background:var(--scene) 30% 0/120px no-repeat,#4d2433}
+.looks-row small{color:var(--dim)}.looks-row input:disabled+.swatch{filter:grayscale(.85) brightness(.55)}
+.looks-preview{background:var(--scene) 50% 0/cover no-repeat;border-radius:1rem;padding:4.2rem 1rem 1rem}
+.looks-preview.casino-klub{padding:0}
+.level{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.3rem .9rem;margin-bottom:1.8rem}
+.level b{font:800 1.5rem/1 var(--cond)}
+.level span{grid-column:1/-1;color:var(--dim);line-height:1.3}
+.level progress{width:100%;height:14px;appearance:none;border:0;border-radius:7px;background:rgba(0,0,0,.4);overflow:hidden}
+.level progress::-webkit-progress-bar{background:rgba(0,0,0,.4)}
+.level progress::-webkit-progress-value{background:linear-gradient(#ffdc82,#e09d1c);border-radius:7px}
+.level progress::-moz-progress-bar{background:linear-gradient(#ffdc82,#e09d1c);border-radius:7px}
+.throws button:disabled{opacity:.5}.throws button:disabled span{filter:grayscale(1)}
+.table-bar .dropdown-menu{max-height:calc(100dvh - 70px - var(--under));overflow-y:auto}

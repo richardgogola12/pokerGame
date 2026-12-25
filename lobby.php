@@ -28,6 +28,7 @@ Page::head('Stoly', $user, 'lobby');
     <button class="btn btn-sm btn-primary" data-push>Zapnúť</button>
   </div>
   <a class="jackpot-box" href="rules.php#jackpot"><span>Jackpot</span><b id="jackpot-sum"><?= chips(Jackpot::amount()) ?></b><small id="jackpot-last"></small></a>
+  <?php Level::bar($user) ?>
   <div id="tables" class="tables" aria-live="polite"><p class="muted">Načítavam stoly…</p></div>
 </main>
 

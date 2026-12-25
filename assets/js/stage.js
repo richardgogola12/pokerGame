@@ -96,6 +96,11 @@ const Stage = (() => {
     'hit🍅': () => { sweep(900, 180, 0, .2, .9, .8); voice(190, 70, 0, .16, 300, .7); noise(.1, .25, 700, .25); },
     'hit🥚': () => { noise(0, .03, 3200, .9); noise(.035, .03, 2300, .7); sweep(1200, 260, .05, .28, .6, .8); },
     'hit🍺': () => { [2150, 3280, 4870].forEach((f, i) => tone(f, 0, .55 - i * .12, .09)); [2150 * 1.03, 3280 * 1.03].forEach(f => tone(f, .09, .4, .05)); sweep(5200, 2600, .15, .8, .12, .5); },
+    'hit🥧': () => { sweep(700, 140, 0, .28, 1, .6); noise(.05, .2, 420, .6); },
+    'hit🐔': () => { for (let i = 0; i < 4; i++) voice(520 + i * 25, 430, i * .13, .08, 1300, .5); voice(480, 860, .55, .16, 1500, .6); voice(860, 520, .7, .3, 1300, .5); },
+    'hit🐟': () => { for (let i = 0; i < 3; i++) { noise(i * .16, .05, 900, .8); sweep(1500, 500, i * .16, .1, .5, .8); } },
+    'hit👑': () => [523, 523, 659, 784, 1047].forEach((f, i) => { tone(f, [0, .12, .24, .36, .52][i], i > 3 ? .7 : .2, .09, 'square'); tone(f / 2, [0, .12, .24, .36, .52][i], .3, .06, 'triangle'); }),
+    level: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, i * .1, .5, .11, 'triangle'); tone(f * 2, i * .1, .25, .03); }),
     'hit🌹': () => [659, 831, 988, 1319].forEach((f, i) => tone(f, i * .1, .7, .08)),
   });
   function play(name) { if (pref.sound && audio && audio.state === 'running' && SOUND[name]) SOUND[name](); }
@@ -520,6 +525,10 @@ const Stage = (() => {
     '🍅': { drops: ['#c9281c', '#e8503a', '#ffd27a'], make: () => [blob('#a51b13', 48, .42), blob('#d93424', 41, .4), blob('#f0644c', 18, .3), blob('#ffd98a', 5, .2)] },
     '🥚': { drops: ['#fffbe9', '#ffc531', '#f3ead2'], make: () => [blob('#fffaf0', 48, .35), blob('#fff', 38, .3), blob('#f2a50c', 17, .08), blob('#ffcf4a', 12, .1)] },
     '🍺': { drops: ['#f3b02c', '#fff6da', '#e2941a'], make: () => [blob('#eda92a', 46, .38), blob('#fff4d6', 34, .3), blob('#ffffff', 20, .25)] },
+    '🥧': { drops: ['#fff8e8', '#c98a3f', '#b3203a'], make: () => [blob('#c98a3f', 47, .3), blob('#fff6e2', 43, .32), blob('#ffffff', 26, .25), blob('#b3203a', 10, .25)] },
+    '🐔': { drops: ['#ffffff', '#f3e3c2', '#e9b04a'], make: null },
+    '🐟': { drops: ['#bfe6ff', '#7cc3ea', '#ffffff'], make: null },
+    '👑': { drops: ['#fff3c0', '#f4b731', '#ffd86b'], make: null, rest: -.62, stay: 7000 },
     '🌹': { drops: ['#d1173a', '#f04a63', '#8f0f2a'], make: null },
   };
   function middle(no) {
@@ -552,7 +561,7 @@ const Stage = (() => {
     }, delay);
   }
   function splat(p, item) {
-    const { make, drops } = SPLAT[item];
+    const { make, drops, rest = 0, stay = 2600 } = SPLAT[item];
     if (make) {
       const svg = document.createElementNS(SVG, 'svg'), size = p.w * 1.55, x = p.x - size / 2, y = p.y - size / 2, rot = rnd(0, 360);
       svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'splat');
@@ -567,8 +576,8 @@ const Stage = (() => {
     } else {
       const el = h('div', 'thrown', item);
       $('fx').append(el);
-      const at = (dy, k) => `translate(${p.x - 24}px,${p.y - 24 + dy}px) scale(${k})`;
-      el.animate([{ transform: at(0, 1), opacity: 1 }, { transform: at(-6, 1.35), opacity: 1, offset: .12 }, { transform: at(0, 1.1), opacity: 1, offset: .8 }, { transform: at(-14, 1), opacity: 0 }], { duration: 2600 }).onfinish = () => el.remove();
+      const at = (dy, k) => `translate(${p.x - 24}px,${p.y - 24 + p.w * rest + dy}px) scale(${k})`; // koruna ostane na hlave
+      el.animate([{ transform: at(0, 1), opacity: 1 }, { transform: at(-6, 1.35), opacity: 1, offset: .12 }, { transform: at(0, 1.1), opacity: 1, offset: .8 }, { transform: at(-14, 1), opacity: 0 }], { duration: stay }).onfinish = () => el.remove();
     }
     if (calm.matches) return;
     for (let i = 0; i < 16; i++) {
@@ -648,5 +657,5 @@ const Stage = (() => {
   let rz = 0;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S) { arrivals.clear(); drawSeats(true); drawBets(); } }, 120); });
 
-  return { on, apply, reset, react, hurl, play, pref, line, say, stage };
+  return { on, apply, reset, react, hurl, banner, rain, play, pref, line, say, stage };
 })();

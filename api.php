@@ -97,6 +97,10 @@ if ($do === 'bonus') {
     reply(['bonus' => Wallet::bonus($uid), 'chips' => (int)Db::value('SELECT chips FROM poker_game_users WHERE id=?', [$uid])]);
 }
 
+if ($do === 'casino') {
+    Looks::save($user, ['casino' => (string)($in['casino'] ?? '')]);
+    reply(['ok' => true]);
+}
 if ($do === 'push') {
     Push::subscribe($uid, (string)($in['endpoint'] ?? ''), (string)($in['p256dh'] ?? ''), (string)($in['auth'] ?? ''));
     if (!empty($in['test'])) {

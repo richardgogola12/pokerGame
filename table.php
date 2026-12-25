@@ -43,7 +43,7 @@ if (!$t || $locked) {
 }
 Page::head($t['name'], $user, '', 'at-table');
 ?>
-<div class="room" id="room" data-code="<?= e($t['code']) ?>" data-me="<?= e($user['username']) ?>">
+<div class="room" id="room" data-code="<?= e($t['code']) ?>" data-me="<?= e($user['username']) ?>" data-items="<?= e(json_encode(Engine::ITEMS, JSON_UNESCAPED_UNICODE)) ?>" data-unlocks="<?= e(json_encode(Level::unlocks(), JSON_UNESCAPED_UNICODE)) ?>">
   <header class="table-bar">
     <a class="icon-btn" href="lobby.php" aria-label="Späť na stoly"><?= Page::icon('i-back') ?></a>
     <div class="table-title"><b id="table-name"><?= e($t['name']) ?></b><span id="blinds"></span></div>
@@ -57,6 +57,7 @@ Page::head($t['name'], $user, '', 'at-table');
         <li><button class="dropdown-item" id="m-config">Nastavenia stola</button></li>
         <li><button class="dropdown-item" id="m-bot">Pridať bota</button></li>
         <li><hr class="dropdown-divider"></li>
+        <li><button class="dropdown-item" id="m-casino">Zmeniť kasíno</button></li>
         <li><button class="dropdown-item" id="m-sound" aria-pressed="true">Zvuk je zapnutý</button></li>
         <li><button class="dropdown-item" id="m-four" aria-pressed="false">Štvorfarebné karty</button></li>
         <li><hr class="dropdown-divider"></li>
@@ -109,6 +110,12 @@ Page::head($t['name'], $user, '', 'at-table');
       <input class="form-control" id="invite-url" readonly aria-label="Odkaz na stôl">
     </div>
     <div class="modal-footer"><button class="btn btn-outline-light" data-copy="#invite-url">Kopírovať odkaz</button><button class="btn btn-primary" id="invite-share" hidden>Zdieľať</button></div>
+  </div></div>
+</div>
+<div class="modal fade" id="casino" tabindex="-1" aria-labelledby="casino-h" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title" id="casino-h">Kde chcete hrať?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavrieť"></button></div>
+    <div class="modal-body"><p id="casino-level"></p><?php Looks::casinos($user) ?><p class="muted mt-3 mb-0">Prostredie vidíte iba vy, ostatní pri stole majú svoje.</p></div>
   </div></div>
 </div>
 <?php if ($t['owner_id'] === $user['id'] || $user['role'] === 'admin'): ?>

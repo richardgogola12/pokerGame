@@ -83,6 +83,7 @@
     if (newHand || !n.legal || !wasMine || ohd.seq !== hd.seq) raising = false;
     if (newHand) preFold = false;
     Stage.apply(n);
+    if (old && n.me.level.level > old.me.level.level) levelUp(n.me.level.level);
     if (n.tour) levelAt = performance.now() + n.tour.nextIn * 1000;
     if (old && old.table.name !== n.table.name) $('table-name').textContent = n.table.name;
     drawTitle();
@@ -97,6 +98,31 @@
     drawControls();
     keepAwake();
   }
+  /* ------------------------------------------------------------ úrovne a kasína */
+  const UNLOCKS = JSON.parse($('room').dataset.unlocks);
+  function levelUp(level) {
+    // Najprv dobehnú žetóny z banku, až potom oslava.
+    setTimeout(() => {
+      play('level');
+      Stage.rain(24, 900);
+      Stage.banner('', `Úroveň ${level}`, `+${num(500 * level)} žetónov na účet${UNLOCKS[level] ? `. Máte ${UNLOCKS[level]}.` : ''}`, 4200);
+    }, S.hand && S.hand.result && (S.hand.result.jackpot || S.hand.result.seven) ? 7000 : 2200);
+  }
+  function drawCasinos() {
+    const L = S.me.level;
+    $('casino-level').textContent = `Máte úroveň ${L.level}. Do ďalšej chýba ${num(L.to - L.xp)} bodov.`;
+    for (const b of document.querySelectorAll('[data-casino]')) { const open = L.level >= +b.dataset.level; b.disabled = !open; b.querySelector('small').hidden = open; }
+  }
+  $('m-casino').addEventListener('click', () => { if (S) { drawCasinos(); modal('casino').show(); } });
+  for (const b of document.querySelectorAll('[data-casino]')) b.addEventListener('click', async () => {
+    try {
+      await api('casino', { casino: b.dataset.casino });
+      document.body.className = document.body.className.replace(/\bcasino-\w+/, `casino-${b.dataset.casino}`);
+      for (const x of document.querySelectorAll('[data-casino]')) x.setAttribute('aria-pressed', x === b);
+      modal('casino').hide();
+    } catch (e) { say2(e); }
+  });
+
   function drawTitle() {
     if (!S) return;
     const T = S.tour;
@@ -305,7 +331,7 @@
 
   /* ------------------------------------------------------------ hráč: kto to je a čo po ňom hodiť */
   const person = $('person');
-  const ITEMS = [['🍅', 'paradajku'], ['🥚', 'vajce'], ['🍺', 'pivo'], ['🌹', 'ružu']];
+  const ITEMS = Object.entries(JSON.parse($('room').dataset.items));
   const closePerson = () => { person.hidden = true; };
   function openPerson(no) {
     const s = S.seats.find(x => x.no === no && !x.gone);
@@ -314,10 +340,11 @@
     const x = h('button', 'btn-close'); x.type = 'button'; x.setAttribute('aria-label', 'Zavrieť');
     x.addEventListener('click', closePerson);
     const level = s.bot ? h('span', `stars s${s.stars}`, ['', 'ľahký súper', 'stredný súper', 'ťažký súper'][s.stars]) : null;
-    person.replaceChildren(h('div', 'person-head', icon('a-' + s.avatar, 'avatar'), h('div', '', h('b', '', s.name), h('span', '', s.bot ? s.title : `${num(s.stack)} žetónov`, level)), x),
+    person.replaceChildren(h('div', 'person-head', icon('a-' + s.avatar, 'avatar'), h('div', '', h('b', '', s.name), h('span', '', s.bot ? s.title : `Úroveň ${s.level}`, level)), x),
       ...(s.bot ? [h('p', '', s.about)] : []),
-      S.me.seat ? h('div', 'throws', ...ITEMS.map(([item, name]) => {
-        const b = h('button', '', h('span', '', item), h('small', '', name)); b.type = 'button';
+      S.me.seat ? h('div', 'throws', ...ITEMS.map(([item, [name, from]]) => {
+        const b = h('button', '', h('span', '', item), h('small', '', S.me.level.level < from ? `úroveň ${from}` : name)); b.type = 'button';
+        b.disabled = S.me.level.level < from;
         b.setAttribute('aria-label', `Hodiť ${name}, ${s.name}`);
         b.addEventListener('click', async () => {
           closePerson();

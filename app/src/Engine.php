@@ -123,11 +123,12 @@ final class Engine
         $t = $this->t;
         $h = $this->h;
         $me = $this->seatOf($user['id']);
+        $user = Db::one('SELECT chips, xp FROM poker_game_users WHERE id=?', [$user['id']]) + $user;
         $people = [];
         $ids = array_unique([...array_column($this->seats, 'user_id'), ...array_column($this->hp, 'user_id')]);
         if ($ids) {
             $marks = implode(',', array_fill(0, count($ids), '?'));
-            foreach (Db::all("SELECT id, username, avatar, is_bot FROM poker_game_users WHERE id IN ($marks)", array_values($ids)) as $u) {
+            foreach (Db::all("SELECT id, username, avatar, is_bot, xp FROM poker_game_users WHERE id IN ($marks)", array_values($ids)) as $u) {
                 $people[$u['id']] = $u;
             }
         }
@@ -154,6 +155,8 @@ final class Engine
             if ($u['is_bot']) {
                 $style = Bot::style($u['username']);
                 $row += ['title' => $style['title'], 'stars' => $style['stars'], 'about' => $style['about']];
+            } else {
+                $row['level'] = Level::of($u['xp']);
             }
             if ($p) {
                 $row += [
@@ -208,7 +211,7 @@ final class Engine
             ],
             'tour' => $this->tournamentView($user),
             'me' => ['seat' => $me, 'waiting' => $me === null && (bool)Db::value('SELECT 1 FROM poker_game_queue WHERE table_id=? AND user_id=?', [$t['id'], $user['id']]),
-                'chips' => (int)Db::value('SELECT chips FROM poker_game_users WHERE id=?', [$user['id']])],
+                'chips' => $user['chips'], 'level' => Level::info($user['xp'])],
             'seats' => $seats, 'hand' => $hand, 'legal' => $legal, 'actions' => $actions, 'chat' => $chat,
         ];
     }
@@ -861,6 +864,11 @@ final class Engine
                 [$p['won'] > 0 ? 1 : 0, $wonPot[$no] * $real, ($p['won'] - $p['committed']) * $real, $best, $best ? Cards::name($best) : '', $best, $p['user_id']]
             );
             $this->hp[$no]['bet'] = 0;
+            if (!Db::value('SELECT is_bot FROM poker_game_users WHERE id=?', [$p['user_id']])) {
+                Level::grant($p['user_id'], Level::HAND + ($p['won'] > 0 ? Level::WIN + ($this->h['bomb'] ? Level::BOMB : 0) : 0)
+                    + (($extra['seven']['seat'] ?? 0) === $no ? Level::SEVEN : 0)
+                    + (in_array($no, array_column($extra['jackpot'] ?? [], 'seat'), true) ? Level::JACKPOT : 0), $this->t['id']);
+            }
         }
         $this->botTalk($showdown);
         $this->h['result'] = json_encode(['showdown' => $showdown, 'pots' => $out] + $extra, JSON_UNESCAPED_UNICODE);
@@ -962,8 +970,11 @@ final class Engine
 
     // ------------------------------------------------------------------ reči a hádzanie
 
-    /** Čo sa dá po hráčovi hodiť. */
-    public const ITEMS = ['🍅', '🥚', '🍺', '🌹'];
+    /** Čo sa dá po hráčovi hodiť: názov v 4. páde a úroveň, od ktorej to hráč má. */
+    public const ITEMS = [
+        '🍅' => ['paradajku', 1], '🥚' => ['vajce', 1], '🍺' => ['pivo', 1], '🌹' => ['ružu', 1],
+        '🥧' => ['koláč', 3], '🐔' => ['sliepku', 5], '🐟' => ['rybu', 8], '👑' => ['korunu', 12],
+    ];
 
     private function post(int $no, string $kind, string $message): void
     {
@@ -999,7 +1010,7 @@ final class Engine
             $no = $losers[array_rand($losers)];
             $this->botSays($no, 'lose');
             if ($roll <= 15) {
-                $this->post($no, 'throw', self::ITEMS[array_rand(self::ITEMS)] . ' ' . $this->seats[$won[0]]['username']);
+                $this->post($no, 'throw', ['🍅', '🥚', '🍺', '🌹'][random_int(0, 3)] . ' ' . $this->seats[$won[0]]['username']);
             }
         } elseif ($won && $isBot($won[0]) && $roll <= ($big ? 55 : 14)) {
             $this->botSays($won[0], $showdown ? 'win' : 'steal');
@@ -1010,8 +1021,11 @@ final class Engine
     public function throwAt(int $userId, int $no, string $item): void
     {
         $from = $this->mySeat($userId);
-        if (!in_array($item, self::ITEMS, true)) {
+        if (!isset(self::ITEMS[$item])) {
             throw new GameError('Toto sa hodiť nedá.');
+        }
+        if (Level::of((int)Db::value('SELECT xp FROM poker_game_users WHERE id=?', [$userId])) < self::ITEMS[$item][1]) {
+            throw new GameError('Toto získate až na úrovni ' . self::ITEMS[$item][1] . '.');
         }
         if (!isset($this->seats[$no]) || $no === $from) {
             throw new GameError('Na tomto mieste nie je po kom hádzať.');
@@ -1021,7 +1035,7 @@ final class Engine
             return;
         }
         $roll = random_int(1, 100);
-        $kind = in_array($item, ['🍅', '🥚'], true) ? 'hit' : 'gift';
+        $kind = in_array($item, ['🍅', '🥚', '🥧', '🐔', '🐟'], true) ? 'hit' : 'gift';
         if ($roll <= 60) {
             $this->botSays($no, $kind);
         }
@@ -1408,6 +1422,9 @@ final class Engine
             'table_id' => $this->t['id'], 'round_no' => $this->t['round_no'], 'user_id' => $s['user_id'],
             'place' => $place, 'prize' => $prize, 'created_at' => intdiv($this->now, 1000),
         ]);
+        if (!$s['is_bot']) {
+            Level::grant($s['user_id'], Level::TOUR * ($this->t['entrants'] - $place), $this->t['id']);
+        }
         if (!$s['is_bot'] && $prize > 0) {
             Wallet::add($s['user_id'], $prize, 'prize', $this->t['id']);
             Db::run('UPDATE poker_game_users SET net_chips=net_chips+? WHERE id=?', [$prize, $s['user_id']]);

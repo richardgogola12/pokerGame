@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 redirect('profile.php?m=1');
             case 'looks':
-                Looks::save($user['id'], $_POST);
+                Looks::save($user, $_POST);
                 redirect('profile.php?m=4');
             case 'password':
                 if (post('password') !== post('password2')) {
@@ -49,6 +49,7 @@ Page::head('Môj účet', $user);
   <div class="row g-4">
     <section class="col-lg-7">
       <div class="purse"><div data-chips="<?= $user['chips'] ?>"></div><div><b><?= chips($user['chips']) ?></b> žetónov na účte<?= $atTables ? '<br>a ' . chips($atTables) . ' pri stoloch' : '' ?></div></div>
+      <?php Level::bar($user) ?>
       <dl class="stats">
         <dt>Odohrané hry</dt><dd><?= chips($played) ?></dd>
         <dt>Vyhrané</dt><dd><?= chips($user['hands_won']) ?><?= $played ? ' (' . round($user['hands_won'] / $played * 100) . ' %)' : '' ?></dd>
@@ -62,7 +63,7 @@ Page::head('Môj účet', $user);
       </tbody></table></div>
     </section>
     <section class="col-lg-5">
-      <h2>Vzhľad stola</h2>
+      <h2 id="vzhlad">Vzhľad stola</h2>
       <?php Looks::form($user) ?>
       <h2 class="mt-5">Upozornenia na tomto zariadení</h2>
       <p class="muted" id="push-state">Upozornia vás na ťah, pozvánku aj začiatok turnaja, aj keď je hra zatvorená.</p>

@@ -41,7 +41,10 @@ Page::head('Pravidlá', $user, 'rules');
   <dl class="moves"><?php foreach (Db::all('SELECT username FROM poker_game_users WHERE is_bot=1 ORDER BY username') as $b): $s = Bot::style($b['username']); ?>
     <dt><?= e($b['username']) ?>, <?= mb_strtolower($s['title']) ?> <span class="muted">(<?= ['', 'ľahký súper', 'stredný súper', 'ťažký súper'][$s['stars']] ?>)</span></dt><dd><?= e($s['about']) ?></dd><?php endforeach ?></dl>
   <h2>Hádzanie po hráčoch</h2>
-  <p>Kto sedí pri stole, môže ťuknúť na súpera a hodiť po ňom paradajku, vajce, pivo alebo ružu. Na hru to nemá vplyv a nič to nestojí, no boti vedia hodiť naspäť.</p>
+  <p>Kto sedí pri stole, môže ťuknúť na súpera a hodiť po ňom paradajku, vajce, pivo alebo ružu. Vyššie úrovne pridajú ďalšie veci. Na hru to nemá vplyv a nič to nestojí, no boti vedia hodiť naspäť.</p>
+  <h2>Úrovne a kasína</h2>
+  <p>Za každú dohranú hru dostanete <?= Level::HAND ?> bodov a za vyhraný bank ďalších <?= Level::WIN ?>. Navyše je <?= Level::BOMB ?> bodov za výhru v bomb pote, <?= Level::SEVEN ?> za výhru so 7-2, <?= Level::JACKPOT ?> za jackpot a v turnaji <?= Level::TOUR ?> za každého súpera, ktorého prekonáte. Za novú úroveň dostanete aj žetóny a niektoré úrovne odomknú kasíno alebo vec na hádzanie:</p>
+  <dl class="moves"><?php foreach (Level::unlocks() as $n => $what): ?><dt>Úroveň <?= $n ?></dt><dd><?= e($what) ?></dd><?php endforeach ?></dl>
   <h2 id="jackpot">Jackpot</h2>
   <p>Z každého banku, v ktorom prišiel flop, ide 1 percento do jackpotu spoločného pre všetky stoly o žetóny. Podiel z neho dostane každý, kto pri vyložení ukáže výnimočnú kombináciu, aj keď samotný bank nevyhrá. Výhra príde rovno na účet.</p>
   <dl class="moves">

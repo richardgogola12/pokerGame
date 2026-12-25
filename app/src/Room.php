@@ -9,6 +9,7 @@ final class Room
     {
         ?>
   <main class="stage" id="stage">
+    <div class="scene" aria-hidden="true"></div>
     <?php self::dealer('d-behind', 'telo', 'hlava', 'viecka') ?>
     <div class="rail"><div class="felt"></div></div>
     <?php self::dealer('d-front', 'ruka-l', 'ruka-r') ?>
