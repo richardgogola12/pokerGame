@@ -35,6 +35,7 @@ final class Engine
     private array $orig = [];
     private bool $changed = false;
     private int $now;
+    private int $drop = 0;                 // koľko z banku tejto hry išlo do jackpotu
 
     /** Zamkne stôl, dorobí zmeškané udalosti, vykoná $fn a uloží stav. */
     public static function run(int $tableId, ?callable $fn = null): mixed
@@ -170,6 +171,7 @@ final class Engine
             $hand = [
                 'id' => $h['id'], 'no' => $h['hand_no'], 'stage' => $h['stage'],
                 'board' => $h['board'] === '' ? [] : str_split($h['board'], 2),
+                'board2' => $h['board2'] === '' ? [] : str_split($h['board2'], 2), 'runAt' => $h['twice'] ? $h['twice'] - 1 : null, 'bomb' => (bool)$h['bomb'],
                 'pots' => $h['stage'] === 'done' ? [] : array_column($this->pots(true), 'amount'),
                 'pot' => $h['pot'], 'dealer' => $h['dealer_seat'], 'sb' => $h['sb_seat'], 'bb' => $h['bb_seat'],
                 'turn' => $h['turn_seat'], 'seq' => $h['seq'],
@@ -201,7 +203,8 @@ final class Engine
             'table' => [
                 'name' => $t['name'], 'seats' => $t['max_seats'], 'sb' => $t['small_blind'], 'bb' => $t['big_blind'],
                 'minBuyin' => $t['min_buyin'], 'maxBuyin' => $t['max_buyin'], 'turnTime' => $t['turn_time'],
-                'private' => (bool)$t['is_private'], 'locked' => $t['pass_hash'] !== '', 'levelMinutes' => $t['level_minutes'], 'autoBots' => (bool)$t['auto_bots'], 'owner' => $t['owner_id'] === $user['id'] || $user['role'] === 'admin',
+                'private' => (bool)$t['is_private'], 'locked' => $t['pass_hash'] !== '', 'levelMinutes' => $t['level_minutes'], 'autoBots' => (bool)$t['auto_bots'],
+                'jackpot' => $this->isTournament() ? null : Jackpot::amount(), 'seven' => !$this->isTournament() && $t['seven_deuce'], 'bombIn' => $this->bombIn(), 'owner' => $t['owner_id'] === $user['id'] || $user['role'] === 'admin',
             ],
             'tour' => $this->tournamentView($user),
             'me' => ['seat' => $me, 'waiting' => $me === null && (bool)Db::value('SELECT 1 FROM poker_game_queue WHERE table_id=? AND user_id=?', [$t['id'], $user['id']]),
@@ -237,7 +240,9 @@ final class Engine
             }
             $this->changed = true;
             $seat = $this->h['turn_seat'];
-            if ($seat === null) {
+            if ($seat === null && $this->h['bomb'] && $this->h['stage'] === 'preflop' && count($this->canAct()) > 1) {
+                $this->endRound();
+            } elseif ($seat === null) {
                 $this->runout();
             } elseif ($this->seats[$seat]['is_bot'] ?? false) {
                 $this->botTurn($seat);
@@ -456,6 +461,7 @@ final class Engine
         $bb = self::after($sb, $nos);
         $deck = Cards::shuffled();
         $sec = intdiv($this->now, 1000);
+        $bomb = $this->bombIn() === 1;
 
         $this->t['dealer_seat'] = $dealer;
         $this->t['hand_no']++;
@@ -464,9 +470,9 @@ final class Engine
             'small_blind' => $this->t['small_blind'], 'big_blind' => $this->t['big_blind'],
             'stage' => 'preflop', 'board' => '', 'deck_enc' => '',
             'dealer_seat' => $dealer, 'sb_seat' => $sb, 'bb_seat' => $bb,
-            'current_bet' => $this->t['big_blind'], 'min_raise' => $this->t['big_blind'],
+            'current_bet' => $bomb ? 0 : $this->t['big_blind'], 'min_raise' => $this->t['big_blind'],
             'turn_seat' => null, 'act_at' => 0, 'seq' => 0, 'pot' => 0, 'result' => null,
-            'started_at' => $sec, 'ended_at' => null,
+            'started_at' => $sec, 'ended_at' => null, 'bomb' => $bomb ? 1 : 0, 'twice' => 0, 'board2' => '',
         ];
         $this->h = ['id' => Db::insert('hands', $row)] + $row;
         $this->hp = [];
@@ -482,12 +488,28 @@ final class Engine
             $this->hp[$no] = ['id' => Db::insert('hand_players', $p)] + $p;
         }
         $this->setDeck($deck);
+        $this->changed = true;
+        if ($bomb) {
+            // Každý vloží rovnako a stávkuje sa až po flope.
+            foreach ($nos as $no) {
+                $this->pay($no, 2 * $this->t['big_blind']);
+                $this->logAction($no, 'ante', $this->hp[$no]['bet']);
+            }
+            $this->h['act_at'] = $this->now + 3400;
+            return;
+        }
         $this->pay($sb, $this->t['small_blind']);
         $this->logAction($sb, 'sb', $this->hp[$sb]['bet']);
         $this->pay($bb, $this->t['big_blind']);
         $this->logAction($bb, 'bb', $this->hp[$bb]['bet']);
-        $this->changed = true;
         $this->proceed($bb);
+    }
+
+    /** O koľko hier príde bomb pot, null ak je vypnutý. */
+    private function bombIn(): ?int
+    {
+        $every = $this->t['bomb_every'];
+        return $every && !$this->isTournament() ? $every - $this->t['hand_no'] % $every : null;
     }
 
     private function setDeck(array $deck): void
@@ -556,7 +578,8 @@ final class Engine
         $live = $this->live();
         if (count($live) === 1) {
             $this->refundUncalled();
-            $this->finish([['amount' => $this->h['pot'], 'winners' => [$live[0] => $this->h['pot']], 'name' => '']], false);
+            $won = $this->h['pot'] - $this->drop($this->h['pot']);
+            $this->finish([['amount' => $won, 'winners' => [$live[0] => $won], 'name' => '']]);
             return;
         }
         $next = $this->nextToAct($from);
@@ -595,6 +618,9 @@ final class Engine
                 $this->hp[$no]['shown'] = 1;
             }
             $this->clearBets();
+            if ($this->t['run_twice'] && !$this->isTournament() && $this->h['pot'] >= 20 * $this->h['big_blind']) {
+                $this->h['twice'] = 1 + intdiv(strlen($this->h['board']), 2); // koľko kariet je pre obe dohrania spoločných
+            }
             $this->h['turn_seat'] = null;
             $this->h['act_at'] = $this->now + 1600;
             return;
@@ -627,11 +653,28 @@ final class Engine
     private function runout(): void
     {
         if ($this->h['stage'] === 'river') {
+            if ($this->h['twice'] && strlen($this->h['board2']) < 10) {
+                $this->dealSecond();
+                $this->h['act_at'] = $this->now + 1600;
+                return;
+            }
             $this->showdown();
             return;
         }
         $this->dealStreet();
         $this->h['act_at'] = $this->now + 1600;
+    }
+
+    /** Druhé dohranie pokračuje z toho istého balíčka od kariet, ktoré ležali na stole pri all-ine. */
+    private function dealSecond(): void
+    {
+        if ($this->h['board2'] === '') {
+            $this->h['board2'] = substr($this->h['board'], 0, 2 * ($this->h['twice'] - 1));
+        }
+        $deck = Cards::parse(Security::decrypt($this->h['deck_enc'], "deck|{$this->h['id']}"));
+        array_shift($deck);
+        $this->h['board2'] .= Cards::toString(array_splice($deck, 0, $this->h['board2'] === '' ? 3 : 1));
+        $this->setDeck($deck);
     }
 
     /** Vráti časť stávky, ktorú nikto nedorovnal. */
@@ -686,34 +729,114 @@ final class Engine
 
     private function showdown(): void
     {
-        $board = Cards::parse($this->h['board']);
+        $boards = [Cards::parse($this->h['board'])];
+        if ($this->h['twice']) {
+            $boards[] = Cards::parse($this->h['board2']);
+        }
         $score = [];
         foreach ($this->live() as $no) {
-            $score[$no] = Cards::score([...$this->hole($no), ...$board]);
             $this->hp[$no]['shown'] = 1;
-            $this->hp[$no]['hand_name'] = Cards::name($score[$no]);
-        }
-        $result = [];
-        foreach ($this->pots() as $pot) {
-            $best = max(array_map(static fn($n) => $score[$n], $pot['eligible']));
-            $winners = array_values(array_filter($pot['eligible'], static fn($n) => $score[$n] === $best));
-            $share = intdiv($pot['amount'], count($winners));
-            $odd = $pot['amount'] % count($winners);
-            $paid = [];
-            // Nedeliteľné žetóny dostanú hráči najbližšie za dílerom.
-            for ($from = $this->h['dealer_seat'], $left = $winners; $left; $left = array_values(array_diff($left, [$from]))) {
-                $from = self::after($from, $left);
-                $paid[$from] = $share + ($odd-- > 0 ? 1 : 0);
+            foreach ($boards as $run => $board) {
+                $score[$run][$no] = Cards::score([...$this->hole($no), ...$board]);
             }
-            $result[] = ['amount' => $pot['amount'], 'winners' => $paid, 'name' => Cards::name($best)];
+            $this->hp[$no]['hand_name'] = mb_substr(implode(' / ', array_unique(array_map(static fn($s) => Cards::name($s[$no]), $score))), 0, 60);
         }
-        $this->finish($result, true, $score);
+        $pots = $this->pots();
+        $pots[0]['amount'] -= $this->drop($pots[0]['amount']);
+        $result = [];
+        foreach ($boards as $run => $board) {
+            foreach ($pots as $pot) {
+                // Pri dvoch dohraniach sa každý bank delí na polovice, nepárny žetón patrí prvému.
+                $amount = count($boards) === 1 ? $pot['amount'] : intdiv($pot['amount'] + 1 - $run, 2);
+                $best = max(array_map(static fn($n) => $score[$run][$n], $pot['eligible']));
+                $winners = array_values(array_filter($pot['eligible'], static fn($n) => $score[$run][$n] === $best));
+                $share = intdiv($amount, count($winners));
+                $odd = $amount % count($winners);
+                $paid = [];
+                // Nedeliteľné žetóny dostanú hráči najbližšie za dílerom.
+                for ($from = $this->h['dealer_seat'], $left = $winners; $left; $left = array_values(array_diff($left, [$from]))) {
+                    $from = self::after($from, $left);
+                    $paid[$from] = $share + ($odd-- > 0 ? 1 : 0);
+                }
+                $result[] = ['amount' => $amount, 'winners' => $paid, 'name' => Cards::name($best), 'run' => $run];
+            }
+        }
+        $this->finish($result, $boards, $score);
     }
 
-    private function finish(array $pots, bool $showdown, array $score = []): void
+    /** Jedno percento z banku, ktorý sa dostal aspoň po flop, ide do jackpotu. */
+    private function drop(int $pot): int
+    {
+        if (!$this->isTournament() && $this->h['board'] !== '') {
+            $this->drop = intdiv($pot, 100);
+            Jackpot::feed($this->drop);
+        }
+        return $this->drop;
+    }
+
+    /** Poker a postupka vo farbe vyhrávajú podiel z jackpotu, aj keď hráč bank nezískal. Boti nárok nemajú. */
+    private function jackpots(array $boards, array $score): array
     {
         $out = [];
-        $board = Cards::parse($this->h['board']);
+        if ($this->isTournament()) {
+            return $out;
+        }
+        foreach ($this->live() as $no) {
+            $s = $this->seats[$no] ?? null;
+            if (!$s || $s['is_bot'] || $s['user_id'] !== $this->hp[$no]['user_id']) {
+                continue;
+            }
+            $share = $name = null;
+            foreach ($boards as $run => $board) {
+                $x = Jackpot::share($score[$run][$no], $board);
+                if ($x > (int)$share) {
+                    [$share, $name] = [$x, Cards::name($score[$run][$no])];
+                }
+            }
+            if ($share) {
+                $out[] = ['seat' => $no, 'name' => $name, 'amount' => Jackpot::pay($s['user_id'], $share, $name, $this->h['id'], $this->t['id'])];
+            }
+        }
+        return $out;
+    }
+
+    private function isSevenDeuce(int $no): bool
+    {
+        $c = Cards::toString($this->hole($no));
+        return $this->t['seven_deuce'] && !$this->isTournament() && in_array($c[0] . $c[2], ['72', '27'], true);
+    }
+
+    /** Kto sám vyhrá so 7-2, dostane od každého, kto mal v tejto hre karty, veľký blind. */
+    private function sevenDeuce(array $pots): ?array
+    {
+        $winners = array_unique(array_merge(...array_map(static fn($p) => array_keys($p['winners']), $pots)));
+        $no = $winners[0];
+        if (count($winners) !== 1 || !isset($this->seats[$no]) || !$this->isSevenDeuce($no)) {
+            return null;
+        }
+        $sum = 0;
+        foreach ($this->hp as $k => $p) {
+            if ($k !== $no && ($this->seats[$k]['user_id'] ?? 0) === $p['user_id']) {
+                $pay = min($this->h['big_blind'], $this->seats[$k]['stack']);
+                $this->seats[$k]['stack'] -= $pay;
+                $this->hp[$k]['committed'] += $pay;
+                $sum += $pay;
+            }
+        }
+        $this->seats[$no]['stack'] += $sum;
+        $this->hp[$no]['won'] += $sum;
+        $this->hp[$no]['shown'] = 1;
+        return ['seat' => $no, 'amount' => $sum];
+    }
+
+    /**
+     * @param array $boards spoločné karty jednotlivých dohraní, prázdne pri výhre bez vyloženia
+     * @param array $score skóre podľa dohrania a miesta
+     */
+    private function finish(array $pots, array $boards = [], array $score = []): void
+    {
+        $showdown = (bool)$boards;
+        $out = [];
         foreach ($pots as $pot) {
             $winners = [];
             foreach ($pot['winners'] as $no => $amount) {
@@ -721,29 +844,31 @@ final class Engine
                 $this->seats[$no]['stack'] += $amount;
                 $winners[] = [
                     'seat' => $no, 'amount' => $amount,
-                    'cards' => $showdown ? str_split(Cards::toString(Cards::best([...$this->hole($no), ...$board])), 2) : [],
+                    'cards' => $showdown ? str_split(Cards::toString(Cards::best([...$this->hole($no), ...$boards[$pot['run']]])), 2) : [],
                 ];
             }
-            $out[] = ['amount' => $pot['amount'], 'name' => $pot['name'], 'winners' => $winners];
+            $out[] = ['amount' => $pot['amount'], 'name' => $pot['name'], 'winners' => $winners, 'run' => $pot['run'] ?? 0];
         }
+        $wonPot = array_map(static fn($p) => $p['won'], $this->hp);
+        $extra = array_filter(['seven' => $this->sevenDeuce($pots), 'jackpot' => $showdown ? $this->jackpots($boards, $score) : []]);
         // Turnajové žetóny nemajú cenu na účte, do zisku a najväčšieho banku sa nerátajú.
         $real = $this->isTournament() ? 0 : 1;
         foreach ($this->hp as $no => $p) {
-            $best = $score[$no] ?? 0;
+            $best = max([0, ...array_column($score, $no)]);
             Db::run(
                 'UPDATE poker_game_users SET hands_played=hands_played+1, hands_won=hands_won+?, biggest_pot=GREATEST(biggest_pot,?),
                  net_chips=net_chips+?, best_hand=IF(?>best_score,?,best_hand), best_score=GREATEST(best_score,?) WHERE id=?',
-                [$p['won'] > 0 ? 1 : 0, $p['won'] * $real, ($p['won'] - $p['committed']) * $real, $best, $p['hand_name'], $best, $p['user_id']]
+                [$p['won'] > 0 ? 1 : 0, $wonPot[$no] * $real, ($p['won'] - $p['committed']) * $real, $best, $best ? Cards::name($best) : '', $best, $p['user_id']]
             );
             $this->hp[$no]['bet'] = 0;
         }
         $this->botTalk($showdown);
-        $this->h['result'] = json_encode(['showdown' => $showdown, 'pots' => $out], JSON_UNESCAPED_UNICODE);
+        $this->h['result'] = json_encode(['showdown' => $showdown, 'pots' => $out] + $extra, JSON_UNESCAPED_UNICODE);
         $this->h['stage'] = 'done';
         $this->h['turn_seat'] = null;
         $this->h['deck_enc'] = '';
         $this->h['ended_at'] = intdiv($this->now, 1000);
-        $this->h['act_at'] = $this->now + ($showdown ? 6500 + 1500 * (count($out) - 1) : 3500);
+        $this->h['act_at'] = $this->now + ($showdown ? 6500 + 1500 * (count($out) - 1) : 3500) + (isset($extra['jackpot']) ? 5000 : 0) + (isset($extra['seven']) ? 2500 : 0);
     }
 
     // ------------------------------------------------------------------ ťahy
@@ -814,6 +939,9 @@ final class Engine
     private function botTurn(int $no): void
     {
         $style = Bot::style($this->seats[$no]['username']);
+        if ($style['stars'] > 1 && $this->isSevenDeuce($no)) {
+            $style['bluff'] += 25; // bonus za 7-2 láka blafovať aj botov
+        }
         [$action, $amount] = Bot::decide(
             $this->hole($no), Cards::parse($this->h['board']), count($this->live()) - 1,
             $this->legal($no), $this->h['pot'], $this->h['big_blind'], $this->h['current_bet'],

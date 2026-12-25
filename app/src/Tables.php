@@ -9,6 +9,7 @@ final class Tables
     public const ENTRIES = [0, 100, 500, 1000, 2500, 5000];
     public const LEVEL_MINUTES = [2, 3, 5, 10];
     public const TOUR_STACK = 3000;
+    public const BOMB_EVERY = [0, 5, 10, 20];
     public const TURN_TIMES = [15, 20, 30, 60];
     private const IDLE_CLOSE = 1800;
 
@@ -36,6 +37,11 @@ final class Tables
         if (!in_array($sb, self::BLINDS, true)) {
             throw new GameError('Skontrolujte výšku blindov.');
         }
+        $bomb = (int)($in['bomb'] ?? 10);
+        if (!in_array($bomb, self::BOMB_EVERY, true)) {
+            throw new GameError('Skontrolujte, ako často má byť bomb pot.');
+        }
+        $row += ['bomb_every' => $bomb, 'seven_deuce' => empty($in['seven']) ? 0 : 1, 'run_twice' => empty($in['twice']) ? 0 : 1];
         return $row + ['auto_bots' => empty($in['bots']) ? 0 : 1, 'small_blind' => $sb, 'big_blind' => $sb * 2, 'min_buyin' => $sb * 40, 'max_buyin' => $sb * 400];
     }
 
@@ -70,8 +76,16 @@ final class Tables
         $select('turn', 'Čas na ťah', $map(self::TURN_TIMES, static fn($s) => "$s s"), $t['turn_time'] ?? 30, 'col-6');
         echo '</div>';
         if (!$t || !$tour) {
-            echo '<div class="form-check form-switch mt-4" data-only="cash"><input class="form-check-input" type="checkbox" role="switch" id="f-bots" name="bots"' . (!$t || $t['auto_bots'] ? ' checked' : '') . '>
-            <label class="form-check-label" for="f-bots">Dopĺňať botov, aby bolo obsadených aspoň 60 % miest</label></div>';
+            $switch = static function (string $id, string $column, string $label) use ($t): void {
+                echo "<div class=\"form-check form-switch mt-4\" data-only=\"cash\"><input class=\"form-check-input\" type=\"checkbox\" role=\"switch\" id=\"f-$id\" name=\"$id\"" . (!$t || $t[$column] ? ' checked' : '') . ">
+                <label class=\"form-check-label\" for=\"f-$id\">$label</label></div>";
+            };
+            echo '<div class="row g-3" data-only="cash">';
+            $select('bomb', 'Bomb pot, všetci vložia a ide sa rovno na flop', $map(self::BOMB_EVERY, static fn($n) => $n ? "každú $n. hru" : 'vypnutý'), $t['bomb_every'] ?? 10, 'col-12');
+            echo '</div>';
+            $switch('seven', 'seven_deuce', 'Kto vyhrá so 7-2, dostane od každého bonus vo výške veľkého blindu');
+            $switch('twice', 'run_twice', 'Veľké banky pri all-ine dohrať dvakrát');
+            $switch('bots', 'auto_bots', 'Dopĺňať botov, aby bolo obsadených aspoň 60 % miest');
         }
         echo '<div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="f-private" name="private"' . (!$t || $t['is_private'] ? ' checked' : '') . '>
             <label class="form-check-label" for="f-private">Súkromný stôl, príde iba ten, komu pošlem odkaz</label></div>

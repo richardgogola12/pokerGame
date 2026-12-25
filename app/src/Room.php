@@ -14,8 +14,10 @@ final class Room
     <?php self::dealer('d-front', 'ruka-l', 'ruka-r') ?>
     <div class="deck" id="deck" aria-hidden="true"><span class="card-p back"></span><span class="card-p back"></span><span class="card-p back"></span></div>
     <div class="center">
+      <div class="jackpot-line" id="jackpot" hidden></div>
       <div class="pots" id="pots"></div>
       <div class="board" id="board" aria-label="Spoločné karty"></div>
+      <div class="board second" id="board2" aria-label="Druhé dohranie" hidden></div>
       <div class="message" id="message" aria-live="polite"></div>
       <ol class="podium" id="podium"></ol>
     </div>

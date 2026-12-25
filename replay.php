@@ -26,6 +26,7 @@ $data = [
     'hand' => $h['id'], 'no' => $h['hand_no'], 'table' => $h['name'], 'seats' => max($h['max_seats'], max(array_column($players, 'no'))),
     'sb' => $h['small_blind'], 'bb' => $h['big_blind'], 'dealer' => $h['dealer_seat'], 'sbSeat' => $h['sb_seat'], 'bbSeat' => $h['bb_seat'],
     'me' => $h['my_seat'], 'board' => $h['board'] === '' ? [] : str_split($h['board'], 2), 'players' => $players, 'result' => $result,
+    'board2' => $h['board2'] === '' ? [] : str_split($h['board2'], 2), 'runAt' => $h['twice'] ? $h['twice'] - 1 : null, 'bomb' => (bool)$h['bomb'],
     'actions' => Db::all('SELECT seq, seat_no AS seat, action, amount, stage FROM poker_game_actions WHERE hand_id=? ORDER BY seq', [$h['id']]),
 ];
 Page::head('Prehrávanie hry', $user, '', 'at-table');

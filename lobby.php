@@ -27,6 +27,7 @@ Page::head('Stoly', $user, 'lobby');
     <span>Zapnite si upozornenia a hra vás zavolá, keď ste na ťahu alebo vás pozve kamarát.</span>
     <button class="btn btn-sm btn-primary" data-push>Zapnúť</button>
   </div>
+  <a class="jackpot-box" href="rules.php#jackpot"><span>Jackpot</span><b id="jackpot-sum"><?= chips(Jackpot::amount()) ?></b><small id="jackpot-last"></small></a>
   <div id="tables" class="tables" aria-live="polite"><p class="muted">Načítavam stoly…</p></div>
 </main>
 

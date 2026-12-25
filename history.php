@@ -22,7 +22,7 @@ if ($hands) {
     }
 }
 $cards = static fn(string $s): string => implode(' ', str_split($s, 2));
-$verbs = ['sb' => 'malý blind', 'bb' => 'veľký blind', 'fold' => 'zložené', 'check' => 'čaká', 'call' => 'dorovnané', 'bet' => 'stávka', 'raise' => 'navýšené na', 'allin' => 'all-in'];
+$verbs = ['ante' => 'vklad', 'sb' => 'malý blind', 'bb' => 'veľký blind', 'fold' => 'zložené', 'check' => 'čaká', 'call' => 'dorovnané', 'bet' => 'stávka', 'raise' => 'navýšené na', 'allin' => 'all-in'];
 $stages = ['preflop' => 'Pred flopom', 'flop' => 'Flop', 'turn' => 'Turn', 'river' => 'River'];
 Page::head('Moje hry', $user, 'history');
 ?>
@@ -36,6 +36,7 @@ Page::head('Moje hry', $user, 'history');
     <summary>
       <span class="hand-cards" data-cards="<?= $cards(Security::decrypt($h['hole_enc'], "hole|{$h['id']}|{$h['my_seat']}")) ?>"></span>
       <span class="hand-board" data-cards="<?= $h['board'] ? $cards($h['board']) : '' ?>"></span>
+      <?php if ($h['board2']): ?><span class="hand-board" data-cards="<?= $cards($h['board2']) ?>"></span><?php endif ?>
       <span class="hand-meta"><?= e($h['name']) ?><?= $h['kind'] === 'sng' ? ' (turnaj)' : '' ?>, hra <?= $h['hand_no'] ?><br><?= date('j. n. Y H:i', $h['started_at']) ?></span>
       <b class="hand-net <?= $net > 0 ? 'plus' : ($net < 0 ? 'minus' : '') ?>"><?= $cancelled ? 'zrušená' : ($net > 0 ? '+' : '') . chips($net) ?></b>
     </summary>

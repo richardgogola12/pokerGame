@@ -486,3 +486,21 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 .seat.talks{z-index:8}
 .left-side:not(.hero) .bubble{left:0;transform:none}.right-side .bubble{left:auto;right:0;transform:none}
 .top-side .bubble{bottom:auto;top:calc(100% + 4px)}
+
+/* jackpot, bomb pot, dve dohrania */
+.jackpot-box{display:grid;justify-items:center;gap:.1rem;text-align:center;text-decoration:none;color:var(--cream);margin-bottom:1.8rem;padding:.8rem 1rem 1rem;border-radius:1rem;border:1px solid #a97a28;background:radial-gradient(ellipse 60% 120% at 50% 0,rgba(255,205,95,.28),transparent 70%),linear-gradient(#4a2432,#220d15);box-shadow:inset 0 1px 0 rgba(255,240,200,.25),0 8px 20px rgba(0,0,0,.35)}
+.jackpot-box span{font-weight:650}
+.jackpot-box b{font:800 clamp(3rem,13vw,4.4rem)/1 var(--cond);font-variant-numeric:tabular-nums;background:linear-gradient(#fff2c4,#f4b731 55%,#b97a12);-webkit-background-clip:text;background-clip:text;color:transparent}
+.jackpot-box small{color:var(--dim);font-size:.95rem;min-height:1.4em}
+.jackpot-line{font:800 1.15rem/1 var(--cond);color:#ffd672;opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.02em}
+.jackpot-line[hidden],.board[hidden]{display:none}
+.card-p.gap{visibility:hidden}
+.twice .center .board{--w:38px}.twice .center{gap:.3rem}.twice .jackpot-line{display:none}
+.banner{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:max-content;max-width:92%;text-align:center;display:grid;gap:.2rem;padding:.8rem 1.8rem 1rem;color:var(--cream);background:radial-gradient(ellipse at center,rgba(20,6,11,.94) 35%,rgba(20,6,11,.7) 60%,transparent 72%)}
+.banner b{font:800 clamp(2.4rem,11vw,4rem)/1 var(--cond);background:linear-gradient(#fff2c4,#f4b731 60%,#c58415);-webkit-background-clip:text;background-clip:text;color:transparent}
+.banner span{font-weight:650;text-wrap:balance}
+.banner.boom b{background-image:linear-gradient(#ffe9a8,#ff8a2b 50%,#d2261f)}
+.banner.gold b{font-size:clamp(3.4rem,17vw,6rem)}.banner.gold span{font-size:1.15rem}
+@media(min-width:800px) and (min-height:600px){.twice .center .board{--w:56px}.jackpot-line{font-size:1.5rem}}
+@media(orientation:landscape) and (max-height:520px){.jackpot-line{display:none}.twice .center .board{--w:27px}.twice .strength{display:none}.banner{padding-block:.4rem}}
+@media(orientation:portrait) and (max-height:640px){.jackpot-line{display:none}}

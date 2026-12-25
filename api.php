@@ -38,7 +38,7 @@ $openTable = static function (string $code) use ($user): array {
 // ---------------------------------------------------------------- čítanie
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($do === 'lobby') {
-        reply(['tables' => Tables::lobby($user), 'chips' => $user['chips'], 'invites' => Friends::invitesFor($uid)]);
+        reply(['tables' => Tables::lobby($user), 'chips' => $user['chips'], 'invites' => Friends::invitesFor($uid), 'jackpot' => Jackpot::info()]);
     }
     if ($do === 'friends') {
         reply(['friends' => array_values(array_map(

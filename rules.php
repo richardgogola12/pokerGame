@@ -42,6 +42,21 @@ Page::head('Pravidlá', $user, 'rules');
     <dt><?= e($b['username']) ?>, <?= mb_strtolower($s['title']) ?> <span class="muted">(<?= ['', 'ľahký súper', 'stredný súper', 'ťažký súper'][$s['stars']] ?>)</span></dt><dd><?= e($s['about']) ?></dd><?php endforeach ?></dl>
   <h2>Hádzanie po hráčoch</h2>
   <p>Kto sedí pri stole, môže ťuknúť na súpera a hodiť po ňom paradajku, vajce, pivo alebo ružu. Na hru to nemá vplyv a nič to nestojí, no boti vedia hodiť naspäť.</p>
+  <h2 id="jackpot">Jackpot</h2>
+  <p>Z každého banku, v ktorom prišiel flop, ide 1 percento do jackpotu spoločného pre všetky stoly o žetóny. Podiel z neho dostane každý, kto pri vyložení ukáže výnimočnú kombináciu, aj keď samotný bank nevyhrá. Výhra príde rovno na účet.</p>
+  <dl class="moves">
+    <dt>Poker</dt><dd><?= Jackpot::SHARE['poker'] ?> percent jackpotu</dd>
+    <dt>Čistá postupka</dt><dd><?= Jackpot::SHARE['straight'] ?> percent jackpotu</dd>
+    <dt>Kráľovská postupka</dt><dd>celý jackpot</dd>
+  </dl>
+  <p>Kombinácia musí obsahovať aspoň jednu vašu kartu. Boti do jackpotu prispievajú, ale vyhrať ho nemôžu. Pod <?= chips(Jackpot::START) ?> žetónov nikdy neklesne.</p>
+  <h2>Špeciálne pravidlá stola</h2>
+  <p>Platia pri hre o žetóny a zakladateľ ich môže v nastaveniach stola zmeniť alebo vypnúť.</p>
+  <dl class="moves">
+    <dt>Odmena za 7-2</dt><dd>Sedmička s dvojkou sú najhoršie karty v pokri. Kto s nimi vyhrá celý bank, dostane od každého, kto mal v hre karty, ešte jeden veľký blind. Oplatí sa teda blafovať, karty sa potom ukážu všetkým.</dd>
+    <dt>Bomb pot</dt><dd>Každú desiatu hru vložia všetci dva veľké blindy, prvé kolo stávok sa vynechá a ide sa rovno na flop.</dd>
+    <dt>Dvakrát dohraný bank</dt><dd>Keď sú všetci all-in a v banku je aspoň 20 veľkých blindov, zvyšné spoločné karty sa rozdajú dvakrát. Každé dohranie rozhodne o polovici banku.</dd>
+  </dl>
   <h2>Turnaj</h2>
   <p>Všetci zaplatia rovnaký vstup a začínajú s <?= chips(Tables::TOUR_STACK) ?> turnajovými žetónmi. Blindy postupne rastú, dokúpiť sa nedá a kto príde o všetko, končí. Pri dvoch až troch hráčoch berie všetko víťaz, pri štyroch až šiestich sa bank delí 65 a 35 percent, pri siedmich a viac 50, 30 a 20 percent.</p>
   <h2>Kombinácie od najsilnejšej</h2>

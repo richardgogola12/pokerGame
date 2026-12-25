@@ -100,7 +100,9 @@
   function drawTitle() {
     if (!S) return;
     const T = S.tour;
-    let text = `Blindy ${num(S.table.sb)}/${num(S.table.bb)}${S.hand && !T ? `, hra ${S.hand.no}` : ''}`;
+    const soon = S.table.bombIn && S.table.bombIn <= 5 ? S.table.bombIn : 0;
+    const extra = S.hand && S.hand.bomb ? 'bomb pot' : soon ? `bomb pot ${soon === 1 ? 'v ďalšej hre' : `o ${soon} ${soon < 5 ? 'hry' : 'hier'}`}` : S.hand && !T ? `hra ${S.hand.no}` : '';
+    let text = `Blindy ${num(S.table.sb)}/${num(S.table.bb)}${extra ? ', ' + extra : ''}`;
     if (T && T.state === 'on') {
       const s = Math.max(0, Math.ceil((levelAt - performance.now()) / 1000));
       text += `, o ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} už ${num(T.nextSb)}/${num(T.nextSb * 2)}`;
@@ -401,7 +403,7 @@
       e.preventDefault();
       const f = new FormData(cfg);
       const d = await send('config', {
-        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'),
+        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'),
         private: $('f-private').checked, password: f.get('password'), nopass: !!f.get('nopass'),
       });
       if (!d) return;

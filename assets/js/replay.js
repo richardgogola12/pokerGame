@@ -10,7 +10,7 @@
     const P = D.players.map(p => ({ ...p, bet: 0, put: 0, folded: false, allIn: false }));
     const by = no => P.find(p => p.no === no);
     const out = [];
-    let stage = 'preflop', seen = [], open = false;
+    let stage = 'preflop', seen = [], open = false, second = 0;
     const push = (turn, end) => {
       const bets = P.reduce((a, p) => a + p.bet, 0), all = P.reduce((a, p) => a + p.put, 0);
       out.push({
@@ -23,7 +23,7 @@
           cards: p.no === D.me || (p.shown && (open || end)) ? p.cards : null,
         })),
         hand: {
-          id: D.hand, no: D.no, stage: end ? 'done' : stage, board: D.board.slice(0, COUNT[stage]), pots: end ? [] : [all - bets], pot: all,
+          id: D.hand, no: D.no, stage: end ? 'done' : stage, board: D.board.slice(0, COUNT[stage]), board2: D.board2.slice(0, second), runAt: open ? D.runAt : null, bomb: D.bomb, pots: end ? [] : [all - bets], pot: all,
           dealer: D.dealer, sb: D.sbSeat, bb: D.bbSeat, turn: turn ?? null, seq: seen.length ? seen[seen.length - 1].seq : 0, left: null, result: end ? D.result : null,
         },
       });
@@ -46,7 +46,9 @@
       push(next && next.stage === stage ? next.seat : null);
     });
     const last = STREETS.find(s => COUNT[s] === D.board.length) || 'preflop';
-    if (last !== stage) { open = true; street(last); }
+    if (last !== stage) { open = true; push(); street(last); }
+    // Druhé dohranie pridáva karty od miesta, kde hráči vsadili všetko.
+    if (D.board2.length) for (let n = Math.max(3, D.runAt + 1); n <= 5; n++) { second = n; push(); }
     push(null, true);
     return out;
   }

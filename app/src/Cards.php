@@ -144,8 +144,13 @@ final class Cards
             5 => "Farba do {$r[$a]}",
             6 => "Full house {$r[$a]} a {$r[$b]}",
             7 => "Poker {$r[$a]}",
-            default => $a === 12 ? self::NAMES[9] : "Čistá postupka do {$r[$a]}",
+            default => self::isRoyal($score) ? self::NAMES[9] : "Čistá postupka do {$r[$a]}",
         };
+    }
+
+    public static function isRoyal(int $score): bool
+    {
+        return $score >> 20 === 8 && ($score >> 16 & 15) === 12;
     }
 
     /** Päť kariet, ktoré tvoria výslednú kombináciu, na zvýraznenie pri vyložení. */

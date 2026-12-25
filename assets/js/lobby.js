@@ -32,11 +32,23 @@
     }));
   }
 
+  // Počítadlo dobehne na novú výšku, aby bolo vidno, ako jackpot rastie.
+  let shown = 0, spin = 0;
+  function drawJackpot({ amount, last }) {
+    const out = document.getElementById('jackpot-sum'), from = shown || Math.max(0, amount - 400), t0 = performance.now();
+    shown = amount;
+    cancelAnimationFrame(spin);
+    const step = t => { const k = Math.min(1, (t - t0) / 1200); out.textContent = num(Math.round(from + (amount - from) * (1 - (1 - k) ** 3))); if (k < 1) spin = requestAnimationFrame(step); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === amount) out.textContent = num(amount); else spin = requestAnimationFrame(step);
+    document.getElementById('jackpot-last').textContent = last ? `Naposledy vyhral hráč ${last.name}: ${num(last.amount)} (${last.hand})` : 'Vyhrá ho ten, kto vyloží poker alebo postupku v jednej farbe.';
+  }
+
   async function load() {
     try {
       const d = await api('lobby');
       for (const w of document.querySelectorAll('[data-wallet]')) w.textContent = num(d.chips);
       drawInvites(d.invites);
+      drawJackpot(d.jackpot);
       const key = JSON.stringify(d.tables);
       if (key !== last) {
         last = key;
@@ -83,7 +95,7 @@
     const f = new FormData(form), btn = form.querySelector('.modal-footer .btn');
     btn.disabled = true;
     try {
-      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
+      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
       location.href = 'table.php?t=' + d.code;
     } catch (err) { say(err); btn.disabled = false; }
   });

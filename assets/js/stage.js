@@ -86,6 +86,12 @@ const Stage = (() => {
     s.connect(f).connect(g).connect(audio.destination); s.start(t);
   }
   Object.assign(SOUND, {
+    bomb: () => { sweep(2600, 3600, 0, .45, .12, 4); voice(95, 34, .45, 1.1, 120, 1); sweep(900, 70, .45, 1.2, 1, .5); noise(.45, .5, 180, .9); },
+    drum: () => { for (let i = 0; i < 22; i++) noise(i * .042, .05, 420, .12 + i * .018); noise(.98, .3, 3800, .4); },
+    jackpot: () => {
+      [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => { tone(f, i * .13, .4, .13, 'triangle'); tone(f * 1.5, i * .13, .3, .05, 'square'); });
+      for (let i = 0; i < 34; i++) { const f = 2400 + Math.random() * 2200; tone(f, 1 + i * .085, .12, .05); tone(f * 1.5, 1 + i * .085, .08, .03); }
+    },
     whoosh: () => sweep(500, 1900, 0, .5, .3),
     'hit🍅': () => { sweep(900, 180, 0, .2, .9, .8); voice(190, 70, 0, .16, 300, .7); noise(.1, .25, 700, .25); },
     'hit🥚': () => { noise(0, .03, 3200, .9); noise(.035, .03, 2300, .7); sweep(1200, 260, .05, .28, .6, .8); },
@@ -164,6 +170,7 @@ const Stage = (() => {
     drawBets();
     drawCenter(newHand, moving);
     if (same) settle(old, n);
+    if (moving) events(old, n, newHand);
     if (newHand && moving && hd.stage === 'preflop') dealHand();
     drawLog();
     if (hd && old && sounds) {
@@ -177,10 +184,10 @@ const Stage = (() => {
     }
     lastSeq = hd ? hd.seq : 0;
   }
-  function reset() { S = null; lastSeq = 0; drawn = {}; arrivals.clear(); $('seats').replaceChildren(); $('fx').replaceChildren(); $('board').replaceChildren(); }
+  function reset() { S = null; lastSeq = 0; drawn = {}; arrivals.clear(); $('seats').replaceChildren(); $('fx').replaceChildren(); $('board').replaceChildren(); $('board2').replaceChildren(); }
 
   /* ------------------------------------------------------------ miesta */
-  const ACT = { sb: 'Malý blind', bb: 'Veľký blind', fold: 'Zložené', check: 'Čaká', call: 'Dorovnané', bet: 'Stávka', raise: 'Navýšené', allin: 'All-in' };
+  const ACT = { ante: 'Vklad', sb: 'Malý blind', bb: 'Veľký blind', fold: 'Zložené', check: 'Čaká', call: 'Dorovnané', bet: 'Stávka', raise: 'Navýšené', allin: 'All-in' };
 
   function lastAction(s) {
     const hd = S.hand;
@@ -290,8 +297,26 @@ const Stage = (() => {
   }
 
   function drawCenter(newHand, moving) {
-    const hd = S.hand, board = $('board'), pots = $('pots'), msg = $('message');
-    if (newHand || !hd) board.replaceChildren();
+    const hd = S.hand, board = $('board'), second = $('board2'), pots = $('pots'), msg = $('message');
+    const pool = S.table.jackpot;
+    $('jackpot').hidden = !pool;
+    if (pool) $('jackpot').textContent = `Jackpot ${num(pool)}`;
+    // Stávky hráčov hore ležia v tej istej výške, vtedy im nápis uvoľní miesto.
+    $('jackpot').style.visibility = S.seats.some(x => x.bet && [3, 4, 5, 6].includes(spot(x.no).slot)) ? 'hidden' : '';
+    if (newHand || !hd) { board.replaceChildren(); second.replaceChildren(); }
+    const twice = !!hd && hd.runAt !== null && hd.runAt !== undefined;
+    stage.classList.toggle('twice', twice);
+    second.hidden = !twice || !hd.board2.length;
+    if (twice && hd.board2.length) {
+      // Spoločné karty platia pre obe dohrania, v druhom rade ostane po nich medzera.
+      while (second.children.length < hd.runAt) second.append(h('span', 'card-p gap'));
+      while (second.children.length > hd.board2.length) second.lastChild.remove();
+      hd.board2.slice(second.children.length).forEach((c, i) => {
+        const el = card(c);
+        second.append(el);
+        if (moving) dealTo(el, i * 170, true);
+      });
+    }
     if (hd) {
       while (board.children.length > hd.board.length) board.lastChild.remove();
       hd.board.slice(board.children.length).forEach((c, i) => {
@@ -299,8 +324,10 @@ const Stage = (() => {
         board.append(el);
         if (moving) dealTo(el, i * 170, true);
       });
-      const win = hd.result && hd.result.showdown ? hd.result.pots.flatMap(p => p.winners).flatMap(w => w.cards) : null;
-      for (const c of board.children) { c.classList.toggle('win', !!win && win.includes(c.dataset.code)); c.classList.toggle('dim', !!win && !win.includes(c.dataset.code)); }
+      [board, second].forEach((row, run) => {
+        const win = hd.result && hd.result.showdown ? hd.result.pots.filter(p => (p.run || 0) === run).flatMap(p => p.winners).flatMap(w => w.cards) : null;
+        for (const c of row.children) { c.classList.toggle('win', !!win && win.includes(c.dataset.code)); c.classList.toggle('dim', !!win && !win.includes(c.dataset.code)); }
+      });
     }
     pots.replaceChildren(...(hd ? hd.pots : []).filter(Boolean).map((a, i, all) => h('span', 'pot', chips(a, all.length > 1 ? 2 : 3, 4), num(a), all.length > 1 ? h('small', '', i ? `vedľajší ${all.length > 2 ? i : ''}` : 'hlavný') : null)));
 
@@ -309,8 +336,12 @@ const Stage = (() => {
     if (hd && hd.result) {
       text = hd.result.pots.map(p => {
         const names = p.winners.map(w => S.seats.find(s => s.no === w.seat)?.name || 'Hráč').join(' a ');
-        return `${names}: ${num(p.amount)}${p.name ? ', ' + p.name : ''}`;
+        return `${hd.result.pots.some(x => x.run) ? (p.run ? 'Druhé dohranie: ' : 'Prvé: ') : ''}${names} ${num(p.amount)}${p.name ? ', ' + p.name : ''}`;
       }).join('. ');
+    } else if (hd && hd.bomb && hd.stage === 'preflop') {
+      text = 'Bomb pot! Všetci vložili a ide sa rovno na flop.';
+    } else if (twice) {
+      text = hd.board2.length ? 'Druhé dohranie' : 'Prvé dohranie, hrá sa o polovicu banku';
     } else if (!hd && S.tour) {
       const T = S.tour;
       if (T.state === 'wait') text = `Turnaj ${T.entry ? `so vstupom ${num(T.entry)}` : 'zadarmo'}. Prihlásení ${T.players} z ${S.table.seats}.${T.pool ? ` Hrá sa o ${T.prizes.map(num).join(' a ')}.` : ''}`;
@@ -393,6 +424,55 @@ const Stage = (() => {
       }
     }
   }
+  /* ------------------------------------------------------------ mimoriadne udalosti */
+  /** Veľký nápis cez stôl. */
+  function banner(cls, title, sub, ms = 2600) {
+    const el = h('div', 'banner ' + cls, h('b', '', title), sub ? h('span', '', sub) : null);
+    $('fx').append(el);
+    el.animate(calm.matches ? [{ opacity: 1 }, { opacity: 1 }] : [
+      { opacity: 0, transform: 'translate(-50%,-50%) scale(.4)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.12)', offset: 260 / ms }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 420 / ms },
+      { opacity: 1, transform: 'translate(-50%,-50%) scale(1.03)', offset: 1 - 300 / ms }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.15)' },
+    ], { duration: ms, easing: 'ease-out' }).onfinish = () => el.remove();
+  }
+  /** Dážď žetónov cez celý stôl. */
+  function rain(count, ms) {
+    if (calm.matches) return;
+    const W = stage.clientWidth, H = stage.clientHeight, kinds = [5, 25, 100, 500, 1000, 5000].map(v => chips(v, 1, 1));
+    for (let i = 0; i < count; i++) {
+      const el = h('div', 'fly', kinds[i % kinds.length].cloneNode(true)), x = Math.random() * W - 10, drift = (Math.random() - .5) * 80, turn = (Math.random() - .5) * 1400;
+      el.style.opacity = 0;
+      $('fx').append(el);
+      el.animate([{ transform: `translate(${x}px,-40px) rotate(0)`, opacity: 1 }, { transform: `translate(${x + drift}px,${H + 40}px) rotate(${turn}deg)`, opacity: 1 }],
+        { duration: 1100 + Math.random() * 900, delay: Math.random() * ms, easing: 'cubic-bezier(.4,.1,.8,.7)' }).onfinish = () => el.remove();
+    }
+  }
+  function events(old, n, newHand) {
+    const hd = n.hand, ohd = old.hand;
+    if (!hd) return;
+    const name = no => n.seats.find(s => s.no === no)?.name || 'Hráč';
+    if (newHand && hd.bomb && hd.stage === 'preflop') {
+      play('bomb');
+      setTimeout(() => {
+        banner('boom', 'Bomb pot', `Každý vkladá ${num(2 * n.table.bb)}`);
+        if (!calm.matches) stage.animate([{ transform: 'none' }, { transform: 'translate(-7px,4px)' }, { transform: 'translate(6px,-5px)' }, { transform: 'translate(-4px,-3px)' }, { transform: 'translate(3px,2px)' }, { transform: 'none' }], { duration: 480 });
+      }, 430);
+    }
+    if (!newHand && hd.runAt !== null && ohd && ohd.runAt === null) { play('drum'); banner('', 'Dohráva sa dvakrát', 'Každé dohranie o polovicu banku'); }
+    if (hd.stage === 'done' && hd.result && ohd && ohd.id === hd.id && ohd.stage !== 'done') {
+      const { seven, jackpot } = hd.result;
+      let wait = 900;
+      if (jackpot) {
+        setTimeout(() => {
+          play('jackpot');
+          rain(70, 3400);
+          banner('gold', 'Jackpot', jackpot.map(j => `${name(j.seat)} ${num(j.amount)}, ${j.name}`).join(' a '), 5600);
+        }, wait);
+        wait += 5200;
+      }
+      if (seven) setTimeout(() => { play('win'); banner('', 'Výhra so 7-2', `${name(seven.seat)} dostáva od ostatných ${num(seven.amount)}`, 3000); for (const s of n.seats) if (s.inHand && s.no !== seven.seat) fly(n.table.bb, spot(s.no).p, spot(seven.seat).p, 0, 2); }, wait);
+    }
+  }
+
   /** Stávka a bank sa ukážu, až keď k nim žetóny doletia. */
   function settle(old, n) {
     for (const b of $('bets').children) {
@@ -527,7 +607,7 @@ const Stage = (() => {
 
   /* ------------------------------------------------------------ priebeh hry a chat */
   const STAGE = { flop: 'Flop', turn: 'Turn', river: 'River' };
-  let logged = { hand: 0, seq: 0, board: 0, done: false };
+  let logged = { hand: 0, seq: 0, board: 0, second: 0, done: false };
   function line(cls, text) {
     const log = $('log'), stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
     const p = typeof text === 'string' ? h('p', cls, text) : h('p', cls, ...text);
@@ -539,7 +619,7 @@ const Stage = (() => {
     const hd = S.hand;
     if (!hd) return;
     const name = no => S.seats.find(s => s.no === no)?.name || 'Hráč';
-    if (logged.hand !== hd.id) { logged = { hand: hd.id, seq: 0, board: 0, done: false }; line('hd', `Hra ${hd.no}`); }
+    if (logged.hand !== hd.id) { logged = { hand: hd.id, seq: 0, board: 0, second: 0, done: false }; line('hd', `Hra ${hd.no}${hd.bomb ? ', bomb pot' : ''}`); }
     const street = upto => { while (logged.board < upto) { logged.board = logged.board ? logged.board + 1 : 3; const st = ['', '', '', 'flop', 'turn', 'river'][logged.board]; line('sys', `${STAGE[st]}: ${hd.board.slice(0, logged.board).map(pretty).join(' ')}`); } };
     const COUNT = { preflop: 0, flop: 3, turn: 4, river: 5 };
     for (const a of S.actions) {
@@ -549,9 +629,12 @@ const Stage = (() => {
       logged.seq = a.seq;
     }
     street(hd.board.length);
+    if (hd.board2 && hd.board2.length > logged.second) { logged.second = hd.board2.length; line('sys', `Druhé dohranie: ${hd.board2.map(pretty).join(' ')}`); }
     if (hd.result && !logged.done) {
       logged.done = true;
       for (const p of hd.result.pots) for (const w of p.winners) line('sys', [h('b', 'plus', `${name(w.seat)} berie ${num(w.amount)}`), p.name ? ` (${p.name})` : '']);
+      if (hd.result.seven) line('sys', [h('b', 'plus', `${name(hd.result.seven.seat)} má za výhru so 7-2 bonus ${num(hd.result.seven.amount)}`)]);
+      for (const j of hd.result.jackpot || []) line('sys', [h('b', 'plus', `Jackpot! ${name(j.seat)} získava ${num(j.amount)}`), ` (${j.name})`]);
     }
   }
   const pretty = c => (c[0] === 'T' ? '10' : c[0]) + { s: '♠', h: '♥', d: '♦', c: '♣' }[c[1]];
