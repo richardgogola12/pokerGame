@@ -15,8 +15,6 @@ if (PHP_SAPI !== 'cli') {
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
-date_default_timezone_set('Europe/Bratislava');
-mb_internal_encoding('UTF-8');
 
 /** Chyba, ktorej text môže vidieť hráč. Všetko ostatné sa iba zaloguje. */
 final class GameError extends RuntimeException {}
@@ -53,9 +51,7 @@ set_exception_handler(static function (Throwable $e): void {
         fwrite(STDERR, $e . "\n");
         exit(1);
     }
-    while (ob_get_level() > 0) {
-        ob_end_clean();
-    }
+    while (ob_get_level() > 0 && @ob_end_clean());
     if (!headers_sent()) {
         http_response_code(500);
         header('Content-Type: text/html; charset=utf-8');
@@ -65,10 +61,24 @@ set_exception_handler(static function (Throwable $e): void {
         . '<p>' . (defined('INSTALLING') ? 'Príčina: ' . e(install_hint($e)) : 'Skúste to o chvíľu znova. Správca nájde podrobnosti v logu servera.') . '</p></html>';
 });
 
+foreach (['pdo_mysql', 'openssl', 'mbstring'] as $ext) {
+    if (!extension_loaded($ext)) {
+        throw new RuntimeException("Na hostingu chýba rozšírenie PHP $ext. Zapnite ho v nastaveniach PHP.");
+    }
+}
+date_default_timezone_set('Europe/Bratislava');
+mb_internal_encoding('UTF-8');
+
 if (!is_file(APP . '/config.php')) {
-    throw new RuntimeException('Chýba app/config.php. Vytvorte ho podľa app/config.example.php.');
+    throw new RuntimeException('V priečinku app chýba súbor config.php. Nahrajte ho z pôvodného ZIP balíka alebo ho vytvorte podľa config.example.php.');
+}
+if (!is_readable(APP . '/config.php')) {
+    throw new RuntimeException('Súbor app/config.php sa nedá čítať. Nastavte mu na hostingu práva 644.');
 }
 $GLOBALS['config'] = require APP . '/config.php';
+if (!is_array($GLOBALS['config'])) {
+    throw new RuntimeException('Súbor app/config.php je poškodený alebo neúplný. Nahrajte ho znova.');
+}
 
 function config(string $key): mixed
 {

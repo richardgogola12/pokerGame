@@ -1,15 +1,10 @@
 <?php
 declare(strict_types=1);
+// Na tejto stránke sa chyby vypíšu aj s príčinou. Musí to platiť už pri načítaní konfigurácie.
+define('INSTALLING', true);
 require __DIR__ . '/app/bootstrap.php';
 Security::start();
 
-// Po inštalácii sa podrobnosti chýb návštevníkom neukazujú. Kým sa stav nedá zistiť, hra nebeží.
-define('INSTALLING', true);
-foreach (['pdo_mysql', 'openssl', 'mbstring'] as $ext) {
-    if (!extension_loaded($ext)) {
-        throw new RuntimeException("Na hostingu chýba rozšírenie PHP $ext. Zapnite ho v nastaveniach PHP.");
-    }
-}
 $installed = Settings::installed();
 $error = '';
 $key = (string)config('setup_key');

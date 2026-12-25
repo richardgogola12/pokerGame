@@ -66,8 +66,13 @@ final class Updater
             throw new GameError('Aktualizácia už prebieha.');
         }
         try {
-            ignore_user_abort(true);
-            @set_time_limit(180);
+            // Hostingy tieto funkcie občas zakazujú, aktualizácia sa zaobíde aj bez nich.
+            if (function_exists('ignore_user_abort')) {
+                ignore_user_abort(true);
+            }
+            if (function_exists('set_time_limit')) {
+                @set_time_limit(180);
+            }
             $files = self::download($sha);
             self::replace($files);
             $migrations = Settings::migrate();
@@ -83,7 +88,10 @@ final class Updater
     /** @return array<string,string> overené súbory: cesta => obsah */
     private static function download(string $sha): array
     {
-        $tmp = tempnam(sys_get_temp_dir(), 'pgu');
+        if (!is_dir(APP . '/storage') || !is_writable(APP . '/storage')) {
+            throw new GameError('PHP nemôže zapisovať do app/storage. Upravte práva priečinka na hostingu. Nič sa nezmenilo.');
+        }
+        $tmp = APP . '/storage/stiahnute-' . bin2hex(random_bytes(12)) . '.zip';
         try {
             file_put_contents($tmp, self::http('https://api.github.com/repos/' . self::repo() . "/zipball/$sha", self::MAX_ZIP));
             return self::readZip($tmp);
