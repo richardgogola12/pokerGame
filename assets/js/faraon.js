@@ -89,7 +89,7 @@
   const tilt = c => (RANKS.indexOf(c[0]) * 7 + SUITS.indexOf(c[1]) * 11) % 17 - 8;
   function drawCenter() {
     const hd = S.hand, box = $('faraon');
-    $('pots').replaceChildren(...(hd && hd.pot && hd.stage !== 'done' ? [h('span', 'pot', chips(hd.pot, 3, 4), num(hd.pot))] : []));
+    $('pots').replaceChildren(...(hd && hd.pot && !hd.over ? [h('span', 'pot', chips(hd.pot, 3, 4), num(hd.pot))] : []));
     box.hidden = !hd;
     $('deck').hidden = !hd;
     if (hd) {
@@ -116,13 +116,14 @@
       const active = S.seats.filter(s => !s.sitOut);
       return !S.me.seat ? 'Vyberte si voľné miesto pri stole.' : active.length < 2 ? 'Čaká sa na súpera. Pozvite kamaráta alebo pridajte bota.' : 'Nová hra sa začne o chvíľu.';
     }
-    if (hd.result) return hd.result.cancelled ? 'Hra sa zrušila a vklady sa vrátili.' : `${nameOf(hd.result.seat)} vyhráva${hd.result.amount ? ' ' + num(hd.result.amount) : ''}.`;
+    if (hd.result) return hd.result.cancelled ? 'Hra sa zrušila a vklady sa vrátili.' : hd.result.round ? `Kolo vyhráva ${nameOf(hd.result.seat)}, nabudúce dostane ${cardsAcc(hd.result.left)}.` : `Hru ${nameOf(hd.result.seat)} vyhráva${hd.result.amount ? ' ' + num(hd.result.amount) : ''}.`;
     if (S.legal) {
       if (hd.take) return S.legal.leads.length ? `Dajte sedmu, inak potiahnete ${cardsAcc(hd.take)}.` : `Musíte potiahnuť ${cardsAcc(hd.take)}.`;
       if (hd.skip) return S.legal.leads.length ? 'Odpovedzte esom, inak stojíte.' : 'Stojíte.';
-      if (hd.rescue && S.table.redSeven) return `${S.seats.filter(s => s.out).map(s => s.name).join(' a ')} už nemá karty. Vráti ho iba červená sedma.`;
+      if (hd.rescue && S.table.redSeven) return `${S.seats.filter(s => s.out && !s.place).map(s => s.name).join(' a ')} už nemá karty. Vráti ho iba červená sedma.`;
       return S.legal.leads.length ? (hd.any ? 'Môžete položiť čokoľvek.' : '') : 'Nemáte čo vyložiť, potiahnite si.';
     }
+    if (me && me.place) return me.place === 1 ? 'Kolo ste vyhrali! Ostatní ešte dohrávajú.' : 'Kolo ste dohrali. Ostatní ešte hrajú.';
     if (me && me.out) return S.table.redSeven ? 'Karty ste minuli! Vrátiť vás môže iba červená sedma.' : '';
     return hd.turn ? `Na ťahu je ${nameOf(hd.turn)}.` : '';
   }
@@ -184,18 +185,23 @@
     if (e.a === 'shuffle') { sound('shuffle'); return 300; }
     if (e.a === 'stand') { sound('check'); return 200; }
     if (e.a === 'out') { sound('last', 200); return 100; }
+    if (e.a === 'safe' && e.place === 1 && !S.hand.result) {
+      const me = e.seat === S.me.seat;
+      sound(me ? 'win' : 'last');
+      if (moving) setTimeout(() => Stage.banner(me ? 'gold small' : 'small', me ? 'Kolo je vaše' : `Kolo vyhráva ${nameOf(e.seat)}`, 'Ostatní ešte dohrávajú', 1900), delay);
+    }
     return 0;
   }
   const TEXT = {
     play: e => `vykladá: ${e.cards.map(sevenName).join(', ')}${e.suit ? `, platí ${suitName(e.suit)}` : ''}`,
     burn: e => `má spálenú: ${e.cards.map(sevenName).join(', ')}`,
     draw: () => 'ťahá kartu', take: e => `ťahá ${cardsAcc(e.count)} za sedmu`, stand: () => 'stojí', out: () => 'už nemá karty',
-    back: e => `sa vracia do hry a ťahá ${cardsAcc(e.count)}`, leave: () => 'odchádza od stola',
+    back: e => `sa vracia do hry a ťahá ${cardsAcc(e.count)}`, leave: () => 'odchádza od stola', safe: e => e.place === 1 ? 'vyhráva kolo' : `dohráva kolo ako ${e.place}.`,
   };
   function drawLog() {
     const hd = S.hand;
     if (!hd) return;
-    if (round !== hd.id) { Stage.line('hd', `Hra ${hd.no}`); logged = 0; }
+    if (round !== hd.id) { Stage.line('hd', `Hra ${hd.no}, ${hd.round}. kolo`); logged = 0; }
     for (const e of hd.events) {
       if (e.n <= logged) continue;
       logged = e.n;
@@ -204,7 +210,8 @@
     }
     if (hd.result && logged < 1e6) {
       logged = 1e6;
-      if (!hd.result.cancelled) Stage.line('sys', [h('b', 'plus', `${nameOf(hd.result.seat)} vyhráva ${num(hd.result.amount)}`)]);
+      if (hd.result.round) Stage.line('sys', `${nameOf(hd.result.seat)} dostane v ďalšom kole ${cardsAcc(hd.result.left)}.`);
+      else if (!hd.result.cancelled) Stage.line('sys', [h('b', 'plus', `${nameOf(hd.result.seat)} vyhráva hru${hd.result.amount ? ' a ' + num(hd.result.amount) : ''}`)]);
     }
   }
 
@@ -244,7 +251,8 @@
       const hd = S.hand;
       if (!hd || !s.inHand) return null;
       if (s.won) return ['won', hd.result.amount ? '+' + num(hd.result.amount) : 'Výhra'];
-      if (hd.stage === 'done') return null;
+      if (s.place) return s.place === 1 ? ['won', 'Víťaz kola'] : ['', `Dohrané ako ${s.place}.`];
+      if (hd.stage === 'done') return hd.result.round ? ['fold', 'Ostali karty'] : null;
       if (s.count === 1) return ['allin', 'Posledná karta'];
       const e = hd.events.filter(x => x.seat === s.no && x.a !== 'shuffle').pop();
       if (!e || hd.turn === s.no || e.n < hd.events[hd.events.length - 1].n - S.seats.length) return null;
@@ -259,8 +267,17 @@
       return box;
     },
     key: s => [S.hand && S.hand.events.length && S.hand.events[S.hand.events.length - 1].n, s.no === S.me.seat && stage.clientWidth],
-    title: () => `${S.table.stake ? `Vklad ${num(S.table.stake)}` : 'Bez žetónov'}${S.hand ? `, hra ${S.hand.no}` : ''}`,
-    risk: () => !!S.hand && S.hand.stage !== 'done' && S.hand.stake > 0 && !!mine() && mine().inHand,
+    title: () => `${S.table.stake ? `Vklad ${num(S.table.stake)}` : 'Bez žetónov'}${S.hand ? `, ${S.hand.round}. kolo` : ''}`,
+    /** Koľko kariet hráčovi patrí v kole. Komu neostane žiadna, vyhral hru. */
+    tally(s) {
+      if (!s.inHand) return null;
+      const box = h('span', 'tally', ...Array.from({ length: 5 }, (_, i) => h('i', i < s.size ? '' : 'gone')));
+      box.title = s.size ? `Do výhry: ${s.size} ${s.size === 1 ? 'kolo' : s.size < 5 ? 'kolá' : 'kôl'}` : 'Víťaz hry';
+      box.setAttribute('role', 'img');
+      box.setAttribute('aria-label', box.title);
+      return box;
+    },
+    risk: () => !!S.hand && !S.hand.over && S.hand.stake > 0 && !!mine() && mine().inHand,
     /** @return {boolean} true, ak ovládanie nakreslila táto hra */
     controls(inner, wait, button, me) {
       const hd = S.hand;
@@ -288,7 +305,7 @@
       } else if (!hd) {
         wait(h('span', '', 'Hra sa začne, keď budú pri stole aspoň dvaja.'), S.table.owner ? button('btn btn-primary', 'Pridať bota', '', () => G.send('bot')) : null);
       } else {
-        wait(h('span', '', hd.stage === 'done' ? 'Ďalšia hra sa začne o chvíľu.' : !me.inHand ? 'Karty dostanete v ďalšej hre.' : me.out ? 'Ste bez kariet. Ak sa kolo vráti k vám, vyhrali ste.' : 'Počkajte, kým príde rad na vás.'));
+        wait(h('span', '', hd.over ? 'Ďalšia hra sa začne o chvíľu.' : hd.stage === 'done' ? 'Ďalšie kolo sa začne o chvíľu.' : !me.inHand ? (Math.min(...S.seats.filter(s => s.inHand).map(s => s.size)) < 3 ? 'Karty dostanete v ďalšej hre.' : 'Karty dostanete v ďalšom kole.') : me.place ? 'Ostatní dohrávajú kolo.' : me.out ? 'Ste bez kariet. Keď sa rad vráti k vám, máte kolo za sebou.' : 'Počkajte, kým príde rad na vás.'));
       }
       return true;
     },
@@ -301,12 +318,17 @@
     const top = $('pile').lastChild;
     if (top) Stage.dealTo(top, 1050, true);
   }
+  function roundEnd(r, me) {
+    if (calm.matches || document.hidden) return;
+    Stage.banner(me ? 'gold small' : 'small', me ? 'Kolo je vaše' : `Kolo vyhráva ${nameOf(r.seat)}`, `V ďalšom kole ${me ? 'dostanete' : 'dostane'} ${cardsAcc(r.left)}`, 2600);
+  }
   function win(r, at) {
     const me = r.seat === S.me.seat, p = Stage.spot(r.seat).p;
     setTimeout(() => {
+      if (r.round) { roundEnd(r, me); return; }
       if (me) play('win');
       if (calm.matches || document.hidden) return;
-      Stage.banner(me ? 'gold small' : 'small', me ? 'Vyhrali ste' : nameOf(r.seat), r.amount ? `${me ? 'Beriete' : 'berie'} ${num(r.amount)}` : (me ? 'Karty ste minuli prví' : 'vyhráva hru'), 2600);
+      Stage.banner(me ? 'gold small' : 'small', me ? 'Vyhrali ste hru' : nameOf(r.seat), r.amount ? `${me ? 'Beriete' : 'berie'} ${num(r.amount)}` : (me ? 'Už vám nepatrí žiadna karta' : 'vyhráva hru'), 2600);
       if (r.amount) Stage.fly(r.amount, [50, 30], [p[0], p[1]], 200, 8);
       if (me) Stage.sparks(p);
     }, at + 250);

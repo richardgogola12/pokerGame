@@ -47,7 +47,7 @@ function faraon(array $hands, string $top, int $stake = 100, bool $red = true, a
 function lay(int $t, string $cards, string $suit = ''): Faraon
 {
     return Faraon::run($t, function (Faraon $e) use ($cards, $suit): Faraon {
-        $e->act($e->seats[$e->g['turn']]['user_id'], str_replace(' ', ',', $cards), $suit, $e->r['id'], $e->g['seq']);
+        $e->act($e->seats[$e->g['turn']]['user_id'], str_replace(' ', ',', $cards), $suit, $e->handId(), $e->g['seq']);
         return $e;
     });
 }
@@ -122,28 +122,102 @@ $e = lay($t, '7c');
 ok($count($e)[1] === 3 && $e->g['out'] === [] && $e->g['take'] === 0 && $e->g['turn'] === 3, 'červená sedma ho vráti s troma kartami a ďalší neťahá');
 Faraon::close($t);
 
+/** Nastaví, koľko kariet komu patrí v kole. */
+function sizes(int $t, array $size): void
+{
+    Faraon::run($t, function (Faraon $e) use ($size): void { $e->g['size'] = $size + $e->g['size']; });
+}
+/** Preskočí prestávku medzi kolami. */
+function skipPause(int $t): Faraon
+{
+    Db::run("UPDATE poker_game_faraon SET act_at=1 WHERE table_id=? AND stage<>'play'", [$t]);
+    return Faraon::run($t, fn($e) => $e);
+}
 [$t, $u] = faraon([1 => '9c', 2 => '8c Kz', 3 => 'Kg Tz'], '9l');
 lay($t, '9c');
 lay($t, '8c');
 $e = lay($t, '');
-ok($e->r['stage'] === 'done' && $e->g['result'] === ['seat' => 1, 'amount' => 300], 'keď sa kolo vráti, vyhráva a berie bank');
+ok($e->g['safe'] === [1] && $e->r['stage'] === 'play' && $e->g['turn'] === 2, 'kto minul karty prvý, dohral a ostatní dvaja hrajú ďalej');
+Faraon::run($t, function (Faraon $e): void { $e->g['top'] = 'Kl'; $e->g['suit'] = 'l'; });
+$e = lay($t, 'Kz');
+ok($e->g['out'] === [2] && $e->g['turn'] === 3, 'druhý minul karty, tretí ho ešte môže vrátiť');
+$old = $e->handId();
+$e = lay($t, '');
+ok($e->r['stage'] === 'pause' && $e->g['safe'] === [1, 2] && $e->g['result'] === ['seat' => 1, 'round' => true, 'left' => 4], 'kolo končí, keď má karty už iba jeden');
+ok($e->g['size'] === [1 => 4, 2 => 5, 3 => 5] && $purse($u[1]) === 9900, 'víťazovi kola ubudne karta a bank sa ešte neplatí');
+$v = Faraon::view($t, ['id' => $u[2], 'role' => 'player'], 0);
+ok($v['hand']['stage'] === 'done' && !$v['hand']['over'] && $v['seats'][0]['size'] === 4 && $v['seats'][0]['place'] === 1 && !$v['seats'][0]['won'], 'pohľad: kolo skončilo, hra nie');
+$e = skipPause($t);
+ok($e->r['stage'] === 'play' && $count($e) === [1 => 4, 2 => 5, 3 => 5] && $e->g['round'] === 2 && $e->handId() === $old + 1, 'v ďalšom kole dostane víťaz o kartu menej');
+ok($purse($u[2]) === 9900 && (int)$e->r['pot'] === 300, 'vklad sa platí raz za celú hru');
+ok((int)Db::value('SELECT xp FROM poker_game_users WHERE id=?', [$u[1]]) === Level::HAND + Level::WIN, 'body do úrovne sú za každé kolo');
+Faraon::close($t);
+
+[$t, $u] = faraon([1 => '9c', 2 => '8c Kz', 3 => 'Kg Tz'], '9l');
+sizes($t, [1 => 1]);
+lay($t, '9c');
+lay($t, '8c');
+lay($t, '');
+Faraon::run($t, function (Faraon $e): void { $e->g['top'] = 'Kl'; $e->g['suit'] = 'l'; });
+lay($t, 'Kz');
+$e = lay($t, '');
+ok($e->r['stage'] === 'done' && $e->g['result'] === ['seat' => 1, 'amount' => 300], 'komu už nepatrí žiadna karta, vyhráva hru a berie bank');
 ok($purse($u[1]) === 10200 && $purse($u[2]) === 9900, 'výhra je na účte');
 ok(Db::one('SELECT faraon_played AS p, faraon_won AS w, faraon_net AS n, xp FROM poker_game_users WHERE id=?', [$u[1]]) === ['p' => 1, 'w' => 1, 'n' => 200, 'xp' => 20], 'štatistika a body víťaza');
 Faraon::close($t);
 ok($purse($u[1]) === 10200, 'zatvorenie po skončení hry nič nepripíše');
 
-[$t, $u] = faraon([1 => '9c', 2 => '8c', 3 => 'Kg Tz'], '9l');
-lay($t, '9c');
-$e = lay($t, '8c');
-ok($e->g['out'] === [1, 2], 'karty môžu minúť aj dvaja');
+[$t, $u] = faraon([1 => '7c', 2 => 'Kz 8g', 3 => 'Kg Tz'], '9c');
+lay($t, '7c');
 $e = lay($t, '');
-ok($e->g['result']['seat'] === 1, 'vyhráva prvý z nich');
+ok($count($e)[2] === 5 && $e->g['turn'] === 3, 'poslednou sedmou ešte potrestá ďalšieho');
 Faraon::close($t);
 
-[$t, $u] = faraon([1 => '9c', 2 => '7c 8c'], '9l', 0, false);
+[$t, $u] = faraon([1 => 'Ac Az Al', 2 => 'Kz 8g', 3 => 'Kg Tz'], '9c');
+lay($t, 'Ac Az Al');
+lay($t, '');
+$e = lay($t, '');
+ok($e->g['safe'] === [1] && $e->g['skip'] === 0 && $e->g['turn'] === 2, 'posledné esá prestanú platiť, keď kolo obehne stôl');
+Faraon::close($t);
+
+[$t, $u] = faraon([1 => '9c', 2 => '8c Kl', 3 => 'Kg Tz'], '9l', 0, false);
 $e = lay($t, '9c');
-ok($e->r['stage'] === 'done' && $e->g['result']['seat'] === 1, 'bez pravidla červenej sedmy sa vyhráva hneď');
-ok($purse($u[1]) === 10000, 'hra bez žetónov účet nemení');
+ok($e->g['safe'] === [1] && $e->r['stage'] === 'play', 'bez červenej sedmy je prvý hneď vonku a ostatní dohrávajú');
+lay($t, '8c');
+lay($t, '');
+Faraon::run($t, function (Faraon $e): void { $e->g['top'] = 'Kg'; $e->g['suit'] = 'g'; });
+$e = lay($t, 'Kl');
+ok($e->r['stage'] === 'pause' && $e->g['size'][1] === 4 && $purse($u[1]) === 10000, 'kolo skončí, hra bez žetónov účet nemení');
+Faraon::close($t);
+
+[$t, $u] = faraon([1 => '9c', 2 => '8c Kz', 3 => 'Kg Tz'], '9l');
+lay($t, '9c'); lay($t, '8c'); lay($t, '');
+Faraon::run($t, fn($e) => $e->leave($u[3]));
+$e = Faraon::run($t, fn($e) => $e);
+ok($e->r['stage'] === 'pause' && $e->g['size'] === [1 => 4, 2 => 5], 'keď odíde predposledný, kolo sa uzavrie');
+$new = Db::insert('users', ['username' => 'nov' . Auth::randomCode(5), 'pass_hash' => '!', 'chips' => 10000, 'created_at' => time()]);
+Faraon::run($t, fn($e) => $e->sit($new, 4));
+Faraon::run($t, fn($e) => $e->sit($u[3], 5));
+$e = skipPause($t);
+ok($e->g['size'] === [1 => 4, 2 => 5, 4 => 5] && $purse($new) === 9900 && (int)$e->r['pot'] === 400, 'nový hráč zaplatí vklad a začne s toľkými kartami ako najhorší');
+ok(!isset($e->g['players'][5]) && $purse($u[3]) === 9900, 'kto z hry odišiel, čaká na ďalšiu hru');
+Faraon::close($t);
+ok($purse($new) === 10000 && $purse($u[3]) === 9900, 'zatvorenie vráti vklady iba tým, čo hrajú');
+
+[$t, $u] = faraon([1 => '9c 8c', 2 => '7c 8z', 3 => 'Kg Tz'], '9l');
+sizes($t, [2 => 2]);
+Db::run("UPDATE poker_game_faraon SET stage='pause', act_at=? WHERE table_id=? AND stage='play'", [(time() + 60) * 1000, $t]);
+$new = Db::insert('users', ['username' => 'nov' . Auth::randomCode(5), 'pass_hash' => '!', 'chips' => 10000, 'created_at' => time()]);
+Faraon::run($t, fn($e) => $e->sit($new, 4));
+ok(rejected(fn() => lay($t, '9c')), 'v prestávke sa nehrá');
+$e = skipPause($t);
+ok(count($e->g['players']) === 3 && $purse($new) === 10000, 'keď je niekto blízko výhry, nový hráč čaká a neplatí');
+Db::run("UPDATE poker_game_faraon SET stage='pause', act_at=? WHERE table_id=? AND stage='play'", [(time() + 60) * 1000, $t]);
+Faraon::run($t, fn($e) => $e->leave($new));
+Faraon::run($t, fn($e) => $e->leave($u[1]));
+Faraon::run($t, fn($e) => $e->leave($u[2]));
+$e = skipPause($t);
+ok($purse($u[3]) === 10200, 'kto v hre ostane sám, berie bank');
 Faraon::close($t);
 
 echo "Faraón, odchody, časy a balíček\n";
@@ -169,7 +243,7 @@ ok($count($e)[1] === 3 && $e->g['turn'] === 2, 'po vypršaní času sa potiahne 
 $late();
 $e = $late();
 ok((bool)$e->seats[1]['sit_out'], 'po dvoch zmeškaných ťahoch má hráč pauzu');
-ok(rejected(fn() => Faraon::run($t, fn($e) => $e->act($u[1], '', '', $e->r['id'], $e->g['seq']))), 'ťah mimo poradia sa odmietne');
+ok(rejected(fn() => Faraon::run($t, fn($e) => $e->act($u[1], '', '', $e->handId(), $e->g['seq']))), 'ťah mimo poradia sa odmietne');
 ok(rejected(fn() => Engine::run($t, fn($e) => $e->topUp($u[1], 100))), 'pokrové príkazy na stôl faraóna neplatia');
 Faraon::close($t);
 
@@ -201,15 +275,16 @@ Faraon::run($t, fn($e) => $e->sit($b, 1));
 $e = Faraon::run($t, fn($e) => $e);
 ok(count($e->seats) === 3 && $e->r['stage'] === 'play', 'boti doplnia stôl na 60 % a hra sa začne');
 Faraon::run($t, fn($e) => $e->addBot($owner));
-$rounds = $wins = $turns = $bad = 0;
+$rounds = $games = $wins = $turns = $bad = $wrong = 0;
+$last = $people = null;
 $won = [];
-for ($i = 0; $i < 9000 && $rounds < 60; $i++) {
+for ($i = 0; $i < 14000 && $games < 12; $i++) {
     Db::run('UPDATE poker_game_faraon SET act_at=1 WHERE table_id=? AND stage=\'play\'', [$t]);
     Db::run('UPDATE poker_game_seats SET last_seen_at=? WHERE table_id=?', [time(), $t]);
     $e = Faraon::run($t, function (Faraon $e) use ($b): Faraon {
         if ($e->r['stage'] === 'play' && $e->g['turn'] === $e->seatOf($b)) {
             [$c, $s] = FaraonRules::choose($e->g['hands'][$e->g['turn']], $e->g, 3, 3, (bool)$e->g['out']);
-            $e->act($b, implode(',', $c), $s, $e->r['id'], $e->g['seq']);
+            $e->act($b, implode(',', $c), $s, $e->handId(), $e->g['seq']);
         }
         return $e;
     });
@@ -219,15 +294,24 @@ for ($i = 0; $i < 9000 && $rounds < 60; $i++) {
         $bad += count($all) === 32 && count(array_unique($all)) === 32 ? 0 : 1;
     } else {
         $rounds++;
-        $wins += ($e->g['result']['seat'] ?? 0) === $e->seatOf($b) ? 1 : 0;
+        $sum = array_sum($e->g['size']);
+        $wrong += $e->g['round'] === 1 || count($e->g['size']) !== $people || $sum === $last - 1 ? 0 : 1; // každým kolom ubudne práve jedna karta
+        $last = $sum;
+        $people = count($e->g['size']);
+        if ($e->r['stage'] === 'done') {
+            $games++;
+            $wrong += min($e->g['size']) === 0 && $e->g['size'][$e->g['result']['seat']] === 0 ? 0 : 1;
+            $wins += $e->g['result']['seat'] === $e->seatOf($b) ? 1 : 0;
+        }
         Db::run('UPDATE poker_game_faraon SET act_at=1 WHERE table_id=?', [$t]);
     }
 }
-ok($rounds === 60, "60 hier s botmi sa dohralo ($wins výhier, " . round($turns / 60) . ' požiadaviek na hru)');
+ok($games === 12, "12 hier s botmi sa dohralo ($wins výhier, " . round($rounds / 12, 1) . ' kola a ' . round($turns / 12) . ' ťahov na hru)');
+ok($wrong === 0, 'každé kolo uberie víťazovi jednu kartu a vyhráva ten, komu neostane žiadna');
 ok($bad === 0, 'v hre je po každom ťahu presne 32 rôznych kariet');
 $st = Db::one('SELECT faraon_played AS p, faraon_net AS n, chips FROM poker_game_users WHERE id=?', [$b]);
 $other = (int)Db::value("SELECT COALESCE(SUM(amount),0) FROM poker_game_transactions WHERE user_id=? AND kind='level'", [$b]);
-$open = (int)Db::value("SELECT COUNT(*)*100 FROM poker_game_faraon WHERE table_id=? AND stage='play'", [$t]);
+$open = (int)Db::value("SELECT COUNT(*)*100 FROM poker_game_faraon WHERE table_id=? AND stage<>'done'", [$t]);
 ok($st['chips'] === 1000000 + $st['n'] + $other - $open, 'žetóny na účte presne sedia so štatistikou');
 Faraon::run($t, fn($e) => $e->leave($b));
 $e = Faraon::run($t, fn($e) => $e);

@@ -23,7 +23,7 @@ if (Page::game($user) === 'faraon') {
         $left = $r['cards_left'];
         echo '<div class="round"><span><b>' . ($cancelled ? 'Zrušená hra' : ($won ? 'Výhra' : 'Vyhráva ' . e((string)$r['winner']))) . '</b>'
             . '<small>' . e($r['name']) . ', hra ' . $r['round_no'] . ', ' . date('j. n. Y H:i', $r['started_at']) . '<br>Súperi: ' . e((string)$r['others'])
-            . ($won || $cancelled ? '' : '. Vám ostalo kariet: ' . $left) . '</small></span>'
+            . ($won || $cancelled ? '' : '. Do výhry vám chýbalo kôl: ' . $left) . '</small></span>'
             . '<b class="hand-net ' . ($net > 0 ? 'plus' : ($net < 0 ? 'minus' : '')) . '">' . ($net > 0 ? '+' : '') . chips($net) . '</b></div>';
     }
     if (count($rounds) === 30) {

@@ -60,7 +60,7 @@ Page::head('Stoly', $user, 'lobby');
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down"><form class="modal-content" id="create-form">
     <div class="modal-header"><h2 class="modal-title" id="create-h">Založiť stôl</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavrieť"></button></div>
     <div class="modal-body">
-      <?php if ($faraon): ?><input type="hidden" name="kind" value="faraon"><p class="muted">Každý vloží do banku rovnako a berie ho ten, kto sa prvý zbaví kariet. <a href="rules.php?hra=faraon">Pravidlá</a></p><?php else: ?>
+      <?php if ($faraon): ?><input type="hidden" name="kind" value="faraon"><p class="muted">Každý vloží do banku rovnako a berie ho celkový víťaz hry. Za každé vyhrané kolo dostanete o kartu menej, vyhráva, komu neostane žiadna. <a href="rules.php?hra=faraon">Pravidlá</a></p><?php else: ?>
       <div class="kind" role="group" aria-label="Typ hry">
         <input type="radio" class="btn-check" name="kind" id="k-cash" value="cash" checked><label class="btn btn-outline-light" for="k-cash">Hra o žetóny</label>
         <input type="radio" class="btn-check" name="kind" id="k-sng" value="sng"><label class="btn btn-outline-light" for="k-sng">Turnaj</label>
