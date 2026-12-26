@@ -56,7 +56,7 @@ final class Wallet
         return [
             'start' => 'Uvítacie žetóny', 'bonus' => 'Žetóny zadarmo', 'buyin' => 'Vklad k stolu',
             'rebuy' => 'Dokúpenie pri stole', 'cashout' => 'Odchod od stola', 'admin' => 'Úprava správcom',
-            'entry' => 'Vstup do turnaja', 'prize' => 'Výhra v turnaji', 'jackpot' => 'Jackpot', 'level' => 'Odmena za novú úroveň', 'refund' => 'Vrátený vstup do turnaja',
+            'entry' => 'Vstup do turnaja', 'prize' => 'Výhra v turnaji', 'jackpot' => 'Jackpot', 'faraon' => 'Vklad do hry faraón', 'faraon_win' => 'Výhra v hre faraón', 'faraon_back' => 'Vrátený vklad z hry faraón', 'level' => 'Odmena za novú úroveň', 'refund' => 'Vrátený vstup do turnaja',
         ][$kind] ?? $kind;
     }
 }

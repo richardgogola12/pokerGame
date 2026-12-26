@@ -3,6 +3,43 @@ declare(strict_types=1);
 require __DIR__ . '/app/bootstrap.php';
 Security::start();
 $user = Auth::requireUser();
+if (Page::game($user) === 'faraon') {
+    Page::head('Pravidlá faraóna', $user, 'rules');
+    ?>
+<main class="container rules">
+  <h1>Ako sa hrá faraón</h1>
+  <?php Page::gameSwitch('rules.php', 'faraon') ?>
+  <p>Hrá sa s 32 sedmovými kartami, každý dostane päť. Vyhráva ten, kto sa svojich kariet zbaví prvý. Každý vloží do banku rovnaký vklad a víťaz berie všetko.</p>
+  <h2>Ťah</h2>
+  <p>Na kôpku položíte kartu rovnakej farby alebo rovnakej hodnoty, akú má vrchná karta. Kto nemá čo položiť alebo nechce, potiahne si jednu kartu a ide ďalší hráč.</p>
+  <p>Kariet rovnakej hodnoty môžete vyložiť viac naraz, stačí, keď na kôpku sadne jedna z nich. Navrchu ostane tá, ktorú ťuknete poslednú.</p>
+  <h2>Farby</h2>
+  <ul class="suit-list"><?php foreach (FaraonRules::SUIT_NAMES as $s => $name): ?><li><?= Page::suit($s) ?> <?= $name ?></li><?php endforeach ?></ul>
+  <h2>Karty so zvláštnym účinkom</h2>
+  <ul class="ranks"><?php foreach ([
+      ['7z 7l', 'Sedma', 'Ďalší hráč ťahá tri karty. Môže však odpovedať sedmou a potom ich ten po ňom ťahá šesť, prípadne deväť alebo dvanásť.'],
+      ['Ac Al', 'Eso', 'Ďalší hráč stojí. Ak má eso, môže ním odpovedať a stojí až ten po ňom. Dve esá naraz zastavia dvoch hráčov.'],
+      ['Hc Hg', 'Horník', 'Dá sa položiť na všetko okrem sedmy a esa, na ktoré treba odpovedať. Kto ho vyloží, určí farbu, ktorá platí ďalej.'],
+      ['Dz', 'Zelený dolník, faraón', 'Dá sa položiť na čokoľvek okrem esa, na ktoré treba odpovedať. Zruší ťahanie za sedmy a ďalší hráč môže naň položiť ľubovoľnú kartu.'],
+      ['7c', 'Červená sedma', 'Vráti do hry toho, kto sa už zbavil kariet. Musí si potiahnuť tri a hrá sa ďalej.'],
+      ['9c 9z 9l 9g', 'Spálená', 'Kto má štyri karty rovnakej hodnoty a vyloží ich naraz, ide ešte raz a môže položiť čokoľvek. Účinky týchto kariet vtedy neplatia.'],
+  ] as [$c, $n, $d]): ?><li><div data-seven="<?= $c ?>"></div><div><b><?= $n ?></b><br><?= $d ?></div></li><?php endforeach ?></ul>
+  <h2>Koniec hry</h2>
+  <p>Kto vyloží poslednú kartu, ešte nevyhral. Ostatní majú jeden ťah na to, aby ho vrátili červenou sedmou. Keď sa kolo vráti k nemu, berie bank. Zakladateľ môže červenú sedmu v nastaveniach stola vypnúť a potom sa vyhráva hneď.</p>
+  <h2>Dobré vedieť</h2>
+  <ul>
+    <li>Hra sa nikdy nezačína kartou so zvláštnym účinkom.</li>
+    <li>Keď sa balíček minie, kôpka sa zamieša a ťahá sa z nej. Vrchná karta ostane ležať.</li>
+    <li>Kto nestihne ťah, potiahne si kartu. Po dvoch zmeškaných ťahoch dostane pauzu a rozohranú hru za neho dohrá počítač.</li>
+    <li>Kto odíde uprostred hry, príde o vklad.</li>
+    <li>Za dohranú hru dostanete <?= Level::HAND ?> bodov do úrovne a za výhru ďalších <?= Level::WIN ?>. Úroveň aj žetóny sú spoločné s pokrom.</li>
+    <li>Boti doplnia stôl aspoň na 60 % miest a človeku miesto uvoľnia.</li>
+  </ul>
+</main>
+    <?php
+    Page::foot();
+    exit;
+}
 $ranks = [
     ['Kráľovská postupka', 'As Ks Qs Js Ts', 'Desiatka až eso v jednej farbe.'],
     ['Čistá postupka', '9h 8h 7h 6h 5h', 'Päť po sebe idúcich kariet jednej farby.'],
@@ -19,6 +56,7 @@ Page::head('Pravidlá', $user, 'rules');
 ?>
 <main class="container rules">
   <h1>Ako sa hrá Texas Hold'em</h1>
+  <?php Page::gameSwitch('rules.php', 'poker') ?>
   <p>Každý dostane dve karty, ktoré vidí iba on. Na stôl postupne príde päť spoločných kariet. Vyhráva najlepšia päťkartová kombinácia zo všetkých siedmich, alebo posledný hráč, ktorý karty nezložil.</p>
   <h2>Priebeh jednej hry</h2>
   <ol>

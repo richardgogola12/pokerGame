@@ -537,3 +537,83 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .level progress::-moz-progress-bar{background:linear-gradient(#ffdc82,#e09d1c);border-radius:7px}
 .throws button:disabled{opacity:.5}.throws button:disabled span{filter:grayscale(1)}
 .table-bar .dropdown-menu{max-height:calc(100dvh - 70px - var(--under));overflow-y:auto}
+
+/* sedmové karty */
+.card-p.sk{overflow:hidden;color:#24191d;background:linear-gradient(155deg,#fffef9,#fbf5e6 60%,#ece0c8)}
+.card-p.sk .art{position:absolute;inset:0;width:100%;height:100%}
+.card-p.sk i{font-size:calc(var(--w)*.4);left:.18em;top:.1em;letter-spacing:-.04em;z-index:1}
+.card-p.sk .pip{right:auto;bottom:auto;left:calc(var(--w)*.055);top:calc(var(--w)*.42);width:calc(var(--w)*.2);height:calc(var(--w)*.2)}
+.card-p.sk.c i{color:#b3221a}.card-p.sk.z i{color:#1f6b30}.card-p.sk.l i{color:#7c4419}.card-p.sk.g i{color:#1f4f8c}
+
+/* výber hry */
+.choose h1{margin-bottom:1.2rem}
+.games{display:grid;gap:1.1rem;margin-bottom:1.4rem}
+.game{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1.1rem;padding:1.1rem 1.2rem;border-radius:1.4rem;border:8px solid #4a2030;color:var(--cream);text-decoration:none;min-height:180px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.3),inset 0 0 0 9px transparent,inset 0 0 0 10px rgba(255,240,215,.16),0 10px 24px rgba(0,0,0,.35);transition:transform .15s}
+.game:hover,.game:focus-visible{transform:translateY(-3px);color:var(--cream)}
+.game:active{transform:scale(.985)}
+.game.poker{background:radial-gradient(ellipse at 30% 40%,#188579,#0a4b47)}
+.game.faraon{background:radial-gradient(ellipse at 30% 40%,#b5472a,#6d1f18);border-color:#5a3418}
+.game-cards.cards{min-width:max-content;--w:clamp(64px,19vw,104px);display:flex;padding:.5rem .3rem .3rem .9rem}
+.game-cards .card-p+.card-p{margin-left:calc(var(--w)*-.68)}
+.game-cards .card-p:nth-child(1){transform:rotate(-13deg) translateY(4px)}.game-cards .card-p:nth-child(2){z-index:1;transform:translateY(-3px)}.game-cards .card-p:nth-child(3){z-index:2;transform:rotate(13deg) translateY(5px)}
+.game-text{display:grid;gap:.35rem;line-height:1.25}
+.game-text b{font:800 clamp(2.3rem,10vw,3.6rem)/.95 var(--cond)}
+.game-text small{color:#ffe0a3;font-size:.95rem}
+@media(min-width:900px){.games{grid-template-columns:1fr 1fr}.game{min-height:270px;padding:1.6rem}}
+.game-switch{display:inline-flex;border-radius:.6rem;background:var(--room-2);padding:.2rem;margin-bottom:1.4rem}
+.game-switch a{padding:.55rem 1.1rem;border-radius:.45rem;color:var(--dim);text-decoration:none;font-weight:650}
+.game-switch a[aria-current]{background:var(--room-3);color:var(--cream)}
+
+/* faraón pri stole */
+.at-faraon .felt::after{top:52%;-webkit-mask-image:url(../img/stol/list.svg);mask-image:url(../img/stol/list.svg)}
+.at-faraon .right-side .kick{left:auto;right:-14px}.at-faraon .right-side .dealer{top:22px;right:-12px}
+.at-faraon .center{z-index:5;pointer-events:none;gap:.5rem}
+.at-faraon .board,.at-faraon .jackpot-line,.at-faraon .podium{display:none}
+.faraon,.faraon .deck{--w:68px}
+.faraon{position:relative;display:flex;align-items:center;justify-content:center;gap:1.3rem;padding:.2rem 0 .3rem}
+.faraon[hidden],.suit-badge[hidden]{display:none}
+.at-faraon .faraon .deck{position:relative;left:auto;top:auto;transform:none;scale:1;width:var(--w);height:calc(var(--w)*1.42);border:0;padding:0;background:none;border-radius:8px}
+.at-faraon .deck.can{pointer-events:auto;cursor:pointer}
+.at-faraon .deck .card-p{border-width:calc(var(--w)*.06)}
+.at-faraon .deck .card-p:nth-child(2){left:-2px;top:-3px}.at-faraon .deck .card-p:nth-child(3){left:-4px;top:-6px}
+.at-faraon .deck.can .card-p:nth-child(3){box-shadow:0 0 0 3px var(--mustard),0 6px 14px rgba(0,0,0,.4)}
+.deck b{position:absolute;left:50%;bottom:6px;transform:translateX(-60%);min-width:1.9em;padding:.05em .3em;border-radius:.4em;background:rgba(25,8,14,.86);color:var(--cream);font:800 1.05rem/1.25 var(--cond)}
+.pile{position:relative;width:var(--w);height:calc(var(--w)*1.42)}
+.pile .card-p{position:absolute;inset:0}
+.suit-badge{position:absolute;right:-5.2rem;top:50%;transform:translateY(-50%);width:4.4rem;min-height:4.4rem;border-radius:50%;display:grid;justify-items:center;align-content:center;background:var(--paper);color:var(--ink);font-weight:700;font-size:.86rem;line-height:1.05;box-shadow:0 0 0 3px var(--mustard),0 6px 16px rgba(0,0,0,.45);animation:pop .25s}
+.suit-badge svg{width:1.9rem;height:1.9rem}
+.suit-badge.take{background:#c62c20;color:#fff}.suit-badge.take b{font:800 2.4rem/1 var(--cond)}
+.at-faraon .seat.hero{width:100%;z-index:6}
+.at-faraon .seat.hero .hero-row{justify-content:center}
+.my-hand,.hand-size{--w:66px}
+.hand-size{position:absolute;visibility:hidden;pointer-events:none}
+.my-hand{display:grid;justify-items:center;margin-bottom:4px}
+.my-row{display:flex}
+.my-row+.my-row{margin-top:calc(var(--w)*-.72)}
+.my-card{border:0;padding:0;background:none;border-radius:7px;position:relative;transition:transform .13s;touch-action:manipulation;flex:none}
+.my-card .card-p{display:block;box-shadow:inset 0 0 0 1px rgba(90,70,50,.3),-2px 1px 5px rgba(0,0,0,.35)}
+.my-card.off .card-p{filter:brightness(.58) saturate(.7)}
+.my-card.on{transform:translateY(-18px)}
+.my-card.on .card-p{box-shadow:0 0 0 3px var(--mustard),0 10px 18px rgba(0,0,0,.45)}
+.turn .my-card:not(.off):not(.on){transform:translateY(-6px)}
+.at-faraon .seat .hole.fan{--w:21px;top:calc(var(--av)*.1)}
+.at-faraon .hole.fan .card-p+.card-p{margin-left:-13px;transform:none}
+.at-faraon .hole.fan:not(.open) .card-p{transform-origin:50% 130%}
+.at-faraon .seat .hole.fan.open{--w:32px;top:-6px}.at-faraon .hole.fan.open .card-p+.card-p{margin-left:-17px}
+.at-faraon .seat .act.allin{background:#ff7a5c}
+.at-faraon .plate .st{font-size:1.12rem}
+.banner.small b{font-size:clamp(2.6rem,12vw,4.4rem)}
+.suits{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.suits-title{margin:0 0 .4rem;text-align:center;font-weight:650}
+.suit-pick{min-height:66px;border:0;border-radius:.7rem;background:var(--paper);color:var(--ink);font-weight:700;font-size:.92rem;line-height:1.1;display:grid;justify-items:center;align-content:center;gap:.15rem}
+.suit-pick svg{width:30px;height:30px}.suit-pick:active{transform:scale(.96)}
+@media(orientation:portrait){.at-faraon .center{top:43%}}
+@media(orientation:portrait) and (max-width:360px),(orientation:portrait) and (max-height:640px){.my-hand,.hand-size{--w:58px}.faraon,.faraon .deck{--w:58px}.suit-badge{right:-4.4rem;width:3.8rem;min-height:3.8rem}}
+@media(min-width:800px) and (min-height:600px){.my-hand,.hand-size{--w:88px}.faraon,.faraon .deck{--w:92px}.faraon{gap:2rem}.suit-badge{right:-6.6rem;width:5.4rem;min-height:5.4rem;font-size:1rem}.suit-badge svg{width:2.4rem;height:2.4rem}.at-faraon .seat .hole.fan{--w:28px}.at-faraon .hole.fan .card-p+.card-p{margin-left:-17px}.at-faraon .seat .hole.fan.open{--w:42px}.at-faraon .hole.fan.open .card-p+.card-p{margin-left:-22px}}
+@media(orientation:landscape) and (max-height:520px){.my-hand,.hand-size{--w:46px}.faraon,.faraon .deck{--w:42px}.faraon{gap:.9rem}.deck b{font-size:.8rem}.suit-badge{right:-3.6rem;width:3.1rem;min-height:3.1rem;font-size:.72rem}.suit-badge svg{width:1.3rem;height:1.3rem}.suit-badge.take b{font-size:1.6rem}.suits{grid-template-columns:1fr 1fr}.at-faraon .seat.hero .hero-row{order:-1;margin-bottom:8px}.at-faraon .seat.hero{bottom:3px}.my-hand{margin:0}.at-faraon .center{top:38%;left:46%;grid-template-columns:auto 9.5rem;justify-items:start;align-items:center;gap:.2rem 1.6rem}.at-faraon .center .faraon{grid-row:1/4}.at-faraon .center .suit-badge{right:auto;left:-3.9rem}.at-faraon .message{max-width:9.5rem;text-align:left}.at-faraon .react{bottom:74px}.my-card.on{transform:translateY(-10px)}.at-faraon .message{font-size:.9rem}}
+.suit-list{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;font-weight:600}
+.suit-list svg{width:30px;height:30px}
+.rules .ranks>li>.cards{--w:60px;flex:0 0 auto}
+.rules .ranks .sk+.sk{margin-left:-14px}
+.round{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--line);line-height:1.25}
+.round span>b{display:block;font-size:1.1rem}.round small{color:var(--dim);font-size:.95rem}

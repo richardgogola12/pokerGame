@@ -44,8 +44,8 @@ Page::head($invited ? 'Pozvánka k stolu' : 'Prihlásenie', null, '', 'landing')
     </div>
   </section>
   <section class="landing-form">
-    <h1><?= $invited ? 'Kamarát vás čaká pri stole' : 'Poker s kamarátmi pri jednom stole' ?></h1>
-    <p class="lead">Texas Hold'em o hracie žetóny. <?= $invited ? 'Prihláste sa a rovno si k nemu prisadnete.' : 'Založte stôl, pošlite odkaz a hrajte.' ?></p>
+    <h1><?= $invited ? 'Kamarát vás čaká pri stole' : 'Poker a faraón s kamarátmi' ?></h1>
+    <p class="lead"><?= $invited ? '' : 'Texas Hold\'em aj sedmové karty o hracie žetóny. ' ?><?= $invited ? 'Prihláste sa a rovno si k nemu prisadnete.' : 'Založte stôl, pošlite odkaz a hrajte.' ?></p>
     <?php Page::alert($error, query('m') === 'heslo' ? 'Heslo je zmenené. Prihláste sa.' : '') ?>
     <ul class="nav nav-pills nav-fill mb-3" role="tablist">
       <li class="nav-item" role="presentation"><button class="nav-link<?= $tab === 'login' ? ' active' : '' ?>" id="t1" data-bs-toggle="pill" data-bs-target="#p1" type="button" role="tab" aria-controls="p1" aria-selected="<?= $tab === 'login' ? 'true' : 'false' ?>">Prihlásiť sa</button></li>

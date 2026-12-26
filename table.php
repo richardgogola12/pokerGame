@@ -41,11 +41,13 @@ if (!$t || $locked) {
     Page::foot();
     exit;
 }
-Page::head($t['name'], $user, '', 'at-table');
+$faraon = $t['kind'] === 'faraon';
+$user['game'] = Tables::remember($user, $faraon ? 'faraon' : 'poker');
+Page::head($t['name'], $user, '', 'at-table' . ($faraon ? ' at-faraon' : ''));
 ?>
 <div class="room" id="room" data-code="<?= e($t['code']) ?>" data-me="<?= e($user['username']) ?>" data-items="<?= e(json_encode(Engine::ITEMS, JSON_UNESCAPED_UNICODE)) ?>" data-unlocks="<?= e(json_encode(Level::unlocks(), JSON_UNESCAPED_UNICODE)) ?>">
   <header class="table-bar">
-    <a class="icon-btn" href="lobby.php" aria-label="Späť na stoly"><?= Page::icon('i-back') ?></a>
+    <a class="icon-btn" href="lobby.php?hra=<?= $user['game'] ?>" aria-label="Späť na stoly"><?= Page::icon('i-back') ?></a>
     <div class="table-title"><b id="table-name"><?= e($t['name']) ?></b><span id="blinds"></span></div>
     <button class="icon-btn" id="btn-invite" aria-label="Pozvať kamaráta"><?= Page::icon('i-invite') ?></button>
     <button class="icon-btn" id="btn-chat" aria-label="Chat a priebeh hry"><?= Page::icon('i-chat') ?><span class="dot" id="unread" hidden></span></button>
@@ -66,7 +68,7 @@ Page::head($t['name'], $user, '', 'at-table');
     </div>
   </header>
 
-  <?php Room::stage() ?>
+  <?php Room::stage($user['game']) ?>
 
   <div class="react" id="react" hidden>
     <div class="react-list" id="react-list" hidden><p>Ťuknutím na hráča ho spoznáte a môžete po ňom niečo hodiť.</p></div>
@@ -122,9 +124,9 @@ Page::head($t['name'], $user, '', 'at-table');
 <div class="modal fade" id="config" tabindex="-1" aria-labelledby="config-h" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><form class="modal-content" id="config-form">
     <div class="modal-header"><h2 class="modal-title" id="config-h">Nastavenia stola</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavrieť"></button></div>
-    <div class="modal-body"><?php Tables::fields($t) ?></div>
+    <div class="modal-body"><?php Tables::fields($t, '', $user['game']) ?></div>
     <div class="modal-footer"><button class="btn btn-primary btn-lg w-100">Uložiť nastavenia</button><button type="button" class="btn btn-outline-danger w-100 mt-3" id="config-close">Zatvoriť stôl</button></div>
   </form></div>
 </div>
 <?php endif ?>
-<?php Page::foot('stage.js', 'table.js');
+<?php $faraon ? Page::foot('stage.js', 'faraon.js', 'table.js') : Page::foot('stage.js', 'table.js');

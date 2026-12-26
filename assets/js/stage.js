@@ -6,6 +6,7 @@ const Stage = (() => {
   const stage = $('stage');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const on = { sit: null, kick: null, person: null };   // akcie doplní živá hra
+  let game = null;         // iná hra než poker si karty a stred stola kreslí sama, pozri faraon.js
 
   let S = null;            // posledný vykreslený stav
   let deadline = 0;        // čas konca ťahu v performance.now()
@@ -170,8 +171,10 @@ const Stage = (() => {
     if (hd && hd.left !== null) deadline = performance.now() + hd.left;
     if (newHand) arrivals.clear();
     const same = moving && ohd && hd && ohd.id === hd.id;
-    if (same) animate(old, n);
+    if (same && !game) animate(old, n);
+    if (game) game.before(old, n);
     drawSeats(!!old && (old.table.seats !== n.table.seats || old.me.seat !== n.me.seat));
+    if (game) { game.draw(old, n, { newHand, moving, sounds: sounds && !!old }); lastSeq = hd ? hd.seq : 0; return; }
     drawBets();
     drawCenter(newHand, moving);
     if (same) settle(old, n);
@@ -195,6 +198,7 @@ const Stage = (() => {
   const ACT = { ante: 'Vklad', sb: 'Malý blind', bb: 'Veľký blind', fold: 'Zložené', check: 'Čaká', call: 'Dorovnané', bet: 'Stávka', raise: 'Navýšené', allin: 'All-in' };
 
   function lastAction(s) {
+    if (game) return game.last(s);
     const hd = S.hand;
     if (!hd || !s.inHand) return null;
     if (s.won > 0 && hd.stage === 'done') return ['won', '+' + num(s.won)];
@@ -209,7 +213,7 @@ const Stage = (() => {
   function seatNode(s, slot) {
     const hero = s.no === S.me.seat;
     const hd = S.hand;
-    const winCards = hd && hd.result ? hd.result.pots.flatMap(p => p.winners).filter(w => w.seat === s.no).flatMap(w => w.cards) : [];
+    const winCards = !game && hd && hd.result ? hd.result.pots.flatMap(p => p.winners).filter(w => w.seat === s.no).flatMap(w => w.cards) : [];
     const who = h('div', 'who', icon('a-' + s.avatar, 'avatar'), h('span', 'ring'));
     if (hd && hd.dealer === s.no) { const d = h('span', 'dealer', 'D'); d.title = 'Díler'; who.append(d); }
     if (on.kick && S.table.owner && !hero && !s.gone && !s.cards && !(S.tour && S.tour.state !== 'wait')) {
@@ -219,7 +223,7 @@ const Stage = (() => {
       who.append(k);
     }
     const state = s.gone ? 'Odišiel hráč' : s.leaving ? 'Odchádza' : s.sitOut ? (s.stack || S.tour ? 'Pauza' : 'Bez žetónov') : s.away ? 'Odpojený' : S.tour && S.tour.state === 'wait' ? 'Pripravený' : num(s.stack);
-    const plate = h('div', 'plate', h('span', 'nm', s.name), h('span', 'st', state));
+    const plate = h('div', 'plate', h('span', 'nm', s.name), h('span', 'st', game ? game.state(s) : state));
     if (on.person && !hero && !s.gone) {
       plate.tabIndex = 0; plate.setAttribute('role', 'button');
       plate.setAttribute('aria-label', `${s.name}, ${state}. Zobraziť hráča`);
@@ -227,8 +231,8 @@ const Stage = (() => {
     const la = lastAction(s);
     if (la && !(hero && !la[0])) plate.append(h('span', `act ${la[0]}`, la[1]));
 
-    let hole = null;
-    if (s.inHand && (!s.folded || hero || s.shown)) {
+    let hole = game ? game.hole(s, hero) : null;
+    if (!game && s.inHand && (!s.folded || hero || s.shown)) {
       const list = s.cards || [null, null];
       hole = h('div', 'hole' + (s.cards && !hero ? ' open' : ''), ...list.map(card));
       if (s.cards && winCards.length) for (const c of hole.children) c.classList.add(winCards.includes(c.dataset.code) ? 'win' : 'dim');
@@ -261,7 +265,7 @@ const Stage = (() => {
       const s = S.seats.find(x => x.no === no);
       const { slot, p } = spot(no);
       // Prekreslí sa iba miesto, ktorého sa zmena týka, inak by animácie kariet blikali.
-      const key = JSON.stringify([s, slot, p, s && lastAction(s), S.hand && s && [S.hand.turn === no, S.hand.dealer === no, handId, S.hand.stage === 'done', no === S.me.seat && [S.hand.strength, S.hand.board.length > 0]], S.me.seat, S.tour && S.tour.state, S.me.seat ? 0 : S.me.chips >= S.table.minBuyin, s && bubbles.get(s.name)]);
+      const key = JSON.stringify([s, slot, p, s && lastAction(s), S.hand && s && [S.hand.turn === no, S.hand.dealer === no, handId, S.hand.stage === 'done', !game && no === S.me.seat && [S.hand.strength, S.hand.board.length > 0]], S.me.seat, S.tour && S.tour.state, S.me.seat ? 0 : S.me.chips >= S.table.minBuyin, s && bubbles.get(s.name), game && s && game.key(s)]);
       if (drawn[no] && drawn[no].key === key) continue;
       let el;
       if (s) {
@@ -655,7 +659,11 @@ const Stage = (() => {
   }
 
   let rz = 0;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S) { arrivals.clear(); drawSeats(true); drawBets(); } }, 120); });
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S) { arrivals.clear(); drawSeats(true); if (!game) drawBets(); } }, 120); });
 
-  return { on, apply, reset, react, hurl, banner, rain, play, pref, line, say, stage };
+  return {
+    on, apply, reset, react, hurl, banner, rain, play, pref, line, say, stage,
+    // pre inú hru
+    use(g) { game = g; }, get game() { return game; }, redraw: () => { if (S) drawSeats(); }, seat: no => drawn[no] && drawn[no].el, spot, dealTo, fly, sparks, calm, SOUND, tone, noise, sweep,
+  };
 })();

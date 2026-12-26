@@ -5,7 +5,7 @@ defined('POKER') or exit;
 /** Spoločný vzhľad herného stola pre živú hru a prehrávanie. */
 final class Room
 {
-    public static function stage(): void
+    public static function stage(string $game = 'poker'): void
     {
         ?>
   <main class="stage" id="stage">
@@ -13,10 +13,17 @@ final class Room
     <?php self::dealer('d-behind', 'telo', 'hlava', 'viecka') ?>
     <div class="rail"><div class="felt"></div></div>
     <?php self::dealer('d-front', 'ruka-l', 'ruka-r') ?>
-    <div class="deck" id="deck" aria-hidden="true"><span class="card-p back"></span><span class="card-p back"></span><span class="card-p back"></span></div>
+    <?php if ($game === 'poker'): ?><div class="deck" id="deck" aria-hidden="true"><span class="card-p back"></span><span class="card-p back"></span><span class="card-p back"></span></div><?php endif ?>
     <div class="center">
       <div class="jackpot-line" id="jackpot" hidden></div>
       <div class="pots" id="pots"></div>
+      <?php if ($game === 'faraon'): ?>
+      <div class="faraon" id="faraon" hidden>
+        <button class="deck" id="deck" type="button" aria-label="Balíček, potiahnuť si"><span class="card-p back"></span><span class="card-p back"></span><span class="card-p back"></span><b id="deck-count"></b></button>
+        <div class="pile" id="pile" aria-label="Kôpka"></div>
+        <div class="suit-badge" id="suit" hidden></div>
+      </div>
+      <?php endif ?>
       <div class="board" id="board" aria-label="Spoločné karty"></div>
       <div class="board second" id="board2" aria-label="Druhé dohranie" hidden></div>
       <div class="message" id="message" aria-live="polite"></div>

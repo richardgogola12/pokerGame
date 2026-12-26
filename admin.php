@@ -21,7 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('admin.php?m=update');
         }
         if ($do === 'close') {
-            Engine::close((int)post('id'));
+            $table = Db::one('SELECT id, kind FROM poker_game_tables WHERE id=?', [(int)post('id')]) ?? throw new GameError('Tento stôl neexistuje.');
+            Tables::engine($table)::close($table['id']);
             Security::audit('table_close', post('id'), $user['id']);
             redirect('admin.php?m=close');
         }
@@ -61,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $update = Updater::status(600);
-$tables = Db::all('SELECT t.id, t.name, t.small_blind, t.big_blind, t.hand_no, t.active_at, u.username, (SELECT COUNT(*) FROM poker_game_seats s WHERE s.table_id=t.id) AS seated FROM poker_game_tables t JOIN poker_game_users u ON u.id=t.owner_id WHERE t.is_open=1 ORDER BY t.active_at DESC LIMIT 100');
+$tables = Db::all('SELECT t.id, t.name, t.kind, t.entry, t.small_blind, t.big_blind, t.hand_no, t.active_at, u.username, (SELECT COUNT(*) FROM poker_game_seats s WHERE s.table_id=t.id) AS seated FROM poker_game_tables t JOIN poker_game_users u ON u.id=t.owner_id WHERE t.is_open=1 ORDER BY t.active_at DESC LIMIT 100');
 $users = Db::all('SELECT username, chips, hands_played, is_banned, role, created_at, last_seen_at FROM poker_game_users WHERE is_bot=0 ORDER BY last_seen_at DESC LIMIT 100');
 $audit = Db::all('SELECT a.*, u.username FROM poker_game_audit a LEFT JOIN poker_game_users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 40');
 $events = ['login_fail' => 'Neúspešné prihlásenie', 'password_change' => 'Zmena hesla', 'password_recover' => 'Obnova hesla kódom', 'update' => 'Aktualizácia', 'install' => 'Inštalácia',
@@ -100,7 +101,7 @@ $confirm = static fn(string $id) => '<label class="form-label" for="' . $id . '"
     <section class="col-12"><h2>Otvorené stoly</h2>
       <?php if (!$tables): ?><p class="muted">Nikto práve nehrá.</p><?php else: ?>
       <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Stôl</th><th>Založil</th><th class="num">Blindy</th><th class="num">Hráči</th><th class="num">Hry</th><th>Zatvoriť</th></tr></thead><tbody>
-      <?php foreach ($tables as $t): ?><tr><td><?= e($t['name']) ?></td><td><?= e($t['username']) ?></td><td class="num"><?= $t['small_blind'] ?>/<?= $t['big_blind'] ?></td><td class="num"><?= $t['seated'] ?></td><td class="num"><?= $t['hand_no'] ?></td>
+      <?php foreach ($tables as $t): ?><tr><td><?= e($t['name']) ?></td><td><?= e($t['username']) ?></td><td class="num"><?= $t['kind'] === 'faraon' ? 'faraón ' . $t['entry'] : $t['small_blind'] . '/' . $t['big_blind'] ?></td><td class="num"><?= $t['seated'] ?></td><td class="num"><?= $t['hand_no'] ?></td>
         <td><form method="post" class="inline-form"><?= Security::csrfField() ?><input type="hidden" name="do" value="close"><input type="hidden" name="id" value="<?= $t['id'] ?>"><input class="form-control form-control-sm" name="confirm" type="password" placeholder="Vaše heslo" aria-label="Vaše heslo správcu" required maxlength="72" autocomplete="current-password"><button class="btn btn-sm btn-outline-danger">Zatvoriť</button></form></td></tr><?php endforeach ?>
       </tbody></table></div><?php endif ?></section>
     <section class="col-lg-6"><h2>Hráči</h2><div class="table-responsive"><table class="table"><thead><tr><th>Meno</th><th class="num">Žetóny</th><th class="num">Hry</th><th>Naposledy</th></tr></thead><tbody>

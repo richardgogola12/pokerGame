@@ -6,6 +6,7 @@
   const { play, pref, line, say, stage } = Stage;
   const $ = id => document.getElementById(id);
   const code = $('room').dataset.code;
+  const game = Stage.game;   // iná hra než poker, pozri faraon.js
 
   let S = null;            // posledný stav zo servera
   let chatId = 0;
@@ -69,6 +70,7 @@
     } catch (e) { say2(e); poll(); return null; }
     finally { busy = false; drawControls(); }
   }
+  if (game) game.send = send;
   const act = (action, amount = 0) => { raising = false; return send('act', { action, amount, hand: S.hand.id, seq: S.hand.seq }); };
 
   /* ------------------------------------------------------------ prijatie stavu */
@@ -94,7 +96,7 @@
       if (preFold) { preFold = false; const a = n.legal.check ? 'check' : 'fold'; setTimeout(() => { if (S.legal && !busy) act(a); }, 250); }
       else { play('turn'); if (navigator.vibrate && old) { try { navigator.vibrate([90, 60, 90]); } catch { /* nepodporované */ } } }
     }
-    document.title = n.legal ? 'Ste na ťahu! | Poker' : `${n.table.name} | Poker s kamarátmi`;
+    document.title = `${n.legal ? 'Ste na ťahu!' : n.table.name} | ${game ? 'Faraón' : 'Poker'} s kamarátmi`;
     drawControls();
     keepAwake();
   }
@@ -128,7 +130,7 @@
     const T = S.tour;
     const soon = S.table.bombIn && S.table.bombIn <= 5 ? S.table.bombIn : 0;
     const extra = S.hand && S.hand.bomb ? 'bomb pot' : soon ? `bomb pot ${soon === 1 ? 'v ďalšej hre' : `o ${soon} ${soon < 5 ? 'hry' : 'hier'}`}` : S.hand && !T ? `hra ${S.hand.no}` : '';
-    let text = `Blindy ${num(S.table.sb)}/${num(S.table.bb)}${extra ? ', ' + extra : ''}`;
+    let text = game ? game.title() : `Blindy ${num(S.table.sb)}/${num(S.table.bb)}${extra ? ', ' + extra : ''}`;
     if (T && T.state === 'on') {
       const s = Math.max(0, Math.ceil((levelAt - performance.now()) / 1000));
       text += `, o ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} už ${num(T.nextSb)}/${num(T.nextSb * 2)}`;
@@ -155,7 +157,9 @@
     const wait = (...k) => inner.append(h('div', 'wait', ...k));
 
     const T = S.tour;
-    if (T && T.state === 'done') {
+    if (game && me && game.controls(inner, wait, button, me)) {
+      // ovládanie nakreslila iná hra
+    } else if (T && T.state === 'done') {
       wait(h('span', '', T.myPlace ? `Skončili ste na ${T.myPlace}. mieste.` : 'Turnaj sa skončil.'), T.myPlace || S.table.owner ? button('btn btn-primary', 'Otvoriť nové kolo', '', () => send('again')) : null);
     } else if (T && T.state === 'on' && (!S.me.seat || !me)) {
       wait(h('span', '', T.myPlace ? `Skončili ste na ${T.myPlace}. mieste. Môžete sa pozerať ďalej.` : 'Turnaj už beží, môžete sa pozerať.'));
@@ -241,7 +245,7 @@
   }
 
   addEventListener('keydown', e => {
-    if (e.target.closest('input,textarea,.modal') || e.ctrlKey || e.metaKey || e.altKey || !S || !S.legal || busy) return;
+    if (e.target.closest('input,textarea,.modal') || e.ctrlKey || e.metaKey || e.altKey || !S || !S.legal || busy || game) return;
     const k = e.key.toLowerCase();
     if (k === 'f') act('fold');
     else if (k === 'c') act(S.legal.check ? 'check' : 'call');
@@ -253,6 +257,7 @@
   const modal = id => bootstrap.Modal.getOrCreateInstance($(id));
   let buyinSeat = 0;
   function openBuyin(seat) {
+    if (game) { send('sit', { seat }); return; } // vklad sa platí až pri rozdaní
     if (S.tour) {
       buyinSeat = seat;
       const e = S.tour.entry;
@@ -382,6 +387,7 @@
     if (me) $('m-sitout').textContent = me.sitOut ? 'Vrátiť sa do hry' : 'Dať si pauzu';
     $('m-sound').textContent = pref.sound ? 'Vypnúť zvuk' : 'Zapnúť zvuk';
     $('react').hidden = !me;
+    if (game) { $('m-topup').parentElement.hidden = $('m-four').parentElement.hidden = true; }
     $('m-four').textContent = pref.four ? 'Dvojfarebné karty' : 'Štvorfarebné karty';
     stage.classList.toggle('four', pref.four);
   }
@@ -393,8 +399,9 @@
   let confirmLeave = false;
   $('m-leave').addEventListener('click', async () => {
     if (S.tour && S.tour.state === 'on' && !confirmLeave) { confirmLeave = true; setTimeout(() => { confirmLeave = false; }, 6000); toast('Naozaj vzdať turnaj? Zvoľte to v ponuke ešte raz.'); return; }
+    if (game && !confirmLeave && game.risk()) { confirmLeave = true; setTimeout(() => { confirmLeave = false; }, 6000); toast('Ak odídete teraz, vklad ostane v banku. Zvoľte to v ponuke ešte raz.'); return; }
     const tour = S.tour, d = await send('leave');
-    if (d) toast(d.left ? (tour ? 'Ste odhlásení a vstup máte späť na účte.' : 'Odišli ste od stola. Žetóny máte späť na účte.') : 'Odídete hneď po skončení tejto hry.');
+    if (d) toast(d.left ? (tour ? 'Ste odhlásení a vstup máte späť na účte.' : game ? 'Odišli ste od stola.' : 'Odišli ste od stola. Žetóny máte späť na účte.') : 'Odídete hneď po skončení tejto hry.');
   });
 
   /* ------------------------------------------------------------ pozvánka */
@@ -418,7 +425,7 @@
   });
   if (navigator.share) {
     $('invite-share').hidden = false;
-    $('invite-share').addEventListener('click', () => navigator.share({ title: 'Poker', text: 'Poď si zahrať poker, sedím pri stole:', url }).catch(() => {}));
+    $('invite-share').addEventListener('click', () => navigator.share({ title: game ? 'Faraón' : 'Poker', text: `Poď si zahrať ${game ? 'faraóna' : 'poker'}, sedím pri stole:`, url }).catch(() => {}));
   }
 
   /* ------------------------------------------------------------ nastavenia stola, iba zakladateľ */
@@ -430,19 +437,19 @@
       e.preventDefault();
       const f = new FormData(cfg);
       const d = await send('config', {
-        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'),
+        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), red: !!f.get('red'),
         private: $('f-private').checked, password: f.get('password'), nopass: !!f.get('nopass'),
       });
       if (!d) return;
       modal('config').hide();
       $('f-pass').value = '';
       $('table-name').textContent = d.table.name;
-      toast(d.hand && d.hand.stage !== 'done' ? 'Uložené. Blindy sa zmenia od ďalšej hry.' : 'Nastavenia sú uložené.');
+      toast(d.hand && d.hand.stage !== 'done' ? `Uložené. ${game ? 'Vklad sa zmení' : 'Blindy sa zmenia'} od ďalšej hry.` : 'Nastavenia sú uložené.');
     });
     let sure = false;
     $('config-close').addEventListener('click', async () => {
-      if (!sure) { sure = true; $('config-close').textContent = 'Naozaj zatvoriť a vrátiť všetkým žetóny?'; setTimeout(() => { sure = false; $('config-close').textContent = 'Zatvoriť stôl'; }, 5000); return; }
-      try { await api('close', { t: code }); location.href = 'lobby.php'; } catch (err) { say2(err); }
+      if (!sure) { sure = true; $('config-close').textContent = `Naozaj zatvoriť a vrátiť všetkým ${game ? 'vklady' : 'žetóny'}?`; setTimeout(() => { sure = false; $('config-close').textContent = 'Zatvoriť stôl'; }, 5000); return; }
+      try { await api('close', { t: code }); location.href = 'lobby.php?hra=' + (game ? 'faraon' : 'poker'); } catch (err) { say2(err); }
     });
   }
 

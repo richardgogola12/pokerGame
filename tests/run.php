@@ -498,5 +498,7 @@ foreach (['https://evil.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.
     ok(rejected(fn() => Push::subscribe($u[0], $bad, str_repeat('A', 87), str_repeat('A', 22))), "odmietne $bad");
 }
 
+require __DIR__ . '/faraon.php';
+
 echo $fail ? "\nNeúspešné testy: $fail\n" : "\nVšetko v poriadku.\n";
 exit($fail ? 1 : 0);

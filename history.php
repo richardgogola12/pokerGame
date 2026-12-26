@@ -4,6 +4,35 @@ require __DIR__ . '/app/bootstrap.php';
 Security::start();
 $user = Auth::requireUser();
 $before = max(0, (int)query('pred'));
+if (Page::game($user) === 'faraon') {
+    $rounds = Db::all(
+        "SELECT r.*, p.won, p.cards_left, t.name, (SELECT username FROM poker_game_users w WHERE w.id=r.winner_id) AS winner,
+                (SELECT GROUP_CONCAT(u.username ORDER BY q.seat_no SEPARATOR ', ') FROM poker_game_faraon_players q JOIN poker_game_users u ON u.id=q.user_id WHERE q.round_id=r.id AND q.user_id<>p.user_id) AS others
+         FROM poker_game_faraon_players p JOIN poker_game_faraon r ON r.id=p.round_id JOIN poker_game_tables t ON t.id=r.table_id
+         WHERE p.user_id=? AND r.stage='done' AND (?=0 OR r.id<?) ORDER BY r.id DESC LIMIT 30", [$user['id'], $before, $before]);
+    Page::head('Moje hry', $user, 'history');
+    echo '<main class="container"><div class="page-head"><h1>Moje hry</h1></div>';
+    Page::gameSwitch('history.php', 'faraon');
+    if (!$rounds) {
+        echo '<p class="muted">Faraóna ste zatiaľ nehrali. <a href="lobby.php?hra=faraon">Vybrať si stôl</a></p>';
+    }
+    foreach ($rounds as $r) {
+        $cancelled = $r['winner_id'] === null;
+        $net = $cancelled ? 0 : $r['won'] - $r['stake'];
+        $won = $r['winner_id'] === $user['id'];
+        $left = $r['cards_left'];
+        echo '<div class="round"><span><b>' . ($cancelled ? 'Zrušená hra' : ($won ? 'Výhra' : 'Vyhráva ' . e((string)$r['winner']))) . '</b>'
+            . '<small>' . e($r['name']) . ', hra ' . $r['round_no'] . ', ' . date('j. n. Y H:i', $r['started_at']) . '<br>Súperi: ' . e((string)$r['others'])
+            . ($won || $cancelled ? '' : '. Vám ostalo kariet: ' . $left) . '</small></span>'
+            . '<b class="hand-net ' . ($net > 0 ? 'plus' : ($net < 0 ? 'minus' : '')) . '">' . ($net > 0 ? '+' : '') . chips($net) . '</b></div>';
+    }
+    if (count($rounds) === 30) {
+        echo '<a class="btn btn-outline-light mt-3" href="history.php?hra=faraon&amp;pred=' . end($rounds)['id'] . '">Staršie hry</a>';
+    }
+    echo '</main>';
+    Page::foot();
+    exit;
+}
 $hands = Db::all(
     "SELECT h.*, p.hole_enc, p.seat_no AS my_seat, p.committed, p.won, p.folded, t.name, t.kind FROM poker_game_hand_players p
      JOIN poker_game_hands h ON h.id=p.hand_id JOIN poker_game_tables t ON t.id=h.table_id
@@ -28,7 +57,8 @@ Page::head('Moje hry', $user, 'history');
 ?>
 <main class="container">
   <div class="page-head"><h1>Moje hry</h1></div>
-  <?php if (!$hands): ?><p class="muted">Zatiaľ ste neodohrali žiadnu hru. <a href="lobby.php">Vybrať si stôl</a></p><?php endif ?>
+  <?php Page::gameSwitch('history.php', 'poker') ?>
+  <?php if (!$hands): ?><p class="muted">Zatiaľ ste neodohrali žiadnu hru. <a href="lobby.php?hra=poker">Vybrať si stôl</a></p><?php endif ?>
   <?php foreach ($hands as $h):
       $net = $h['won'] - $h['committed'];
       $cancelled = !empty(json_decode((string)$h['result'], true)['cancelled']); ?>

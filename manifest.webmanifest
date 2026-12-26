@@ -1,7 +1,7 @@
 {
   "name": "Poker s kamarátmi",
   "short_name": "Poker",
-  "description": "Texas Hold'em o hracie žetóny",
+  "description": "Poker a faraón o hracie žetóny",
   "lang": "sk",
   "id": "./lobby.php",
   "start_url": "./lobby.php",

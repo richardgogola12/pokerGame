@@ -49,6 +49,25 @@ const UI = (() => {
     return c;
   }
 
+  /* Sedmové karty: hodnota 7 8 9 T D H K A a farba c z l g, napríklad Dz je zelený dolník. */
+  const SK_SUITS = { c: ['červená', 'červený', 'červené', 'červeň'], z: ['zelená', 'zelený', 'zelené', 'zeleň'], l: ['žaluďová', 'žaluďový', 'žaluďové', 'žaluď'], g: ['guľová', 'guľový', 'guľové', 'guľa'] };
+  const SK_RANKS = { 7: ['sedma', 0], 8: ['osma', 0], 9: ['deviatka', 0], T: ['desiatka', 0], D: ['dolník', 1], H: ['horník', 1], K: ['kráľ', 1], A: ['eso', 2] };
+  const sevenName = c => `${SK_SUITS[c[1]][SK_RANKS[c[0]][1]]} ${SK_RANKS[c[0]][0]}`;
+  const suitName = s => SK_SUITS[s][3];
+  function art(id, cls = '') {
+    const s = icon(id, cls);
+    s.firstChild.setAttribute('href', `assets/img/karty.svg?v=${encodeURIComponent(version)}#${id}`);
+    return s;
+  }
+  function sevenCard(code) {
+    if (!code) return card(null);
+    const c = h('span', `card-p sk ${code[1]}`, art('k-' + code, 'art'), h('i', '', code[0] === 'T' ? '10' : code[0]), art('k-' + code[1], 'pip'));
+    c.dataset.code = code;
+    c.setAttribute('role', 'img');
+    c.setAttribute('aria-label', sevenName(code));
+    return c;
+  }
+
   /** Rozmení sumu na žetóny. Pri malom počte stĺpcov vynechá najdrobnejšie. */
   function chips(amount, cols = 3, perCol = 5) {
     const wrap = h('span', 'chips');
@@ -102,6 +121,10 @@ const UI = (() => {
   }
 
   // Statické karty a žetóny v stránkach z PHP
+  for (const el of document.querySelectorAll('[data-seven]')) {
+    el.classList.add('cards');
+    el.append(...el.dataset.seven.split(' ').filter(Boolean).map(sevenCard));
+  }
   for (const el of document.querySelectorAll('[data-cards]')) {
     el.classList.add('cards');
     el.append(...el.dataset.cards.split(' ').filter(Boolean).map(card));
@@ -204,5 +227,5 @@ const UI = (() => {
     pad();
   }
 
-  return { h, icon, num, short, card, chips, toast, api, say, copy };
+  return { h, icon, num, short, card, chips, toast, api, say, copy, art, sevenCard, sevenName, suitName };
 })();

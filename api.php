@@ -38,7 +38,7 @@ $openTable = static function (string $code) use ($user): array {
 // ---------------------------------------------------------------- čítanie
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($do === 'lobby') {
-        reply(['tables' => Tables::lobby($user), 'chips' => $user['chips'], 'invites' => Friends::invitesFor($uid), 'jackpot' => Jackpot::info()]);
+        reply(['tables' => Tables::lobby($user, query('hra') === 'faraon' ? 'faraon' : 'poker'), 'chips' => $user['chips'], 'invites' => Friends::invitesFor($uid), 'jackpot' => Jackpot::info()]);
     }
     if ($do === 'friends') {
         reply(['friends' => array_values(array_map(
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
     $idle = $seat ? time() - $seat['last_seen_at'] : 0;
     if ($idle > 25 || ($t['due_at'] > 0 && $t['due_at'] <= microtime(true) * 1000)) {
-        Engine::run($t['id'], static fn(Engine $e) => $e->seen($uid, $visible));
+        Tables::engine($t)::run($t['id'], static fn(Engine|Faraon $e) => $e->seen($uid, $visible));
         if ($idle > 25) {
             Db::run('UPDATE poker_game_tables SET version=version+1 WHERE id=?', [$t['id']]);
         }
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (query('v') === (string)$t['version']) {
         reply(['same' => true]);
     }
-    reply(Engine::view($t['id'], $user, max(0, (int)query('chat'))));
+    reply(Tables::engine($t)::view($t['id'], $user, max(0, (int)query('chat'))));
 }
 
 // ---------------------------------------------------------------- zmeny
@@ -118,6 +118,7 @@ if ($do === 'hideinvite') {
 }
 
 $t = $openTable((string)($in['t'] ?? ''));
+$game = Tables::engine($t);
 $amount = max(0, (int)($in['amount'] ?? 0));
 $result = null;
 
@@ -129,7 +130,7 @@ if ($do === 'close') {
     if ($t['owner_id'] !== $uid && $user['role'] !== 'admin') {
         throw new GameError('Stôl môže zatvoriť iba ten, kto ho založil.');
     }
-    Engine::close($t['id']);
+    $game::close($t['id']);
     reply(['closed' => true]);
 }
 
@@ -147,7 +148,18 @@ if ($do === 'chat') {
     if ($do === 'throw') {
         Security::throttle("throw|$uid", 5, 10, 'Došli vám veci na hádzanie. Chvíľu počkajte.');
     }
-    $command = match ($do) {
+    $command = $game === Faraon::class ? match ($do) {
+        'act'    => static fn(Faraon $e) => $e->act($uid, (string)($in['cards'] ?? ''), (string)($in['suit'] ?? ''), (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0)),
+        'sit'    => static fn(Faraon $e) => $e->sit($uid, (int)($in['seat'] ?? 0)),
+        'unwait' => static fn(Faraon $e) => $e->stopWaiting($uid),
+        'sitout' => static fn(Faraon $e) => $e->sitOut($uid, !empty($in['out'])),
+        'throw'  => static fn(Faraon $e) => $e->throwAt($uid, (int)($in['seat'] ?? 0), (string)($in['item'] ?? '')),
+        'leave'  => static fn(Faraon $e) => $e->leave($uid),
+        'config' => static fn(Faraon $e) => $e->configure($user, $in),
+        'bot'    => static fn(Faraon $e) => $e->addBot($user),
+        'kick'   => static fn(Faraon $e) => $e->kick($user, (int)($in['seat'] ?? 0)),
+        default  => throw new GameError('Neznáma požiadavka.'),
+    } : match ($do) {
         'act'    => static fn(Engine $e) => $e->act($uid, (string)($in['action'] ?? ''), $amount, (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0)),
         'sit'    => static fn(Engine $e) => $e->sit($uid, (int)($in['seat'] ?? 0), $amount),
         'unwait' => static fn(Engine $e) => $e->stopWaiting($uid),
@@ -163,13 +175,13 @@ if ($do === 'chat') {
         'kick'   => static fn(Engine $e) => $e->kick($user, (int)($in['seat'] ?? 0)),
         default  => throw new GameError('Neznáma požiadavka.'),
     };
-    $result = Engine::run($t['id'], static function (Engine $e) use ($command, $uid) {
+    $result = $game::run($t['id'], static function (Engine|Faraon $e) use ($command, $uid) {
         $r = $command($e);
         $e->seen($uid);
         return $r;
     });
 }
-$state = Engine::view($t['id'], $user, max(0, (int)($in['chat'] ?? 0)));
+$state = $game::view($t['id'], $user, max(0, (int)($in['chat'] ?? 0)));
 if ($do === 'leave') {
     $state['left'] = $result;
 }

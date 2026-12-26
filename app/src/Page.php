@@ -15,6 +15,27 @@ final class Page
         return '<svg class="' . e($class) . '" aria-hidden="true"><use href="' . self::asset('img/sprite.svg') . '#' . e($id) . '"></use></svg>';
     }
 
+    /** Znak farby sedmových kariet: c, z, l alebo g. */
+    public static function suit(string $s, string $class = ''): string
+    {
+        return '<svg class="' . e($class) . '" aria-hidden="true"><use href="' . self::asset('img/karty.svg') . '#k-' . e($s) . '"></use></svg>';
+    }
+
+    /** Hra, ktorej sa stránka týka: z adresy, inak posledná vybraná. */
+    public static function game(array $user): string
+    {
+        return in_array(query('hra'), ['poker', 'faraon'], true) ? query('hra') : $user['game'];
+    }
+
+    public static function gameSwitch(string $page, string $game): void
+    {
+        echo '<nav class="game-switch" aria-label="Hra">';
+        foreach (['poker' => 'Poker', 'faraon' => 'Faraón'] as $id => $label) {
+            echo '<a href="' . $page . '?hra=' . $id . '"' . ($id === $game ? ' aria-current="page"' : '') . '>' . $label . '</a>';
+        }
+        echo '</nav>';
+    }
+
     public static function avatar(string $id): string
     {
         return self::icon('a-' . $id, 'avatar');
@@ -33,8 +54,8 @@ final class Page
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1<?= $cover ?>">
-  <title><?= e($title) ?> | Poker s kamarátmi</title>
-  <meta name="description" content="Texas Hold'em o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
+  <title><?= e($title) ?> | <?= ($user['game'] ?? '') === 'faraon' ? 'Faraón' : 'Poker' ?> s kamarátmi</title>
+  <meta name="description" content="Poker a faraón o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
   <meta name="theme-color" content="#2a111b">
   <meta name="csrf" content="<?= $csrf ?>">
   <meta name="version" content="<?= e(VERSION) ?>">
@@ -51,14 +72,15 @@ final class Page
 </head>
 <body class="<?= e(trim($bodyClass . ' ' . ($user ? Looks::classes($user) : ''))) ?>"<?= $user ? ' data-user="' . e($user['username']) . '"' : '' ?>>
         <?php
-        if ($user && $bodyClass !== 'at-table') {
+        if ($user && !str_starts_with($bodyClass, 'at-table')) {
             self::nav($user, $active);
         }
     }
 
     private static function nav(array $user, string $active): void
     {
-        $links = ['lobby' => 'Stoly', 'friends' => 'Priatelia', 'history' => 'Moje hry', 'leaderboard' => 'Rebríček', 'rules' => 'Pravidlá'];
+        $faraon = $user['game'] === 'faraon';
+        $links = ['lobby' => 'Stoly', 'friends' => 'Priatelia', 'history' => 'Moje hry', 'leaderboard' => 'Rebríček', 'rules' => 'Pravidlá', 'mode' => 'Zmeniť hru'];
         if ($user['role'] === 'admin') {
             $links['admin'] = 'Správa';
         }
@@ -66,7 +88,7 @@ final class Page
         ?>
 <nav class="navbar navbar-expand-md topbar" aria-label="Hlavná navigácia">
   <div class="container">
-    <a class="navbar-brand" href="lobby.php"><?= self::icon('s-s', 'brand-mark') ?> Poker</a>
+    <a class="navbar-brand" href="lobby.php"><?= $faraon ? self::suit('z', 'brand-mark') . ' Faraón' : self::icon('s-s', 'brand-mark') . ' Poker' ?></a>
     <a class="wallet order-md-3" href="profile.php" title="Môj účet">
       <?= self::avatar($user['avatar']) ?>
       <span><span class="wallet-name"><?= e($user['username']) ?></span><b data-wallet><?= chips($user['chips']) ?></b></span>
@@ -75,7 +97,7 @@ final class Page
     <div class="collapse navbar-collapse" id="menu">
       <ul class="navbar-nav me-auto">
         <?php foreach ($links as $key => $label): ?>
-        <li class="nav-item"><a class="nav-link<?= $key === $active ? ' active" aria-current="page' : '' ?>" href="<?= $key ?>.php"><?= $label ?><?php if ($key === 'friends' && $pending): ?> <span class="count"><?= $pending ?></span><?php endif ?></a></li>
+        <li class="nav-item"><a class="nav-link<?= $key === $active ? ' active" aria-current="page' : '' ?>" href="<?= ['lobby' => 'lobby.php?hra=' . $user['game'], 'mode' => 'lobby.php'][$key] ?? "$key.php" ?>"><?= $label ?><?php if ($key === 'friends' && $pending): ?> <span class="count"><?= $pending ?></span><?php endif ?></a></li>
         <?php endforeach ?>
       </ul>
     </div>
