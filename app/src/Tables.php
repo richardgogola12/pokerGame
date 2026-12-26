@@ -32,7 +32,7 @@ final class Tables
             if (!in_array($stake, Faraon::STAKES, true) || $seats > Faraon::MAX_SEATS) {
                 throw new GameError('Skontrolujte vklad a počet miest.');
             }
-            return $row + ['entry' => $stake, 'red_seven' => empty($in['red']) ? 0 : 1, 'auto_bots' => empty($in['bots']) ? 0 : 1];
+            return $row + ['entry' => $stake, 'red_seven' => empty($in['red']) ? 0 : 1, 'green_jack' => empty($in['green']) ? 0 : 1, 'auto_bots' => empty($in['bots']) ? 0 : 1];
         }
         if ($tour) {
             $row['level_minutes'] = (int)($in['level'] ?? 0);
@@ -95,6 +95,7 @@ final class Tables
                 <label class=\"form-check-label\" for=\"f-$id\">$label</label></div>";
         };
         if ($faraon) {
+            $switch('green', 'green_jack', 'Na zeleného dolníka môže ísť iba dolník alebo zelená karta. Keď je to vypnuté, ide naň hocičo');
             $switch('red', 'red_seven', 'Červená sedma vráti do hry toho, kto už nemá karty');
             $switch('bots', 'auto_bots', 'Dopĺňať botov, aby bolo obsadených aspoň 60 % miest');
         } elseif (!$tour) {

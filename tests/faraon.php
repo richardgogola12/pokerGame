@@ -10,6 +10,7 @@ ok(FaraonRules::leads(['8l', '9c', 'Kz', 'Hg', 'Dz', 'Dc'], $g0) === ['8l', '9c'
 ok(FaraonRules::leads(['7g', '9l', 'Hc', 'Dz', 'Al'], ['take' => 3] + $g0) === ['7g', 'Dz'], 'na sedmu iba sedma alebo zelený dolník');
 ok(FaraonRules::leads(['7l', 'Ac', 'Hc', 'Dz'], ['skip' => 1] + $g0) === ['Ac'], 'na eso iba eso');
 ok(count(FaraonRules::leads(['8c', 'Kg', 'Az'], ['any' => true] + $g0)) === 3, 'po zelenom dolníkovi sadne všetko');
+ok(FaraonRules::leads(['8c', 'Dg', '9z', 'Hg', 'Hz', '7z'], ['green' => true, 'top' => 'Dz', 'suit' => 'z'] + $g0) === ['Dg', '9z', 'Hz', '7z'], 'pri prísnejšom nastavení naň sadne iba dolník a zelená');
 ok(FaraonRules::order(['9c', '9l'], ['9l', '9c', 'Kz'], ['top' => 'Kl'] + $g0) === ['9l', '9c'], 'viac rovnakých: prvá je tá, čo sadne');
 ok(rejected(fn() => FaraonRules::order(['9c', 'Kl'], ['9c', 'Kl'], $g0)), 'rôzne hodnoty naraz sa nedajú');
 ok(rejected(fn() => FaraonRules::order(['8l', '8l'], ['8l'], $g0)), 'tú istú kartu dvakrát sa vyložiť nedá');
@@ -76,6 +77,19 @@ ok($e->g['take'] === 0 && $e->g['any'], 'zelený dolník zruší sedmu');
 $e = lay($t, 'Kg');
 ok($e->g['top'] === 'Kg' && !$e->g['any'], 'na zeleného dolníka ide hocičo, potom už zasa podľa farby');
 ok(rejected(fn() => lay($t, '9l')), 'ďalší už musí ctiť farbu alebo hodnotu');
+Faraon::close($t);
+
+[$t, $u] = faraon([1 => '7l 8c', 2 => 'Dz Dl Kc', 3 => 'Kg Hg 8z', 4 => '8g Tz'], '9l');
+Db::run('UPDATE poker_game_tables SET green_jack=1 WHERE id=?', [$t]);
+lay($t, '7l');
+$e = lay($t, 'Dz Dl');
+ok($e->g['take'] === 0 && !$e->g['any'] && $e->g['green'] && $e->g['suit'] === 'z', 'nastavenie stola: dolník zruší sedmu, ale hocičo naň nejde');
+ok(rejected(fn() => lay($t, 'Kg')) && rejected(fn() => lay($t, 'Hg', 'g')), 'iná farba ani horník inej farby naň nejde');
+$e = lay($t, '');
+ok($e->g['green'] && $e->g['turn'] === 4, 'platí, kým naň niekto nevyloží');
+ok(rejected(fn() => lay($t, '8g')), 'aj pre ďalšieho hráča');
+$e = lay($t, 'Tz');
+ok(!$e->g['green'] && $e->g['suit'] === 'z', 'po zelenej karte sa hrá zasa podľa bežných pravidiel');
 Faraon::close($t);
 
 [$t, $u] = faraon([1 => 'Al Ac 8c', 2 => 'Kc Tg', 3 => 'Kg 8g', 4 => 'Ag Tz'], '9l');
@@ -280,7 +294,7 @@ Faraon::close($t);
 $owner = Db::one('SELECT * FROM poker_game_users WHERE id=?', [$b]);
 ok(rejected(fn() => Tables::create($owner, ['kind' => 'faraon', 'name' => 'Zlý', 'seats' => 6, 'turn' => 20, 'stake' => 100])), 'viac než päť miest sa nedá');
 ok(rejected(fn() => Tables::create($owner, ['kind' => 'faraon', 'name' => 'Zlý', 'seats' => 4, 'turn' => 20, 'stake' => 7])), 'vymyslený vklad sa odmietne');
-$t = Tables::byCode(Tables::create($owner, ['kind' => 'faraon', 'name' => 'S botmi', 'seats' => 5, 'turn' => 20, 'stake' => 100, 'red' => 1, 'bots' => 1]))['id'];
+$t = Tables::byCode(Tables::create($owner, ['kind' => 'faraon', 'name' => 'S botmi', 'seats' => 5, 'turn' => 20, 'stake' => 100, 'red' => 1, 'green' => 1, 'bots' => 1]))['id'];
 Faraon::run($t, fn($e) => $e->sit($b, 1));
 $e = Faraon::run($t, fn($e) => $e);
 ok(count($e->seats) === 3 && $e->r['stage'] === 'play', 'boti doplnia stôl na 60 % a hra sa začne');

@@ -81,7 +81,7 @@ final class Faraon
             $this->r = Db::one('SELECT * FROM poker_game_faraon WHERE id=?', [$t['faraon_id']]);
             $this->g = json_decode(Security::decrypt($this->r['state_enc'], "faraon|{$this->r['id']}"), true, 16, JSON_THROW_ON_ERROR);
             // Hra rozohraná vo verzii bez kôl pokračuje ako prvé kolo.
-            $this->g += ['round' => 1, 'size' => array_map(static fn() => FaraonRules::HAND, $this->g['players']), 'safe' => [], 'gone' => [], 'lost' => []];
+            $this->g += ['round' => 1, 'size' => array_map(static fn() => FaraonRules::HAND, $this->g['players']), 'safe' => [], 'gone' => [], 'lost' => [], 'green' => false];
         }
         $this->orig = ['t' => $this->t, 'seats' => $this->seats, 'g' => $this->g];
     }
@@ -162,7 +162,7 @@ final class Faraon
             $hand = [
                 'id' => $this->handId(), 'no' => $r['round_no'], 'round' => $g['round'], 'stage' => $done ? 'done' : 'play', 'over' => $over, 'pot' => $r['pot'], 'stake' => $r['stake'],
                 'pile' => array_slice($g['pile'], -4), 'pileCount' => count($g['pile']), 'deck' => count($g['deck']),
-                'suit' => $g['suit'], 'any' => $g['any'], 'take' => $g['take'], 'skip' => $g['skip'],
+                'suit' => $g['suit'], 'any' => $g['any'], 'green' => $g['green'], 'take' => $g['take'], 'skip' => $g['skip'],
                 'dealer' => $g['dealer'], 'turn' => $turn, 'seq' => $g['seq'], 'rescue' => (bool)$g['out'],
                 'left' => $turn !== null && !($this->seats[$turn]['is_bot'] ?? true) ? max(0, $r['act_at'] - $this->now) : null,
                 'result' => $g['result'], 'events' => $g['log'],
@@ -175,7 +175,7 @@ final class Faraon
             'v' => $t['version'], 'game' => 'faraon',
             'table' => [
                 'name' => $t['name'], 'seats' => $t['max_seats'], 'stake' => $t['entry'], 'minBuyin' => $t['entry'], 'turnTime' => $t['turn_time'],
-                'private' => (bool)$t['is_private'], 'locked' => $t['pass_hash'] !== '', 'autoBots' => (bool)$t['auto_bots'], 'redSeven' => (bool)$t['red_seven'],
+                'private' => (bool)$t['is_private'], 'locked' => $t['pass_hash'] !== '', 'autoBots' => (bool)$t['auto_bots'], 'redSeven' => (bool)$t['red_seven'], 'greenJack' => (bool)$t['green_jack'],
                 'owner' => $t['owner_id'] === $user['id'] || $user['role'] === 'admin',
             ],
             'tour' => null,
@@ -358,7 +358,7 @@ final class Faraon
         $deck = [...array_slice($deck, $i + 1), ...array_slice($deck, 0, $i)];
         $this->g = [
             'hands' => $hands, 'deck' => $deck, 'pile' => [$c], 'top' => $c, 'suit' => $c[1],
-            'take' => 0, 'skip' => 0, 'by' => 0, 'any' => false, 'out' => [], 'safe' => [], 'turn' => null, 'seq' => 0, 'n' => 0,
+            'take' => 0, 'skip' => 0, 'by' => 0, 'any' => false, 'green' => false, 'out' => [], 'safe' => [], 'turn' => null, 'seq' => 0, 'n' => 0,
             'dealer' => $dealer, 'log' => [], 'result' => null, 'round' => $this->g['round'] + 1,
         ] + $this->g;
         $this->r['stage'] = 'play';
@@ -521,7 +521,7 @@ final class Faraon
         array_push($g['pile'], ...$cards);
         $g['top'] = end($cards);
         $g['suit'] = $g['top'][1];
-        $g['any'] = false;
+        $g['any'] = $g['green'] = false;
         $rank = $cards[0][0];
         $empty = !$g['hands'][$no];
 
@@ -541,7 +541,12 @@ final class Faraon
             $this->log($no, 'play', ['cards' => $cards] + ($rank === 'H' ? ['suit' => $g['suit']] : []));
             if (in_array(FaraonRules::PHARAOH, $cards, true)) {
                 $g['take'] = 0;
-                $g['any'] = true;
+                if ($this->t['green_jack']) {
+                    $g['green'] = true;
+                    $g['suit'] = 'z';
+                } else {
+                    $g['any'] = true;
+                }
             } elseif ($rank === '7') {
                 $n = count($cards);
                 if ($g['out'] && $this->t['red_seven'] && in_array(FaraonRules::RED_SEVEN, $cards, true)) {

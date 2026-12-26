@@ -102,7 +102,7 @@
         pile.replaceChildren(...hd.pile.map(c => { const el = sevenCard(c); el.style.rotate = tilt(c) + 'deg'; return el; }));
       }
       const top = hd.pile[hd.pile.length - 1], badge = $('suit');
-      badge.hidden = hd.stage === 'done' || !(hd.take || hd.any || hd.suit !== top[1] || top[0] === 'H');
+      badge.hidden = hd.stage === 'done' || !(hd.take || hd.any || hd.green || hd.suit !== top[1] || top[0] === 'H');
       badge.className = 'suit-badge' + (hd.take ? ' take' : '');
       badge.replaceChildren(...(hd.take ? [h('b', '', '+' + hd.take)] : hd.any ? [h('span', '', 'hocičo')] : [art(hd.suit), h('span', '', suitName(hd.suit))]));
       const can = !!S.legal && !hd.skip;
@@ -123,7 +123,7 @@
       if (hd.take) return S.legal.leads.length ? `Dajte sedmu, inak potiahnete ${cardsAcc(hd.take)}.` : `Musíte potiahnuť ${cardsAcc(hd.take)}.`;
       if (hd.skip) return S.legal.leads.length ? 'Odpovedzte esom, inak stojíte.' : 'Stojíte.';
       if (hd.rescue && S.table.redSeven) return `${S.seats.filter(s => s.out && !s.place).map(s => s.name).join(' a ')} už nemá karty. Vráti ho iba červená sedma.`;
-      return S.legal.leads.length ? (hd.any ? 'Môžete položiť čokoľvek.' : '') : 'Nemáte čo vyložiť, potiahnite si.';
+      return S.legal.leads.length ? (hd.any ? 'Môžete položiť čokoľvek.' : hd.green ? 'Ide iba dolník alebo zelená.' : '') : 'Nemáte čo vyložiť, potiahnite si.';
     }
     if (me && me.place) return me.place === 1 ? 'Kolo ste vyhrali! Ostatní ešte dohrávajú.' : 'Kolo ste dohrali. Ostatní ešte hrajú.';
     if (me && me.out) return S.table.redSeven ? 'Karty ste minuli! Vrátiť vás môže iba červená sedma.' : '';
@@ -175,7 +175,7 @@
       if (moving) flyToPile(e.cards, e.seat, delay); else sound('card');
       const after = FLIGHT + e.cards.length * 110;
       if (e.a === 'burn') { sound('burn', after); if (moving) setTimeout(() => Stage.banner('boom', 'Spálená', `${nameOf(e.seat)} ide ešte raz`, 1900), delay + after); }
-      else if (e.cards.includes('Dz')) { sound('pharaoh', after - 100); if (moving) setTimeout(() => Stage.banner('gold small', 'Faraón', 'Ďalší môže položiť čokoľvek', 1700), delay + after); }
+      else if (e.cards.includes('Dz')) { sound('pharaoh', after - 100); if (moving) setTimeout(() => Stage.banner('gold small', 'Faraón', S.table.greenJack ? 'Ide naň iba dolník alebo zelená' : 'Ďalší môže položiť čokoľvek', 1700), delay + after); }
       else if (e.cards[0][0] === '7') sound('seven', after);
       return FLIGHT + e.cards.length * 110;
     }

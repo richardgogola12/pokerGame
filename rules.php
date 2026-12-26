@@ -20,7 +20,7 @@ if (Page::game($user) === 'faraon') {
       ['7z 7l', 'Sedma', 'Ďalší hráč ťahá tri karty. Môže však odpovedať sedmou a potom ich ten po ňom ťahá šesť, prípadne deväť alebo dvanásť.'],
       ['Ac Al', 'Eso', 'Ďalší hráč stojí. Ak má eso, môže ním odpovedať a stojí až ten po ňom. Dve esá naraz zastavia dvoch hráčov.'],
       ['Hc Hg', 'Horník', 'Dá sa položiť na všetko okrem sedmy a esa, na ktoré treba odpovedať. Kto ho vyloží, určí farbu, ktorá platí ďalej.'],
-      ['Dz', 'Zelený dolník, faraón', 'Dá sa položiť na čokoľvek okrem esa, na ktoré treba odpovedať. Zruší ťahanie za sedmy a ďalší hráč môže naň položiť ľubovoľnú kartu.'],
+      ['Dz', 'Zelený dolník, faraón', 'Dá sa položiť na čokoľvek okrem esa, na ktoré treba odpovedať. Zruší ťahanie za sedmy. Podľa nastavenia stola naň potom ide buď iba dolník alebo zelená karta, a vtedy ani horník inej farby, alebo čokoľvek.'],
       ['7c', 'Červená sedma', 'Vráti do hry toho, kto sa už zbavil kariet. Musí si potiahnuť tri a hrá sa ďalej.'],
       ['9c 9z 9l 9g', 'Spálená', 'Kto má štyri karty rovnakej hodnoty a vyloží ich naraz, ide ešte raz a môže položiť čokoľvek. Účinky týchto kariet vtedy neplatia.'],
   ] as [$c, $n, $d]): ?><li><div data-seven="<?= $c ?>"></div><div><b><?= $n ?></b><br><?= $d ?></div></li><?php endforeach ?></ul>

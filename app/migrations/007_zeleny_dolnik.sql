@@ -1,0 +1,1 @@
+ALTER TABLE poker_game_tables ADD COLUMN green_jack TINYINT UNSIGNED NOT NULL DEFAULT 0;

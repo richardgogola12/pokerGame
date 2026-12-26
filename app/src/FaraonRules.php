@@ -9,7 +9,8 @@ defined('POKER') or exit;
  * a farba c červeň, z zeleň, l žaluď, g guľa. Napríklad "Dz" je zelený dolník.
  *
  * Stav hry, ktorý pravidlá potrebujú: top (vrchná karta), suit (platná farba),
- * take (koľko kariet treba potiahnuť za sedmy), skip (koľko hráčov ešte stojí), any (dá sa položiť čokoľvek).
+ * take (koľko kariet treba potiahnuť za sedmy), skip (koľko hráčov ešte stojí), any (dá sa položiť čokoľvek),
+ * green (na zeleného dolníka ide iba dolník alebo zelená, podľa nastavenia stola).
  */
 final class FaraonRules
 {
@@ -57,6 +58,9 @@ final class FaraonRules
         if ($g['skip'] > 0) {
             return $c[0] === 'A';
         }
+        if (!empty($g['green'])) {
+            return $c[0] === 'D' || $c[1] === 'z';
+        }
         return $g['any'] || $c[0] === 'H' || $c === self::PHARAOH || $c[1] === $g['suit'] || $c[0] === $g['top'][0];
     }
 
@@ -87,7 +91,7 @@ final class FaraonRules
             }
         }
         throw new GameError($g['take'] > 0 ? 'Na sedmu môžete dať iba sedmu alebo zeleného dolníka.'
-            : ($g['skip'] > 0 ? 'Na eso môžete dať iba eso.' : 'Táto karta sa sem nehodí. Treba rovnakú farbu alebo hodnotu.'));
+            : ($g['skip'] > 0 ? 'Na eso môžete dať iba eso.' : (!empty($g['green']) ? 'Na zeleného dolníka môžete dať iba dolníka alebo zelenú kartu.' : 'Táto karta sa sem nehodí. Treba rovnakú farbu alebo hodnotu.')));
     }
 
     /** Farba, ktorej je v ruke najviac. */

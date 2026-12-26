@@ -94,6 +94,7 @@ const Stage = (() => {
       for (let i = 0; i < 34; i++) { const f = 2400 + Math.random() * 2200; tone(f, 1 + i * .085, .12, .05); tone(f * 1.5, 1 + i * .085, .08, .03); }
     },
     whoosh: () => sweep(500, 1900, 0, .5, .3),
+    shatter: () => { noise(0, .05, 5200, .5); for (let i = 0; i < 9; i++) tone(2300 + Math.random() * 3600, .02 + Math.random() * .4, .16, .035); for (let i = 0; i < 7; i++) tone(2600 + i * 260, 1.85 + i * .08, .1, .02); tone(1568, 2.42, .3, .05); },
     'hit🍅': () => { sweep(900, 180, 0, .2, .9, .8); voice(190, 70, 0, .16, 300, .7); noise(.1, .25, 700, .25); },
     'hit🥚': () => { noise(0, .03, 3200, .9); noise(.035, .03, 2300, .7); sweep(1200, 260, .05, .28, .6, .8); },
     'hit🍺': () => { [2150, 3280, 4870].forEach((f, i) => tone(f, 0, .55 - i * .12, .09)); [2150 * 1.03, 3280 * 1.03].forEach(f => tone(f, .09, .4, .05)); sweep(5200, 2600, .15, .8, .12, .5); },
@@ -215,6 +216,7 @@ const Stage = (() => {
     const hd = S.hand;
     const winCards = !game && hd && hd.result ? hd.result.pots.flatMap(p => p.winners).filter(w => w.seat === s.no).flatMap(w => w.cards) : [];
     const who = h('div', 'who', icon('a-' + s.avatar, 'avatar'), h('span', 'ring'));
+    if (broken.has(s.name)) who.classList.add('broken');
     if (hd && hd.dealer === s.no) { const d = h('span', 'dealer', 'D'); d.title = 'Díler'; who.append(d); }
     if (on.kick && S.table.owner && !hero && !s.gone && !s.cards && !(S.tour && S.tour.state !== 'wait')) {
       const k = h('button', 'kick'); k.type = 'button';
@@ -535,6 +537,45 @@ const Stage = (() => {
     '👑': { drops: ['#fff3c0', '#f4b731', '#ffd86b'], make: null, rest: -.62, stay: 7000 },
     '🌹': { drops: ['#d1173a', '#f04a63', '#8f0f2a'], make: null },
   };
+  /** Obrázok zasiahnutého hráča praskne, črepy sa rozletia a po chvíli sa poskladajú späť. */
+  const broken = new Map(), BREAK = 2700, GIFTS = ['👑', '🌹'];
+  function shatter(name) {
+    const seat = () => { const s = S && S.seats.find(x => x.name === name && !x.gone); return s && drawn[s.no] && drawn[s.no].el.querySelector('.who'); };
+    const who = seat(), p = who && middle(+who.closest('.seat').dataset.no);
+    if (!p || broken.has(name)) return;
+    const N = 8, turn = rnd(0, 6), c = [rnd(40, 60), rnd(38, 56)];
+    const ray = Array.from({ length: N }, (_, i) => turn + (i + rnd(-.28, .28)) / N * 2 * Math.PI);
+    const inner = ray.map(a => { const d = rnd(15, 27); return [c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d]; });
+    const outer = ray.map(a => [c[0] + Math.cos(a) * 95, c[1] + Math.sin(a) * 95]);
+    const parts = ray.flatMap((_, i) => { const j = (i + 1) % N; return [[c, inner[i], inner[j]], [inner[i], outer[i], outer[j], inner[j]]]; });
+    const place = el => { el.style.left = p.x - p.w / 2 + 'px'; el.style.top = p.y - p.w / 2 + 'px'; el.style.width = el.style.height = p.w + 'px'; return el; };
+    const cracks = document.createElementNS(SVG, 'svg'), line = document.createElementNS(SVG, 'path');
+    cracks.setAttribute('viewBox', '0 0 100 100'); cracks.setAttribute('class', 'cracks');
+    line.setAttribute('d', ray.map((_, i) => `M${c}L${inner[i]}L${outer[i]}M${inner[i]}L${inner[(i + 1) % N]}`).join(''));
+    cracks.append(line); place(cracks);
+    if (calm.matches) { $('fx').append(cracks); setTimeout(() => cracks.remove(), 1600); return; }
+    const face = who.querySelector('.avatar');
+    broken.set(name, true);
+    who.classList.add('broken');
+    play('shatter');
+    for (const poly of parts) {
+      const el = place(h('div', 'shard', face.cloneNode(true)));
+      el.style.clipPath = `polygon(${poly.map(q => `${q[0].toFixed(1)}% ${q[1].toFixed(1)}%`).join()})`;
+      const m = [0, 1].map(k => poly.reduce((s, q) => s + Math.max(0, Math.min(100, q[k])), 0) / poly.length);
+      el.style.transformOrigin = `${m[0]}% ${m[1]}%`;
+      const a = Math.atan2(m[1] - c[1], m[0] - c[0]), d = p.w * rnd(.3, .75), dx = Math.cos(a) * d, dy = Math.sin(a) * d, r = rnd(-75, 75);
+      const at = (k, fall, rot) => `translate(${dx * k}px,${dy * k + fall}px) rotate(${rot}deg)`;
+      $('fx').append(el);
+      el.animate([
+        { transform: 'none' }, { transform: 'none', offset: .06, easing: 'cubic-bezier(.1,.8,.3,1)' },
+        { transform: at(1, 0, r), offset: .24, easing: 'ease-in-out' }, { transform: at(1.12, p.w * .14, r * 1.35), offset: .68, easing: 'cubic-bezier(.6,0,.8,.4)' },
+        { transform: 'none', offset: .9 }, { transform: 'none' },
+      ], { duration: BREAK }).onfinish = () => el.remove();
+    }
+    $('fx').append(cracks);
+    cracks.animate([{ opacity: 1 }, { opacity: 1, offset: .06 }, { opacity: 0, offset: .09 }, { opacity: 0, offset: .88 }, { opacity: 1, offset: .9 }, { opacity: 0 }], { duration: BREAK + 250 }).onfinish = () => cracks.remove();
+    setTimeout(() => { broken.delete(name); seat()?.classList.remove('broken'); }, BREAK - 60);
+  }
   function middle(no) {
     const el = drawn[no] && drawn[no].el.querySelector('.who');
     if (!el) return null;
@@ -547,7 +588,7 @@ const Stage = (() => {
       const no = name => S && S.seats.find(s => s.name === name && !s.gone)?.no;
       const a = middle(no(fromName)), b = middle(no(toName)), fx = SPLAT[item];
       if (!a || !b || !fx || document.hidden) return;
-      if (calm.matches) { play('hit' + item); splat(b, item); return; }
+      if (calm.matches) { play('hit' + item); splat(b, item); if (!GIFTS.includes(item)) shatter(toName); return; }
       const el = h('div', 'thrown', item), far = Math.hypot(b.x - a.x, b.y - a.y), up = Math.min(130, 45 + far * .22), time = 480 + far * .55;
       const at = (x, y, rot, k) => ({ transform: `translate(${x - 24}px,${y - 24}px) rotate(${rot}deg) scale(${k})` });
       $('fx').append(el);
@@ -557,6 +598,7 @@ const Stage = (() => {
         el.remove();
         play('hit' + item);
         splat(b, item);
+        if (!GIFTS.includes(item)) shatter(toName);
         const who = drawn[no(toName)]?.el.querySelector('.who');
         if (who) who.animate([{ transform: 'none' }, { transform: 'translate(-5px,3px) rotate(-9deg)' }, { transform: 'translate(5px,-2px) rotate(8deg)' }, { transform: 'translate(-3px,1px) rotate(-4deg)' }, { transform: 'none' }], { duration: 420 });
         if (S.me.seat === no(toName) && navigator.vibrate) { try { navigator.vibrate(70); } catch { /* nepodporované */ } }
