@@ -6,7 +6,7 @@ $user = Auth::requireUser();
 $before = max(0, (int)query('pred'));
 if (Page::game($user) === 'faraon') {
     $rounds = Db::all(
-        "SELECT r.*, p.won, p.cards_left, t.name, (SELECT username FROM poker_game_users w WHERE w.id=r.winner_id) AS winner,
+        "SELECT r.*, p.won, t.name, (SELECT username FROM poker_game_users w WHERE w.id=r.winner_id) AS winner,
                 (SELECT GROUP_CONCAT(u.username ORDER BY q.seat_no SEPARATOR ', ') FROM poker_game_faraon_players q JOIN poker_game_users u ON u.id=q.user_id WHERE q.round_id=r.id AND q.user_id<>p.user_id) AS others
          FROM poker_game_faraon_players p JOIN poker_game_faraon r ON r.id=p.round_id JOIN poker_game_tables t ON t.id=r.table_id
          WHERE p.user_id=? AND r.stage='done' AND (?=0 OR r.id<?) ORDER BY r.id DESC LIMIT 30", [$user['id'], $before, $before]);
@@ -20,10 +20,8 @@ if (Page::game($user) === 'faraon') {
         $cancelled = $r['winner_id'] === null;
         $net = $cancelled ? 0 : $r['won'] - $r['stake'];
         $won = $r['winner_id'] === $user['id'];
-        $left = $r['cards_left'];
         echo '<div class="round"><span><b>' . ($cancelled ? 'Zrušená hra' : ($won ? 'Výhra' : 'Vyhráva ' . e((string)$r['winner']))) . '</b>'
-            . '<small>' . e($r['name']) . ', hra ' . $r['round_no'] . ', ' . date('j. n. Y H:i', $r['started_at']) . '<br>Súperi: ' . e((string)$r['others'])
-            . ($won || $cancelled ? '' : '. Vám ostalo kariet: ' . $left) . '</small></span>'
+            . '<small>' . e($r['name']) . ', hra ' . $r['round_no'] . ', ' . date('j. n. Y H:i', $r['started_at']) . '<br>Súperi: ' . e((string)$r['others']) . '</small></span>'
             . '<b class="hand-net ' . ($net > 0 ? 'plus' : ($net < 0 ? 'minus' : '')) . '">' . ($net > 0 ? '+' : '') . chips($net) . '</b></div>';
     }
     if (count($rounds) === 30) {

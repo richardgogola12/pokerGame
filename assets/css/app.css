@@ -615,3 +615,6 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .rules .ranks .sk+.sk{margin-left:-14px}
 .round{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--line);line-height:1.25}
 .round span>b{display:block;font-size:1.1rem}.round small{color:var(--dim);font-size:.95rem}
+.tally{display:flex;justify-content:center;gap:2px;margin-top:2px}
+.tally i{width:6px;height:9px;border-radius:1.500px;background:var(--mustard)}
+.tally i.gone{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}

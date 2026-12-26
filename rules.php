@@ -9,7 +9,7 @@ if (Page::game($user) === 'faraon') {
 <main class="container rules">
   <h1>Ako sa hrá faraón</h1>
   <?php Page::gameSwitch('rules.php', 'faraon') ?>
-  <p>Hrá sa s 32 sedmovými kartami, každý dostane päť. Vyhráva ten, kto sa svojich kariet zbaví prvý. Každý vloží do banku rovnaký vklad a víťaz berie všetko.</p>
+  <p>Hrá sa s 32 sedmovými kartami, v prvom kole dostane každý päť. Kto sa kariet zbaví prvý, vyhral kolo. Komu ostanú ako poslednému, ten kolo prehral a v ďalšom dostane o jednu kartu menej. Kto takto príde o všetky, vypadáva a celú hru vyhráva posledný, komu ešte nejaké karty patria. Každý vloží na začiatku hry do banku rovnaký vklad a víťaz berie všetko.</p>
   <h2>Ťah</h2>
   <p>Na kôpku položíte kartu rovnakej farby alebo rovnakej hodnoty, akú má vrchná karta. Kto nemá čo položiť alebo nechce, potiahne si jednu kartu a ide ďalší hráč.</p>
   <p>Kariet rovnakej hodnoty môžete vyložiť viac naraz, stačí, keď na kôpku sadne jedna z nich. Navrchu ostane tá, ktorú ťuknete poslednú.</p>
@@ -24,15 +24,19 @@ if (Page::game($user) === 'faraon') {
       ['7c', 'Červená sedma', 'Vráti do hry toho, kto sa už zbavil kariet. Musí si potiahnuť tri a hrá sa ďalej.'],
       ['9c 9z 9l 9g', 'Spálená', 'Kto má štyri karty rovnakej hodnoty a vyloží ich naraz, ide ešte raz a môže položiť čokoľvek. Účinky týchto kariet vtedy neplatia.'],
   ] as [$c, $n, $d]): ?><li><div data-seven="<?= $c ?>"></div><div><b><?= $n ?></b><br><?= $d ?></div></li><?php endforeach ?></ul>
+  <h2>Koniec kola</h2>
+  <p>Kto vyloží poslednú kartu, ešte nemá kolo isté. Ostatní majú jeden ťah na to, aby ho vrátili červenou sedmou. Keď rad znova príde na neho, kolo dohral. Zakladateľ môže červenú sedmu v nastaveniach stola vypnúť a potom platí hneď.</p>
+  <p>Ostatní hrajú ďalej, kým karty neostanú iba jednému. Ten kolo prehral a v ďalšom dostane o kartu menej.</p>
   <h2>Koniec hry</h2>
-  <p>Kto vyloží poslednú kartu, ešte nevyhral. Ostatní majú jeden ťah na to, aby ho vrátili červenou sedmou. Keď sa kolo vráti k nemu, berie bank. Zakladateľ môže červenú sedmu v nastaveniach stola vypnúť a potom sa vyhráva hneď.</p>
+  <p>Malé kartičky pri mene ukazujú, koľko kariet hráč dostáva. Kto prehrá kolo s jedinou kartou, vypadáva. Posledný, kto ostane v hre, berie bank. Keď vypadnú všetci ľudia a ostanú iba boti, hra sa končí hneď.</p>
   <h2>Dobré vedieť</h2>
   <ul>
-    <li>Hra sa nikdy nezačína kartou so zvláštnym účinkom.</li>
+    <li>Kolo sa nikdy nezačína kartou so zvláštnym účinkom.</li>
     <li>Keď sa balíček minie, kôpka sa zamieša a ťahá sa z nej. Vrchná karta ostane ležať.</li>
-    <li>Kto nestihne ťah, potiahne si kartu. Po dvoch zmeškaných ťahoch dostane pauzu a rozohranú hru za neho dohrá počítač.</li>
+    <li>Kto nestihne ťah, potiahne si kartu. Po dvoch zmeškaných ťahoch dostane pauzu a ťahá za neho počítač, kým sa nevráti.</li>
     <li>Kto odíde uprostred hry, príde o vklad.</li>
-    <li>Za dohranú hru dostanete <?= Level::HAND ?> bodov do úrovne a za výhru ďalších <?= Level::WIN ?>. Úroveň aj žetóny sú spoločné s pokrom.</li>
+    <li>Pridať sa dá aj do rozohranej hry, kým nikto nevypadol a každý dostáva aspoň tri karty. Zaplatíte vklad a začnete s toľkými kartami, koľko ich dostáva najhorší.</li>
+    <li>Za dohrané kolo dostanete <?= Level::HAND ?> bodov do úrovne a za vyhrané kolo ďalších <?= Level::WIN ?>. Úroveň aj žetóny sú spoločné s pokrom.</li>
     <li>Boti doplnia stôl aspoň na 60 % miest a človeku miesto uvoľnia.</li>
   </ul>
 </main>

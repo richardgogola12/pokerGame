@@ -83,7 +83,7 @@ final class Tables
         }
         if ($faraon) {
             echo '<div class="row g-3">';
-            $select('stake', 'Vklad každého hráča do banku', $map(Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? 100, 'col-12');
+            $select('stake', 'Vklad každého hráča na celú hru', $map(Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? 100, 'col-12');
             echo '</div>';
         }
         echo '<div class="row g-3">';

@@ -17,7 +17,7 @@ if (!in_array($game, ['poker', 'faraon'], true)) {
     <a class="game poker" href="lobby.php?hra=poker"><span class="game-cards" data-cards="Ks Qh As" aria-hidden="true"></span>
       <span class="game-text"><b>Poker</b><span>Texas Hold'em o žetóny alebo turnaj, 2 až 9 hráčov</span><small><?= $now($busy['poker']) ?></small></span></a>
     <a class="game faraon" href="lobby.php?hra=faraon"><span class="game-cards" data-seven="7c Hg Dz" aria-hidden="true"></span>
-      <span class="game-text"><b>Faraón</b><span>Sedmové karty, vyhráva, kto sa ich prvý zbaví, 2 až 5 hráčov</span><small><?= $now($busy['faraon']) ?></small></span></a>
+      <span class="game-text"><b>Faraón</b><span>Sedmové karty, kto prehrá kolo, má o kartu menej, 2 až 5 hráčov</span><small><?= $now($busy['faraon']) ?></small></span></a>
   </div>
   <p class="muted">Žetóny, priateľov aj úroveň máte v oboch hrách spoločné. Hru zmeníte kedykoľvek v ponuke.</p>
 </main>
@@ -60,7 +60,7 @@ Page::head('Stoly', $user, 'lobby');
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down"><form class="modal-content" id="create-form">
     <div class="modal-header"><h2 class="modal-title" id="create-h">Založiť stôl</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavrieť"></button></div>
     <div class="modal-body">
-      <?php if ($faraon): ?><input type="hidden" name="kind" value="faraon"><p class="muted">Každý vloží do banku rovnako a berie ho ten, kto sa prvý zbaví kariet. <a href="rules.php?hra=faraon">Pravidlá</a></p><?php else: ?>
+      <?php if ($faraon): ?><input type="hidden" name="kind" value="faraon"><p class="muted">Každý vloží do banku rovnako a berie ho celkový víťaz hry. Kto prehrá kolo, dostane nabudúce o kartu menej, a kto nemá dostať žiadnu, vypadáva. <a href="rules.php?hra=faraon">Pravidlá</a></p><?php else: ?>
       <div class="kind" role="group" aria-label="Typ hry">
         <input type="radio" class="btn-check" name="kind" id="k-cash" value="cash" checked><label class="btn btn-outline-light" for="k-cash">Hra o žetóny</label>
         <input type="radio" class="btn-check" name="kind" id="k-sng" value="sng"><label class="btn btn-outline-light" for="k-sng">Turnaj</label>

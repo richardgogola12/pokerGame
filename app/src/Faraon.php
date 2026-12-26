@@ -3,7 +3,10 @@ declare(strict_types=1);
 defined('POKER') or exit;
 
 /**
- * Priebeh hry faraón pri jednom stole. Rovnako ako pri pokri beží každá zmena v transakcii
+ * Priebeh hry faraón pri jednom stole. Hra má viac kôl a jeden bank, jeden riadok poker_game_faraon je celá hra.
+ * V kole sa hrá, kým karty neostanú jedinému hráčovi. Ten dostane v ďalšom kole o jednu menej.
+ * Komu už nepatrí žiadna karta, vypadol, a celú hru vyhráva posledný, komu ešte nejaká patrí.
+ * Rovnako ako pri pokri beží každá zmena v transakcii
  * so zamknutým stolom a vypršané časy a ťahy botov dorobí tick() pri najbližšej požiadavke.
  *
  * Celý stav hry vrátane kariet je jeden zašifrovaný JSON v poker_game_faraon.state_enc.
@@ -19,6 +22,8 @@ final class Faraon
     private const WAIT_GONE = 90;
     private const MAX_MISSED = 2;
     private const LOG = 24;
+    private const PAUSE = 5000;            // medzi kolami
+    private const JOIN_MIN = 3;            // do rozohranej hry sa dá pridať, kým nikto nevypadol ani nemá menej kariet
 
     /** Hlášky botov: výhra, sedma pre ďalšieho, návrat červenou sedmou. */
     private const LINES = [
@@ -31,7 +36,12 @@ final class Faraon
     /** @var array<int,array> */
     public array $seats = [];
     public ?array $r = null;               // riadok hry
-    /** Rozbalený stav: players, hands, deck, pile, suit, take, skip, by, any, out, turn, seq, n, dealer, log, result */
+    /**
+     * Rozbalený stav: players, hands, deck, pile, top, suit, take, skip, by, any, turn, seq, n, dealer, log, result,
+     * round (číslo kola), size (koľko kariet komu patrí v kole), out (minuli karty, ale červená sedma ich ešte vráti),
+     * safe (kolo dohrali, v poradí umiestnenia), gone (kto z hry odišiel alebo vypadol a už sa do nej nevráti),
+     * lost (kto vypadol).
+     */
     public array $g = [];
 
     private array $pushes = [];
@@ -70,6 +80,8 @@ final class Faraon
         if ($t['faraon_id']) {
             $this->r = Db::one('SELECT * FROM poker_game_faraon WHERE id=?', [$t['faraon_id']]);
             $this->g = json_decode(Security::decrypt($this->r['state_enc'], "faraon|{$this->r['id']}"), true, 16, JSON_THROW_ON_ERROR);
+            // Hra rozohraná vo verzii bez kôl pokračuje ako prvé kolo.
+            $this->g += ['round' => 1, 'size' => array_map(static fn() => FaraonRules::HAND, $this->g['players']), 'safe' => [], 'gone' => [], 'lost' => []];
         }
         $this->orig = ['t' => $this->t, 'seats' => $this->seats, 'g' => $this->g];
     }
@@ -117,7 +129,8 @@ final class Faraon
         $user = Db::one('SELECT chips, xp FROM poker_game_users WHERE id=?', [$user['id']]) + $user;
         $people = self::people(array_column($this->seats, 'user_id'));
         $sec = intdiv($this->now, 1000);
-        $done = $r && $r['stage'] === 'done';
+        $over = $r && $r['stage'] === 'done';
+        $done = $r && $r['stage'] !== 'play';
         $seats = [];
         foreach ($this->seats as $no => $s) {
             $u = $people[$s['user_id']];
@@ -125,6 +138,7 @@ final class Faraon
             $row = [
                 'no' => $no, 'name' => $u['username'], 'avatar' => $u['avatar'], 'bot' => (bool)$u['is_bot'], 'gone' => false,
                 'sitOut' => (bool)$s['sit_out'], 'leaving' => false, 'away' => !$u['is_bot'] && $s['last_seen_at'] < $sec - 25, 'inHand' => $in,
+                'lost' => $r && in_array($s['user_id'], $g['lost'], true),
             ];
             if ($u['is_bot']) {
                 $style = Bot::style($u['username']);
@@ -135,7 +149,8 @@ final class Faraon
             if ($in) {
                 $hand = $g['hands'][$no];
                 $row += [
-                    'count' => count($hand), 'out' => in_array($no, $g['out'], true), 'won' => $done && ($g['result']['seat'] ?? 0) === $no,
+                    'count' => count($hand), 'size' => $g['size'][$no], 'out' => in_array($no, [...$g['out'], ...$g['safe']], true),
+                    'place' => (int)array_search($no, [0, ...$g['safe']], true), 'won' => $over && ($g['result']['seat'] ?? 0) === $no,
                     'cards' => $no === $me || $done ? $hand : null,
                 ];
             }
@@ -145,7 +160,7 @@ final class Faraon
         if ($r) {
             $turn = $g['turn'];
             $hand = [
-                'id' => $r['id'], 'no' => $r['round_no'], 'stage' => $r['stage'], 'pot' => $r['pot'], 'stake' => $r['stake'],
+                'id' => $this->handId(), 'no' => $r['round_no'], 'round' => $g['round'], 'stage' => $done ? 'done' : 'play', 'over' => $over, 'pot' => $r['pot'], 'stake' => $r['stake'],
                 'pile' => array_slice($g['pile'], -4), 'pileCount' => count($g['pile']), 'deck' => count($g['deck']),
                 'suit' => $g['suit'], 'any' => $g['any'], 'take' => $g['take'], 'skip' => $g['skip'],
                 'dealer' => $g['dealer'], 'turn' => $turn, 'seq' => $g['seq'], 'rescue' => (bool)$g['out'],
@@ -181,6 +196,15 @@ final class Faraon
     public function tick(): void
     {
         for ($i = 0; $i < 60; $i++) {
+            if ($this->r && $this->r['stage'] === 'pause') {
+                if ($this->r['act_at'] > $this->now) {
+                    return;
+                }
+                $this->eliminate();
+                $this->between();
+                $this->nextRound();
+                continue;
+            }
             if (!$this->r || $this->r['stage'] === 'done') {
                 if ($this->r && $this->r['act_at'] > $this->now) {
                     return;
@@ -237,12 +261,13 @@ final class Faraon
         if (!$this->t['auto_bots'] || !$this->humans($this->ready())) {
             return;
         }
+        $running = $this->r && $this->r['stage'] !== 'done';
         $target = self::botTarget($this->t['max_seats']);
         while (count($this->seats) < $target && $this->seatBot(true)) {
             // miesto sa obsadilo
         }
         foreach ($this->seats as $no => $s) {
-            if (count($this->seats) > $target && $s['auto_bot']) {
+            if (count($this->seats) > $target && $s['auto_bot'] && !$running) {
                 $this->removeSeat($no);
             }
         }
@@ -255,9 +280,15 @@ final class Faraon
 
     // ------------------------------------------------------------------ rozdanie
 
-    private function start(): bool
+    /** Číslo kola pre prehliadač, každé kolo má iné. */
+    public function handId(): int
     {
-        $stake = (int)$this->t['entry'];
+        return $this->r['id'] * 1000 + $this->g['round'];
+    }
+
+    /** Miesta, ktoré môžu nastúpiť do hry s daným vkladom. */
+    private function payers(int $stake): array
+    {
         $nos = [];
         foreach ($this->ready() as $no) {
             if ($stake && !$this->seats[$no]['is_bot'] && $this->chipsOf($no) < $stake) {
@@ -266,6 +297,13 @@ final class Faraon
             }
             $nos[] = $no;
         }
+        return $nos;
+    }
+
+    private function start(): bool
+    {
+        $stake = (int)$this->t['entry'];
+        $nos = $this->payers($stake);
         if (count($nos) < 2 || !$this->humans($nos)) {
             return false;
         }
@@ -273,41 +311,94 @@ final class Faraon
             $this->storeRound();
             $this->forget();
         }
-        $dealer = self::after($this->t['dealer_seat'], $nos);
-        $deck = FaraonRules::deck();
-        $hands = $players = [];
+        $this->t['hand_no']++;
+        $this->r = [
+            'table_id' => $this->t['id'], 'round_no' => $this->t['hand_no'], 'stage' => 'play', 'state_enc' => '', 'stake' => $stake,
+            'pot' => 0, 'winner_id' => null, 'act_at' => 0, 'started_at' => intdiv($this->now, 1000), 'ended_at' => null,
+        ];
+        $this->r = ['id' => Db::insert('faraon', $this->r)] + $this->r;
+        $this->g = ['players' => [], 'size' => [], 'gone' => [], 'lost' => [], 'round' => 0];
         foreach ($nos as $no) {
-            $hands[$no] = array_splice($deck, 0, FaraonRules::HAND);
-            $players[$no] = $this->seats[$no]['user_id'];
+            $this->enter($no, FaraonRules::HAND);
         }
-        // Hra sa nezačína kartou so zvláštnym účinkom, taká ide dospodu balíčka.
+        $this->deal();
+        return true;
+    }
+
+    /** Zaplatí vklad a zaradí hráča do hry. */
+    private function enter(int $no, int $size): void
+    {
+        $uid = $this->seats[$no]['user_id'];
+        $stake = (int)$this->r['stake'];
+        Db::insert('faraon_players', ['round_id' => $this->r['id'], 'user_id' => $uid, 'seat_no' => $no]);
+        if ($stake && !$this->seats[$no]['is_bot']) {
+            Wallet::take($uid, $stake, 'faraon', $this->t['id']);
+        }
+        $this->r['pot'] += $stake;
+        $this->g['players'][$no] = $uid;
+        $this->g['size'][$no] = $size;
+        ksort($this->g['players']);
+    }
+
+    private function deal(): void
+    {
+        $nos = array_keys($this->g['players']);
+        $dealer = $this->t['dealer_seat'] = self::after($this->t['dealer_seat'], $nos);
+        $deck = FaraonRules::deck();
+        $hands = [];
+        foreach ($nos as $no) {
+            $hands[$no] = array_splice($deck, 0, $this->g['size'][$no]);
+        }
+        // Kolo sa nezačína kartou so zvláštnym účinkom, taká ide dospodu balíčka.
         foreach ($deck as $i => $c) {
             if (FaraonRules::plain($c)) {
                 break;
             }
         }
         $deck = [...array_slice($deck, $i + 1), ...array_slice($deck, 0, $i)];
-        $this->t['dealer_seat'] = $dealer;
-        $this->t['hand_no']++;
-        $this->r = [
-            'table_id' => $this->t['id'], 'round_no' => $this->t['hand_no'], 'stage' => 'play', 'state_enc' => '', 'stake' => $stake,
-            'pot' => $stake * count($nos), 'winner_id' => null, 'act_at' => 0, 'started_at' => intdiv($this->now, 1000), 'ended_at' => null,
-        ];
-        $this->r = ['id' => Db::insert('faraon', $this->r)] + $this->r;
-        foreach ($players as $no => $uid) {
-            Db::insert('faraon_players', ['round_id' => $this->r['id'], 'user_id' => $uid, 'seat_no' => $no]);
-            if ($stake && !$this->seats[$no]['is_bot']) {
-                Wallet::take($uid, $stake, 'faraon', $this->t['id']);
+        $this->g = [
+            'hands' => $hands, 'deck' => $deck, 'pile' => [$c], 'top' => $c, 'suit' => $c[1],
+            'take' => 0, 'skip' => 0, 'by' => 0, 'any' => false, 'out' => [], 'safe' => [], 'turn' => null, 'seq' => 0, 'n' => 0,
+            'dealer' => $dealer, 'log' => [], 'result' => null, 'round' => $this->g['round'] + 1,
+        ] + $this->g;
+        $this->r['stage'] = 'play';
+        $this->giveTurn(self::after($dealer, $nos), 1900);
+    }
+
+    /** Komu už nepatrí žiadna karta, ten z hry vypadáva. Pri stole ostáva sedieť a čaká na ďalšiu. */
+    private function eliminate(): void
+    {
+        $g = &$this->g;
+        foreach (array_keys($g['size'], 0, true) as $no) {
+            $uid = $g['players'][$no];
+            if (!$this->seats[$no]['is_bot']) {
+                Db::run('UPDATE poker_game_users SET faraon_played=faraon_played+1, faraon_net=faraon_net-? WHERE id=?', [$this->r['stake'], $uid]);
+            }
+            unset($g['players'][$no], $g['size'][$no], $g['hands'][$no]);
+            $g['lost'][] = $g['gone'][] = $uid;
+        }
+    }
+
+    /** Po prestávke rozdá ďalšie kolo. Kto si medzitým prisadol, vstúpi s toľkými kartami, koľko patrí najhoršiemu. */
+    private function nextRound(): void
+    {
+        $g = &$this->g;
+        if ($g['size'] && !$g['lost'] && min($g['size']) >= self::JOIN_MIN) {
+            $worst = min($g['size']);
+            foreach ($this->payers((int)$this->r['stake']) as $no) {
+                if (!isset($g['players'][$no]) && !in_array($this->seats[$no]['user_id'], $g['gone'], true)) {
+                    $this->enter($no, $worst);
+                }
             }
         }
-        $this->g = [
-            'players' => $players, 'hands' => $hands, 'deck' => $deck, 'pile' => [$c], 'top' => $c, 'suit' => $c[1],
-            'take' => 0, 'skip' => 0, 'by' => 0, 'any' => false, 'out' => [], 'turn' => null, 'seq' => 0, 'n' => 0,
-            'dealer' => $dealer, 'log' => [], 'result' => null,
-        ];
-        $this->changed = true;
-        $this->giveTurn(self::after($dealer, $nos), 1900);
-        return true;
+        $nos = array_keys($g['players']);
+        if (!$this->humans($nos)) {
+            $this->cancel();
+        } elseif (count($nos) === 1) {
+            $this->finish($nos[0]);
+        } else {
+            $this->deal();
+        }
     }
 
     private function chipsOf(int $no): int
@@ -323,7 +414,7 @@ final class Faraon
 
     private function playing(int $no): bool
     {
-        return $this->r && $this->r['stage'] === 'play' && $this->dealt($no);
+        return $this->r && $this->r['stage'] !== 'done' && $this->dealt($no);
     }
 
     // ------------------------------------------------------------------ ťahy
@@ -343,7 +434,8 @@ final class Faraon
         $s = $this->seats[$no];
         $stuck = $g['skip'] > 0 && !FaraonRules::leads($g['hands'][$no], $g);
         if ($s['is_bot']) {
-            $wait = $stuck ? 1100 : random_int(1200, 2300);
+            // Keď už ľudia dohrali, boti sa poponáhľajú.
+            $wait = !$this->humans($this->active()) ? random_int(550, 900) : ($stuck ? 1100 : random_int(1200, 2300));
         } else {
             // Kto nemá čím odpovedať na eso, stojí a nikoho nezdržuje.
             $wait = $stuck ? 1600 : ($s['sit_out'] ? 1500 : $this->t['turn_time'] * 1000);
@@ -355,18 +447,69 @@ final class Faraon
         $this->changed = true;
     }
 
-    /** Posunie ťah ďalej. Keď príde rad na hráča bez kariet, vyhral. */
-    private function advance(int $from): void
+    /** Hráči, ktorí kolo ešte nedohrali. */
+    private function active(): array
     {
-        $next = self::after($from, array_keys($this->g['players']));
-        if (in_array($next, $this->g['out'], true)) {
-            $this->finish($next);
+        return array_values(array_diff(array_keys($this->g['players']), $this->g['safe']));
+    }
+
+    /** Posunie ťah ďalej. Kto už nemá karty a rad príde na neho, toho červená sedma nevráti a kolo dohral. */
+    private function advance(int $no): void
+    {
+        $g = &$this->g;
+        while (count($this->active()) > 1) {
+            $no = self::after($no, array_keys($g['players']));
+            if ($g['skip'] > 0 && $no === $g['by']) {
+                $g['skip'] = 0; // esá zastavujú iba súperov
+            }
+            if (in_array($no, $g['out'], true)) {
+                $g['out'] = array_values(array_diff($g['out'], [$no]));
+                $this->safe($no);
+            } elseif (!in_array($no, $g['safe'], true)) {
+                $this->giveTurn($no);
+                return;
+            }
+        }
+        $this->endRound();
+    }
+
+    private function safe(int $no): void
+    {
+        $this->g['safe'][] = $no;
+        $this->log($no, 'safe', ['place' => count($this->g['safe'])]);
+    }
+
+    /** Karty ostali jedinému hráčovi, ten kolo prehral a nabudúce dostane o jednu menej. */
+    private function endRound(): void
+    {
+        $g = &$this->g;
+        $first = $g['safe'][0];
+        $loser = $this->active()[0];
+        $g['size'][$loser]--;
+        foreach ($g['players'] as $no => $uid) {
+            if (!$this->seats[$no]['is_bot']) {
+                Level::grant($uid, Level::HAND + ($no === $first ? Level::WIN : 0), $this->t['id']);
+            }
+        }
+        $champion = $this->champion();
+        if ($champion !== null) {
+            $this->finish($champion);
             return;
         }
-        if ($this->g['skip'] > 0 && $next === $this->g['by']) {
-            $this->g['skip'] = 0; // esá zastavujú iba súperov
-        }
-        $this->giveTurn($next);
+        $g['turn'] = null;
+        $g['result'] = ['seat' => $first, 'round' => true, 'loser' => $loser, 'left' => $g['size'][$loser]];
+        $this->r['stage'] = 'pause';
+        $this->r['act_at'] = $this->now + self::PAUSE;
+        $this->changed = true;
+        $this->say($first, 'win', 30);
+    }
+
+    /** Celkový víťaz hry, alebo null, keď sa hrá ďalšie kolo: posledný, komu ešte patria karty. */
+    private function champion(): ?int
+    {
+        $left = array_filter($this->g['size']);
+        // Keď vypadnú všetci ľudia, na dohrávanie botov sa nečaká a vyhráva ten s najviac kartami.
+        return count($left) > 1 && $this->humans(array_keys($left)) ? null : array_search(max($left), $left, true);
     }
 
     /** Vyloží karty jedného ťahu. */
@@ -415,11 +558,11 @@ final class Faraon
             }
         }
         if ($empty) {
-            $g['out'][] = $no;
             $this->log($no, 'out');
-            if (!$this->t['red_seven']) {
-                $this->finish($no);
-                return;
+            if ($this->t['red_seven']) {
+                $g['out'][] = $no;
+            } else {
+                $this->safe($no);
             }
         }
         $this->advance($no);
@@ -464,7 +607,7 @@ final class Faraon
     private function botTurn(int $no): void
     {
         $g = $this->g;
-        $next = self::after($no, array_keys($g['players']));
+        $next = self::after($no, $this->active());
         [$cards, $suit] = FaraonRules::choose($g['hands'][$no], $g, Bot::style($this->seats[$no]['username'])['stars'],
             count($g['hands'][$next]), $g['out'] && $this->t['red_seven']);
         $cards ? $this->lay($no, $cards, $suit) : $this->pass($no);
@@ -484,7 +627,7 @@ final class Faraon
         $stake = (int)$this->r['stake'];
         foreach ($this->g['players'] as $no => $uid) {
             $won = $no === $winner;
-            Db::run('UPDATE poker_game_faraon_players SET won=?, cards_left=? WHERE round_id=? AND user_id=?', [$won ? $pot : 0, count($this->g['hands'][$no]), $this->r['id'], $uid]);
+            Db::run('UPDATE poker_game_faraon_players SET won=?, cards_left=? WHERE round_id=? AND user_id=?', [$won ? $pot : 0, $this->g['size'][$no], $this->r['id'], $uid]);
             if ($this->seats[$no]['is_bot']) {
                 continue;
             }
@@ -492,18 +635,17 @@ final class Faraon
                 Wallet::add($uid, $pot, 'faraon_win', $this->t['id']);
             }
             Db::run('UPDATE poker_game_users SET faraon_played=faraon_played+1, faraon_won=faraon_won+?, faraon_net=faraon_net+? WHERE id=?', [$won ? 1 : 0, ($won ? $pot : 0) - $stake, $uid]);
-            Level::grant($uid, Level::HAND + ($won ? Level::WIN : 0), $this->t['id']);
         }
         $this->r['winner_id'] = $this->g['players'][$winner];
         $this->end(['seat' => $winner, 'amount' => $pot], 7000);
         $this->say($winner, 'win', 45);
     }
 
-    /** Vráti vklady všetkým, ktorí ešte hrajú, a hru ukončí bez víťaza. */
+    /** Vráti vklady všetkým, ktorí ešte nevypadli, a hru ukončí bez víťaza. */
     private function cancel(): void
     {
         foreach ($this->g['players'] as $no => $uid) {
-            if (!$this->seats[$no]['is_bot']) {
+            if (!$this->seats[$no]['is_bot'] && $this->g['size'][$no] > 0) {
                 Wallet::add($uid, (int)$this->r['stake'], 'faraon_back', $this->t['id']);
             }
         }
@@ -527,7 +669,7 @@ final class Faraon
     public function act(int $userId, string $cards, string $suit, int $roundId, int $seq): void
     {
         $no = $this->mySeat($userId);
-        if (!$this->r || $this->r['id'] !== $roundId || $this->g['turn'] !== $no || $this->g['seq'] !== $seq) {
+        if (!$this->r || $this->r['stage'] !== 'play' || $this->handId() !== $roundId || $this->g['turn'] !== $no || $this->g['seq'] !== $seq) {
             throw new GameError('Tento ťah už neplatí, hra medzitým pokročila.');
         }
         $this->seats[$no]['missed'] = 0;
@@ -581,6 +723,8 @@ final class Faraon
         foreach (Db::all('SELECT * FROM poker_game_queue WHERE table_id=? ORDER BY created_at, user_id', [$this->t['id']]) as $q) {
             $free = array_values(array_filter(range(1, $this->t['max_seats']), fn($n) => !isset($this->seats[$n])));
             $bots = array_keys(array_filter($this->seats, static fn($s) => (bool)$s['is_bot']));
+            // Človek vystrieda bota, ktorý nehrá alebo sa mu darí najmenej.
+            usort($bots, fn($a, $b) => ($this->g['size'][$a] ?? 0) <=> ($this->g['size'][$b] ?? 0));
             $no = $free[0] ?? $bots[0] ?? null;
             $valid = $q['seen_at'] >= $sec - self::WAIT_GONE && $this->seatOf($q['user_id']) === null && self::seatsTaken($q['user_id']) < 3;
             if ($valid && $no === null) {
@@ -639,19 +783,26 @@ final class Faraon
         $uid = $g['players'][$no];
         $turn = $g['turn'];
         if (!$this->seats[$no]['is_bot']) {
-            Db::run('UPDATE poker_game_faraon_players SET cards_left=? WHERE round_id=? AND user_id=?', [count($g['hands'][$no]), $this->r['id'], $uid]);
+            Db::run('UPDATE poker_game_faraon_players SET cards_left=? WHERE round_id=? AND user_id=?', [$g['size'][$no], $this->r['id'], $uid]);
             Db::run('UPDATE poker_game_users SET faraon_played=faraon_played+1, faraon_net=faraon_net-? WHERE id=?', [$this->r['stake'], $uid]);
+        } elseif ($g['size'][$no] > 0) {
+            $this->r['pot'] -= $this->r['stake']; // vklad bota nie je od nikoho, preto odíde s ním
         }
+        $g['gone'][] = $uid;
         $g['deck'] = FaraonRules::shuffle([...$g['deck'], ...$g['hands'][$no]]);
-        unset($g['players'][$no], $g['hands'][$no]);
+        unset($g['players'][$no], $g['hands'][$no], $g['size'][$no]);
         $g['out'] = array_values(array_diff($g['out'], [$no]));
+        $g['safe'] = array_values(array_diff($g['safe'], [$no]));
         $this->log($no, 'leave', ['name' => $this->seats[$no]['username']]);
+        if ($this->r['stage'] === 'pause') {
+            return; // o ďalšom rozhodne nextRound()
+        }
         $left = array_keys($g['players']);
         if (!$this->humans($left)) {
             $this->cancel();
         } elseif (count($left) === 1) {
             $this->finish($left[0]);
-        } elseif ($turn === $no) {
+        } elseif ($turn === $no || count($this->active()) < 2) {
             $this->advance($no);
         }
     }
@@ -713,7 +864,7 @@ final class Faraon
     {
         Db::tx(static function () use ($tableId): void {
             $e = new self($tableId);
-            if ($e->r && $e->r['stage'] === 'play') {
+            if ($e->r && $e->r['stage'] !== 'done') {
                 $e->cancel();
             }
             if ($e->r) {
