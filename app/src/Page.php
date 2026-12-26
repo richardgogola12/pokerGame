@@ -18,7 +18,7 @@ final class Page
     /** Znak farby sedmových kariet: c, z, l alebo g. */
     public static function suit(string $s, string $class = ''): string
     {
-        return '<svg class="' . e($class) . '" aria-hidden="true"><use href="' . self::asset('img/karty.svg') . '#k-' . e($s) . '"></use></svg>';
+        return '<img class="' . e($class) . '" src="' . e(self::asset('img/karty/' . $s . '.png')) . '" alt="">';
     }
 
     /** Hra, ktorej sa stránka týka: z adresy, inak posledná vybraná. */

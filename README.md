@@ -5,7 +5,7 @@ Texas Hold'em a slovenská kartová hra faraón pre viacerých hráčov v prehli
 ## Čo hra vie
 
 - výber hry po prihlásení, žetóny, priatelia a úroveň sú spoločné
-- faraón pre 2 až 5 hráčov so sedmovými kartami, botmi a vlastným rebríčkom (`Faraon.php`, `FaraonRules.php`, `assets/js/faraon.js`, karty kreslí `tools/karty.py`)
+- faraón pre 2 až 5 hráčov so sedmovými kartami, botmi a vlastným rebríčkom (`Faraon.php`, `FaraonRules.php`, `assets/js/faraon.js`, obrázky kariet v `assets/img/karty`)
 - stoly pre 2 až 9 hráčov, verejné alebo súkromné s odkazom a voliteľným heslom
 - blindy, navyšovanie, all-in, hlavný a vedľajšie banky, delenie banku, časový limit na ťah
 - žetóny s vkladom, dokúpením, denníkom pohybov a žetónmi zadarmo každé 4 hodiny

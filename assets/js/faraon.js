@@ -1,7 +1,8 @@
 /* Faraón pri hernom stole. Kreslí karty v ruke, kôpku a balíček, zvyšok stola je spoločný s pokrom. */
 'use strict';
 (() => {
-  const { h, num, chips, art, sevenCard, sevenName, suitName } = UI;
+  const { h, num, chips, art, sevenCard, sevenName, suitName, loadSevens } = UI;
+  const deckArt = loadSevens(); // odkaz drží obrázky v pamäti
   const { play, SOUND, tone, sweep, noise, calm, stage } = Stage;
   const $ = id => document.getElementById(id);
   const RANKS = '789TDHKA', SUITS = 'czlg';
@@ -101,7 +102,7 @@
       const top = hd.pile[hd.pile.length - 1], badge = $('suit');
       badge.hidden = hd.stage === 'done' || !(hd.take || hd.any || hd.suit !== top[1] || top[0] === 'H');
       badge.className = 'suit-badge' + (hd.take ? ' take' : '');
-      badge.replaceChildren(...(hd.take ? [h('b', '', '+' + hd.take)] : hd.any ? [h('span', '', 'hocičo')] : [art('k-' + hd.suit), h('span', '', suitName(hd.suit))]));
+      badge.replaceChildren(...(hd.take ? [h('b', '', '+' + hd.take)] : hd.any ? [h('span', '', 'hocičo')] : [art(hd.suit), h('span', '', suitName(hd.suit))]));
       const can = !!S.legal && !hd.skip;
       $('deck').classList.toggle('can', can);
       $('deck-count').textContent = hd.deck;
@@ -272,7 +273,7 @@
         const row = h('div', 'suits');
         for (const s of SUITS) {
           const b = button('suit-pick', '', '', () => lay(s));
-          b.replaceChildren(art('k-' + s), h('span', '', suitName(s)));
+          b.replaceChildren(art(s), h('span', '', suitName(s)));
           b.setAttribute('aria-label', `Zmeniť na ${suitName(s)}`);
           row.append(b);
         }

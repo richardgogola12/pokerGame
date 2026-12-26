@@ -54,14 +54,20 @@ const UI = (() => {
   const SK_RANKS = { 7: ['sedma', 0], 8: ['osma', 0], 9: ['deviatka', 0], T: ['desiatka', 0], D: ['dolník', 1], H: ['horník', 1], K: ['kráľ', 1], A: ['eso', 2] };
   const sevenName = c => `${SK_SUITS[c[1]][SK_RANKS[c[0]][1]]} ${SK_RANKS[c[0]][0]}`;
   const suitName = s => SK_SUITS[s][3];
+  /** Obrázok sedmovej karty (Dz) alebo znaku farby (z). */
   function art(id, cls = '') {
-    const s = icon(id, cls);
-    s.firstChild.setAttribute('href', `assets/img/karty.svg?v=${encodeURIComponent(version)}#${id}`);
+    const s = h('img', cls);
+    s.src = `assets/img/karty/${id}.png?v=${encodeURIComponent(version)}`;
+    s.alt = '';
+    s.draggable = false;
     return s;
   }
+  const SEVENS = Object.keys(SK_SUITS).flatMap(s => Object.keys(SK_RANKS).map(r => r + s));
+  /** Načíta celú sadu vopred, aby sa karty pri hre neobjavovali prázdne. */
+  const loadSevens = () => SEVENS.map(c => art(c));
   function sevenCard(code) {
     if (!code) return card(null);
-    const c = h('span', `card-p sk ${code[1]}`, art('k-' + code, 'art'), h('i', '', code[0] === 'T' ? '10' : code[0]), art('k-' + code[1], 'pip'));
+    const c = h('span', `card-p sk ${code[1]}`, art(code, 'art'));
     c.dataset.code = code;
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', sevenName(code));
@@ -227,5 +233,5 @@ const UI = (() => {
     pad();
   }
 
-  return { h, icon, num, short, card, chips, toast, api, say, copy, art, sevenCard, sevenName, suitName };
+  return { h, icon, num, short, card, chips, toast, api, say, copy, art, sevenCard, sevenName, suitName, loadSevens };
 })();
