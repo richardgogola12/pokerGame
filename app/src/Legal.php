@@ -127,17 +127,17 @@ final class Legal
   <div class="table-responsive"><table class="table legal-table"><thead><tr><th>Údaje</th><th>Načo</th><th>Právny základ</th><th>Ako dlho</th></tr></thead><tbody>
     <tr><td>Prihlasovacie meno, odtlačok hesla a záchranného kódu, postavička, vzhľad stola, čas vytvorenia a poslednej návštevy</td><td>Vedenie účtu a prihlásenie</td><td>Plnenie zmluvy, teda podmienok používania</td><td>Do zmazania účtu</td></tr>
     <tr><td>Odohrané hry a ťahy, žetóny a ich pohyby, štatistiky, úroveň, výsledky, stoly, ktoré ste založili alebo navštívili</td><td>Hra, história, prehrávanie, rebríček</td><td>Plnenie zmluvy</td><td>Do zmazania účtu. Odohrané hry potom ostanú bez vášho mena, aby ich nestratili ostatní.</td></tr>
-    <tr><td>Správy, reakcie a tipy pri stole</td><td>Rozhovor hráčov</td><td>Plnenie zmluvy</td><td>Do zmazania účtu</td></tr>
+    <tr><td>Správy, reakcie a tipy pri stole</td><td>Rozhovor hráčov</td><td>Plnenie zmluvy</td><td>30 dní, najdlhšie do zmazania účtu</td></tr>
     <tr><td>Čo v hrách napíšete alebo zvolíte: slová, otázky, odpovede, hlasy a tipy, napríklad v hrách Slovný futbal, Kto je špión alebo Meno, mesto, zviera, vec</td><td>Priebeh a vyhodnotenie hry</td><td>Plnenie zmluvy</td><td>Zašifrované do začiatku ďalšej hry pri tom stole alebo do jeho zatvorenia. Krátky výsledok, napríklad najdlhšie slovo, do zmazania účtu.</td></tr>
     <tr><td>Kresby v hre Kreslenie</td><td>Priebeh kola</td><td>Plnenie zmluvy</td><td>Iba počas hry, zvyšky sa zmažú pri ďalšej hre</td></tr>
-    <tr><td>Priatelia, žiadosti a pozvánky</td><td>Hra s kamarátmi</td><td>Plnenie zmluvy</td><td>Do odstránenia alebo do zmazania účtu</td></tr>
-    <tr><td>Prihlásené zariadenia: odtlačok prihlásenia, odtlačok IP adresy, názov prehliadača a čas</td><td>Udržanie prihlásenia a jeho ochrana</td><td>Plnenie zmluvy a oprávnený záujem na bezpečnosti</td><td>Do odhlásenia, najviac 180 dní od poslednej návštevy</td></tr>
-    <tr><td>Bezpečnostný denník: neúspešné prihlásenia so zadaným menom, zmeny hesla, zmazanie účtu, zásahy správcu, odtlačok IP adresy</td><td>Ochrana účtov pred útokmi</td><td>Oprávnený záujem na bezpečnosti</td><td>180 dní</td></tr>
+    <tr><td>Priatelia, žiadosti o priateľstvo a pozvánky k stolu</td><td>Hra s kamarátmi</td><td>Plnenie zmluvy</td><td>Do odstránenia alebo do zmazania účtu, pozvánky najviac 7 dní</td></tr>
+    <tr><td>Prihlásené zariadenia: odtlačok prihlásenia, čas prihlásenia, poslednej návštevy a konca platnosti</td><td>Udržanie prihlásenia a jeho ochrana</td><td>Plnenie zmluvy a oprávnený záujem na bezpečnosti</td><td>Do odhlásenia, najviac 180 dní od poslednej návštevy</td></tr>
+    <tr><td>Bezpečnostný denník: neúspešné prihlásenia do existujúcich účtov, zmeny hesla, zmazanie účtu, zásahy správcu</td><td>Ochrana účtov pred útokmi</td><td>Oprávnený záujem na bezpečnosti</td><td>180 dní, vaše meno sa z neho odstráni so zmazaním účtu</td></tr>
     <tr><td>Počítadlá pokusov s odtlačkom IP adresy alebo účtu</td><td>Obrana proti hádaniu hesla a preťaženiu</td><td>Oprávnený záujem na bezpečnosti</td><td>Približne 1 deň</td></tr>
     <tr><td>Adresa odberu upozornení a jej kľúče</td><td>Upozornenia na zariadení</td><td>Váš súhlas, ktorý dáte ich zapnutím</td><td>Do vypnutia upozornení alebo do zmazania účtu</td></tr>
     <tr><td>Záznam o voľbe cookies: náhodný identifikátor, voľba a čas</td><td>Preukázanie súhlasu</td><td>Zákonná povinnosť preukázať súhlas</td><td>12 mesiacov</td></tr>
   </tbody></table></div>
-  <p>Heslo a IP adresu neukladáme v čitateľnej podobe, v databáze sú iba ich odtlačky. Staré záznamy sa mažú priebežne pri ďalších prihláseniach a návštevách, takže výmaz sa môže o niečo oneskoriť. Bez mena a hesla účet vytvoriť nemožno, všetko ostatné vzniká až tým, že hráte. O vás nerozhoduje automat s právnymi následkami ani vás neprofilujeme.</p>
+  <p>Heslo a IP adresu neukladáme v čitateľnej podobe. Odtlačok IP adresy je iba v počítadlách pokusov. Staré záznamy sa mažú priebežne pri ďalších prihláseniach a návštevách, takže výmaz sa môže o niečo oneskoriť. Bez mena a hesla účet vytvoriť nemožno, všetko ostatné vzniká až tým, že hráte. O vás nerozhoduje automat s právnymi následkami ani vás neprofilujeme.</p>
   <h2>Kto údaje uvidí</h2>
   <ul>
     <li><b>Ostatní hráči:</b> meno, postavičku, úroveň, výsledky v rebríčku, hru pri spoločnom stole vrátane toho, čo v nej napíšete alebo nakreslíte, a správy v chate. Priatelia vidia aj to, či ste práve online.</li>

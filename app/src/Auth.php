@@ -237,6 +237,7 @@ final class Auth
             }
             // Pri hádzaní po hráčovi je jeho meno v správe toho, kto hodil.
             Db::run("DELETE FROM poker_game_chat WHERE kind='throw' AND SUBSTRING_INDEX(message, ' ', -1)=?", [$name]);
+            Db::run("UPDATE poker_game_audit SET detail='' WHERE detail=? OR LEFT(detail, CHAR_LENGTH(?) + 1)=CONCAT(?, ' ')", [$name, $name, $name]);
             Db::run("UPDATE poker_game_round_players SET note='' WHERE user_id=?", [$id]);
             Db::run('DELETE FROM poker_game_friends WHERE user_a=? OR user_b=?', [$id, $id]);
             Db::run('DELETE FROM poker_game_invites WHERE from_id=? OR to_id=?', [$id, $id]);
