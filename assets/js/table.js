@@ -42,21 +42,38 @@
   }
 
   /* ------------------------------------------------------------ sieť */
-  let timer = 0, fails = 0;
+  /* Server s odpoveďou počká, kým sa pri stole niečo stane, takže ťah druhého hráča príde hneď.
+     Keď čakanie nejde alebo hosting pri ňom nestíha, prehliadač sa na chvíľu vráti k častým otázkam. */
+  let timer = 0, fails = 0, turn = 0, stop = null;
+  let slow = 0, askUntil = 0;
   async function poll() {
     clearTimeout(timer);
+    if (stop) stop.abort();
+    const mine = ++turn, ctl = stop = new AbortController();
+    const wait = !document.hidden && S && performance.now() > askUntil;
+    const from = performance.now(), limit = setTimeout(() => ctl.abort(), 12000);
+    let next = 0;
     try {
-      const d = await api('state', null, { t: code, v: S ? S.v : 0, chat: chatId, ...(document.hidden ? { h: 1 } : {}), ...(game && game.query ? game.query() : {}) });
+      const d = await api('state', null, { t: code, v: S ? S.v : 0, chat: chatId, ...(document.hidden ? { h: 1 } : wait ? { w: 1 } : {}), ...(game && game.query ? game.query() : {}) }, ctl.signal);
+      if (mine !== turn) return;
       fails = 0;
       $('offline').hidden = true;
-      if (!d.same) apply(d);
+      if (!d.same && !(S && d.v === S.v)) apply(d);
       if (game && game.data) game.data(d);
+      if (wait) {
+        const waited = d.waited || 0;
+        slow = performance.now() - from - waited > 1500 ? slow + 1 : 0;
+        if (slow > 2) { slow = 0; askUntil = performance.now() + 120000; }
+        if (!d.same || waited > 150 || (d.ink && d.ink.data)) next = 40;
+      }
     } catch (e) {
+      if (mine !== turn) return;
       if (e.game && e.status < 500 && e.status !== 401) { $('offline').textContent = e.message; $('offline').hidden = false; timer = setTimeout(poll, 15000); return; }
       if (++fails > 1) $('offline').hidden = false;
-    }
+      if (wait) askUntil = performance.now() + 20000;
+    } finally { clearTimeout(limit); }
     const active = S && S.hand;
-    timer = setTimeout(poll, fails ? Math.min(8000, 1000 * fails) : document.hidden ? 4000 : active ? (game && game.pace ? game.pace() : 900) : 1800);
+    timer = setTimeout(poll, fails ? Math.min(8000, 1000 * fails) : document.hidden ? 4000 : next || (active ? (game && game.pace ? game.pace() : 900) : 1800));
   }
   document.addEventListener('visibilitychange', () => {
     keepAwake();

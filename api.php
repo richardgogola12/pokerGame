@@ -52,28 +52,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($do !== 'state') {
         reply(['error' => 'Neznáma požiadavka.'], 404);
     }
-    $t = $openTable(query('t'));
-    $seat = Db::one('SELECT id, last_seen_at, visible_at FROM poker_game_seats WHERE table_id=? AND user_id=?', [$t['id'], $uid]);
     $visible = query('h') !== '1';
-    if (!$seat) {
-        Db::run('UPDATE poker_game_queue SET seen_at=? WHERE table_id=? AND user_id=?', [time(), $t['id'], $uid]);
-    }
-    $idle = $seat ? time() - $seat['last_seen_at'] : 0;
-    if ($idle > 25 || ($t['due_at'] > 0 && $t['due_at'] <= microtime(true) * 1000)) {
-        Tables::engine($t)::run($t['id'], static fn(object $e) => $e->seen($uid, $visible));
-        if ($idle > 25) {
-            Db::run('UPDATE poker_game_tables SET version=version+1 WHERE id=?', [$t['id']]);
+    // S parametrom w prehliadač počká na odpoveď, kým sa pri stole niečo nezmení. Druhý prechod je po čakaní.
+    for ($wait = $visible && query('w') === '1', $waited = null; ; $wait = false) {
+        $code = query('t');
+        $t = $openTable($code);
+        $mark = Live::mark($t['id']);
+        $t = $wait ? $openTable($code) : $t;
+        $seat = Db::one('SELECT id, last_seen_at, visible_at FROM poker_game_seats WHERE table_id=? AND user_id=?', [$t['id'], $uid]);
+        if (!$seat) {
+            Db::run('UPDATE poker_game_queue SET seen_at=? WHERE table_id=? AND user_id=?', [time(), $t['id'], $uid]);
         }
-        $t = $openTable($t['code']);
-    } elseif ($seat && ($idle > 8 || ($visible ? $seat['visible_at'] < time() - 5 : $seat['visible_at'] > 0))) {
-        Db::run('UPDATE poker_game_seats SET last_seen_at=?, visible_at=? WHERE id=?', [time(), $visible ? time() : 0, $seat['id']]);
+        $idle = $seat ? time() - $seat['last_seen_at'] : 0;
+        if ($idle > 25 || ($t['due_at'] > 0 && $t['due_at'] <= microtime(true) * 1000)) {
+            $before = $t['version'];
+            Tables::engine($t)::run($t['id'], static fn(object $e) => $e->seen($uid, $visible));
+            if ($idle > 25) {
+                Db::run('UPDATE poker_game_tables SET version=version+1 WHERE id=?', [$t['id']]);
+            }
+            // Značka vždy pred čítaním stola, inak by sa medzitým mohla stratiť zmena od iného hráča.
+            if ((int)Db::value('SELECT version FROM poker_game_tables WHERE id=?', [$t['id']]) !== $before) {
+                $mark = Live::changed($t['id']);
+            }
+            $t = $openTable($code);
+        } elseif ($seat && ($idle > 8 || ($visible ? $seat['visible_at'] < time() - 5 : $seat['visible_at'] > 0))) {
+            Db::run('UPDATE poker_game_seats SET last_seen_at=?, visible_at=? WHERE id=?', [time(), $visible ? time() : 0, $seat['id']]);
+        }
+        // Pri kreslení prehliadač posiela, po ktorý kúsok kresbu má.
+        $since = max(0, (int)query('ink'));
+        $ink = $t['kind'] === 'kreslenie' && query('ink') !== '' ? ['ink' => Kreslenie::sheet($t['id'], (int)query('hand'), $since)] : [];
+        if (query('v') !== (string)$t['version']) {
+            reply(Tables::engine($t)::view($t['id'], $user, max(0, (int)query('chat'))) + $ink + ['waited' => $waited]);
+        }
+        if (!$wait || ($ink && $ink['ink']['last'] > $since)) {
+            reply(['same' => true, 'waited' => $waited] + $ink);
+        }
+        $from = microtime(true);
+        $waited = Live::wait($t['id'], $mark, (int)$t['due_at']) ? (int)round((microtime(true) - $from) * 1000) : null;
+        if ($waited === null) {
+            reply(['same' => true, 'waited' => null] + $ink);
+        }
     }
-    // Pri kreslení prehliadač posiela, po ktorý kúsok kresbu má.
-    $ink = $t['kind'] === 'kreslenie' && query('ink') !== '' ? ['ink' => Kreslenie::sheet($t['id'], (int)query('hand'), max(0, (int)query('ink')))] : [];
-    if (query('v') === (string)$t['version']) {
-        reply(['same' => true] + $ink);
-    }
-    reply(Tables::engine($t)::view($t['id'], $user, max(0, (int)query('chat'))) + $ink);
 }
 
 // ---------------------------------------------------------------- zmeny
@@ -97,6 +116,7 @@ if ($do === 'ink') {
         throw new GameError('Pri tomto stole sa nekreslí.');
     }
     Kreslenie::ink($t['id'], $uid, (int)($in['hand'] ?? 0), (string)($in['data'] ?? ''));
+    Live::changed($t['id']);
     reply(['ok' => true]);
 }
 Security::throttle("api|$uid", 60, 20, 'Príliš veľa ťahov naraz. Chvíľu počkajte.');
@@ -142,6 +162,7 @@ if ($do === 'close') {
         throw new GameError('Stôl môže zatvoriť iba ten, kto ho založil.');
     }
     $game::close($t['id']);
+    Live::changed($t['id']);
     reply(['closed' => true]);
 }
 
@@ -206,6 +227,7 @@ if ($do === 'chat') {
         return $r;
     });
 }
+Live::changed($t['id']);
 $state = $game::view($t['id'], $user, max(0, (int)($in['chat'] ?? 0)));
 if ($do === 'leave') {
     $state['left'] = $result;

@@ -136,7 +136,8 @@ final class Auth
 
         $u = Db::one('SELECT id, pass_hash, is_banned FROM poker_game_users WHERE username=? AND is_bot=0', [$username]);
         if (!self::verify($password, $u['pass_hash'] ?? null)) {
-            Security::audit('login_fail', $username);
+            // Do mena sa dá omylom napísať heslo, preto sa neznáme meno neukladá.
+            Security::audit('login_fail', $u ? $username : '');
             throw new GameError('Meno alebo heslo nesedí.');
         }
         if ($u['is_banned']) {
@@ -170,8 +171,7 @@ final class Auth
         $token = bin2hex(random_bytes(32));
         $now = time();
         Db::insert('sessions', [
-            'token_hash' => hash('sha256', $token), 'user_id' => $userId, 'ip_hash' => Security::ipHash(),
-            'user_agent' => mb_substr(mb_scrub((string)($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 190),
+            'token_hash' => hash('sha256', $token), 'user_id' => $userId, 'ip_hash' => '',
             'created_at' => $now, 'last_seen_at' => $now, 'expires_at' => $now + ($remember ? self::REMEMBER : self::SHORT),
         ]);
         // Bez zapamätania cookie zanikne zatvorením prehliadača.
@@ -182,6 +182,9 @@ final class Auth
         Db::run('DELETE FROM poker_game_sessions WHERE expires_at<?', [$now]);
         Db::run('DELETE FROM poker_game_throttle WHERE window_start<?', [$now - 86400]);
         Db::run('DELETE FROM poker_game_audit WHERE created_at<?', [$now - 180 * 86400]);
+        Db::run('DELETE FROM poker_game_chat WHERE created_at<?', [$now - 30 * 86400]);
+        Db::run('DELETE FROM poker_game_invites WHERE created_at<?', [$now - 7 * 86400]);
+        Live::clean();
     }
 
     public static function logout(): void

@@ -36,6 +36,14 @@ final class Db
         return self::$pdo;
     }
 
+    /** Uvoľní pripojenie, ďalší dotaz si otvorí nové. */
+    public static function close(): void
+    {
+        if (self::$pdo && !self::$pdo->inTransaction()) {
+            self::$pdo = null;
+        }
+    }
+
     public static function run(string $sql, array $args = []): PDOStatement
     {
         $st = self::pdo()->prepare($sql);
