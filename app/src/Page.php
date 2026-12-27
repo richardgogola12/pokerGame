@@ -55,7 +55,7 @@ final class Page
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1<?= $cover ?>">
   <title><?= e($title) ?> | <?= Tables::GAMES[$user['game'] ?? 'poker'] ?> s kamarátmi</title>
-  <meta name="description" content="Poker, faraón a krížová sedma o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
+  <meta name="description" content="Poker, faraón, krížová sedma, blackjack a ďalšie hry o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
   <meta name="theme-color" content="#2a111b">
   <meta name="csrf" content="<?= $csrf ?>">
   <meta name="version" content="<?= e(VERSION) ?>">
@@ -87,7 +87,7 @@ final class Page
         ?>
 <nav class="navbar navbar-expand-md topbar" aria-label="Hlavná navigácia">
   <div class="container">
-    <a class="navbar-brand" href="lobby.php"><?= ($user['game'] === 'poker' ? self::icon('s-s', 'brand-mark') : self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark')) . ' ' . Tables::GAMES[$user['game']] ?></a>
+    <a class="navbar-brand" href="lobby.php"><?= (in_array($user['game'], ['faraon', 'sedma'], true) ? self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark') : self::icon('s-s', 'brand-mark')) . ' ' . Tables::GAMES[$user['game']] ?></a>
     <a class="wallet order-md-3" href="profile.php" title="Môj účet">
       <?= self::avatar($user['avatar']) ?>
       <span><span class="wallet-name"><?= e($user['username']) ?></span><b data-wallet><?= chips($user['chips']) ?></b></span>

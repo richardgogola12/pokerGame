@@ -228,8 +228,8 @@ const Stage = (() => {
       k.addEventListener('click', () => { if (k.dataset.sure) on.kick(s.no); else { k.dataset.sure = '1'; toast(`Ťuknite ešte raz a ${s.name} odíde od stola.`); setTimeout(() => delete k.dataset.sure, 4000); } });
       who.append(k);
     }
-    const state = s.gone ? 'Odišiel hráč' : s.leaving ? 'Odchádza' : s.sitOut ? (s.stack || S.tour ? 'Pauza' : 'Bez žetónov') : s.away ? 'Odpojený' : S.tour && S.tour.state === 'wait' ? 'Pripravený' : num(s.stack);
-    const plate = h('div', 'plate', h('span', 'nm', s.name), h('span', 'st', game ? game.state(s) : state), game && game.tally(s));
+    const state = game ? game.state(s) : s.gone ? 'Odišiel hráč' : s.leaving ? 'Odchádza' : s.sitOut ? (s.stack || S.tour ? 'Pauza' : 'Bez žetónov') : s.away ? 'Odpojený' : S.tour && S.tour.state === 'wait' ? 'Pripravený' : num(s.stack);
+    const plate = h('div', 'plate', h('span', 'nm', s.name), h('span', 'st', state), game && game.tally(s));
     if (on.person && !hero && !s.gone) {
       plate.tabIndex = 0; plate.setAttribute('role', 'button');
       plate.setAttribute('aria-label', `${s.name}, ${state}. Zobraziť hráča`);

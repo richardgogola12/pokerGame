@@ -6,7 +6,11 @@ defined('POKER') or exit;
 final class Tables
 {
     /** Hry, z ktorých si hráč vyberá. */
-    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma'];
+    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack'];
+    /** Názov hry v 4. páde („zahrať si …“). */
+    public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack'];
+    /** Hry so spoločným základom RoomGame. */
+    public const ROOMS = ['blackjack' => Blackjack::class];
     public const BLINDS = [5, 10, 25, 50, 100, 500];
     public const ENTRIES = [0, 100, 500, 1000, 2500, 5000];
     public const LEVEL_MINUTES = [2, 3, 5, 10];
@@ -25,13 +29,13 @@ final class Tables
         }
         $seats = $kind === 'sedma' ? Sedma::SEATS : (int)($in['seats'] ?? 0);
         $turn = (int)($in['turn'] ?? 0);
-        if (!in_array($turn, self::TURN_TIMES, true) || $seats < 2 || $seats > 9) {
+        if (!in_array($turn, self::TURN_TIMES, true) || $seats < 1 || $seats > 9) {
             throw new GameError('Skontrolujte nastavenie stola.');
         }
         $row = ['fun' => empty($in['fun']) ? 0 : 1, 'name' => $name, 'max_seats' => $seats, 'turn_time' => $turn, 'is_private' => empty($in['private']) ? 0 : 1];
         if ($kind === 'faraon') {
             $stake = (int)($in['stake'] ?? -1);
-            if (!in_array($stake, Faraon::STAKES, true) || $seats > Faraon::MAX_SEATS) {
+            if (!in_array($stake, Faraon::STAKES, true) || $seats < 2 || $seats > Faraon::MAX_SEATS) {
                 throw new GameError('Skontrolujte vklad a počet miest.');
             }
             return $row + ['entry' => $stake, 'red_seven' => empty($in['red']) ? 0 : 1, 'green_jack' => empty($in['green']) ? 0 : 1, 'auto_bots' => empty($in['bots']) ? 0 : 1];
@@ -43,6 +47,12 @@ final class Tables
                 throw new GameError('Skontrolujte vklad a dĺžku hry.');
             }
             return ['max_seats' => Sedma::SEATS, 'entry' => $stake, 'goal' => $goal, 'auto_bots' => empty($in['bots']) ? 0 : 1] + $row;
+        }
+        if (isset(self::ROOMS[$kind])) {
+            return (self::ROOMS[$kind])::settings($in, $row);
+        }
+        if ($seats < 2) {
+            throw new GameError('Skontrolujte nastavenie stola.');
         }
         if ($tour) {
             $row['level_minutes'] = (int)($in['level'] ?? 0);
@@ -70,6 +80,7 @@ final class Tables
         $faraon = $game === 'faraon';
         $sedma = $game === 'sedma';
         $poker = $game === 'poker';
+        $room = self::ROOMS[$game] ?? null;
         $select = static function (string $id, string $label, array $options, int $value, string $cols): void {
             echo "<div class=\"$cols\"><label class=\"form-label\" for=\"f-$id\">$label</label><select class=\"form-select\" id=\"f-$id\" name=\"$id\">";
             foreach ($options as $v => $text) {
@@ -94,14 +105,14 @@ final class Tables
         }
         if (!$poker) {
             echo '<div class="row g-3">';
-            $select('stake', 'Vklad každého hráča na celú hru', $map(Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? 100, 'col-12');
+            $select('stake', $game === 'blackjack' ? 'Najnižšia stávka, najvyššia je jej dvadsaťnásobok' : 'Vklad každého hráča na celú hru', $map($room ? $room::STAKES : Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? 100, 'col-12');
             echo '</div>';
         }
         echo '<div class="row g-3">';
         if ($sedma) {
             $select('goal', 'Hrá sa do', $map(Sedma::GOALS, static fn($n) => $n === 1 ? 'jedného rozdania' : "$n bodov hry"), $t['goal'] ?? 3, 'col-6');
         } else {
-            $select('seats', 'Miest', $map(range(2, $faraon ? Faraon::MAX_SEATS : 9), 'strval'), $t['max_seats'] ?? ($faraon ? 4 : 6), 'col-6');
+            $select('seats', 'Miest', $map(range($room ? $room::MIN_SEATS : 2, $room ? $room::MAX_SEATS : ($faraon ? Faraon::MAX_SEATS : 9)), 'strval'), $t['max_seats'] ?? ($faraon || $room ? 4 : 6), 'col-6');
         }
         $select('turn', 'Čas na ťah', $map(self::TURN_TIMES, static fn($s) => "$s s"), $t['turn_time'] ?? 30, 'col-6');
         echo '</div>';
@@ -115,6 +126,8 @@ final class Tables
             $switch('bots', 'auto_bots', 'Dopĺňať botov, aby bolo obsadených aspoň 60 % miest');
         } elseif ($sedma) {
             $switch('bots', 'auto_bots', 'Chýbajúcich hráčov nahradiť botmi. Keď je to vypnuté, hra počká na štyroch ľudí');
+        } elseif ($room) {
+            $switch('bots', 'auto_bots', 'Dopĺňať botov, aby bolo obsadených aspoň 60 % miest');
         } elseif (!$tour) {
             echo '<div class="row g-3" data-only="cash">';
             $select('bomb', 'Bomb pot, všetci vložia a ide sa rovno na flop', $map(self::BOMB_EVERY, static fn($n) => $n ? "každú $n. hru" : 'vypnutý'), $t['bomb_every'] ?? 10, 'col-12');
@@ -145,7 +158,7 @@ final class Tables
 
     public static function create(array $user, array $in): string
     {
-        $kind = in_array($in['kind'] ?? '', ['sng', 'faraon', 'sedma'], true) ? $in['kind'] : 'cash';
+        $kind = is_string($in['kind'] ?? null) && ($in['kind'] === 'sng' || ($in['kind'] !== 'poker' && isset(self::GAMES[$in['kind']]))) ? $in['kind'] : 'cash';
         $tour = $kind === 'sng';
         $row = self::settings($in, $kind);
         if (self::gameOf($kind) !== 'poker') {
@@ -207,7 +220,7 @@ final class Tables
     /** Trieda, ktorá pri stole vedie hru. */
     public static function engine(array $t): string
     {
-        return ['faraon' => Faraon::class, 'sedma' => Sedma::class][$t['kind']] ?? Engine::class;
+        return (['faraon' => Faraon::class, 'sedma' => Sedma::class] + self::ROOMS)[$t['kind']] ?? Engine::class;
     }
 
     public static function byCode(string $code): array

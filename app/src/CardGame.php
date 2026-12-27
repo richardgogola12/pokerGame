@@ -42,6 +42,17 @@ trait CardGame
         return $out;
     }
 
+    /** Tabuľka s hrami a stĺpec stola s rozohranou hrou. Novšie hry ich majú spoločné, pozri RoomGame. */
+    private static function store(): string
+    {
+        return self::KIND;
+    }
+
+    private static function slot(): string
+    {
+        return self::KIND . '_id';
+    }
+
     private function __construct(int $tableId, bool $lock = true)
     {
         $this->now = (int)floor(microtime(true) * 1000);
@@ -53,8 +64,8 @@ trait CardGame
         foreach (Db::all('SELECT s.*, u.username, u.is_bot, EXISTS (SELECT 1 FROM poker_game_push x WHERE x.user_id=s.user_id) AS has_push FROM poker_game_seats s JOIN poker_game_users u ON u.id=s.user_id WHERE s.table_id=? ORDER BY s.seat_no', [$tableId]) as $s) {
             $this->seats[$s['seat_no']] = $s;
         }
-        if ($t[self::KIND . '_id']) {
-            $this->r = Db::one('SELECT * FROM poker_game_' . self::KIND . ' WHERE id=?', [$t[self::KIND . '_id']]);
+        if ($t[self::slot()]) {
+            $this->r = Db::one('SELECT * FROM poker_game_' . self::store() . ' WHERE id=?', [$t[self::slot()]]);
             $this->g = json_decode(Security::decrypt($this->r['state_enc'], self::KIND . "|{$this->r['id']}"), true, 16, JSON_THROW_ON_ERROR);
             $this->restored();
         }
@@ -69,7 +80,7 @@ trait CardGame
         if ($this->r) {
             $this->storeRound();
         }
-        $this->t[self::KIND . '_id'] = $this->r['id'] ?? null;
+        $this->t[self::slot()] = $this->r['id'] ?? null;
         $this->t['due_at'] = $this->r ? (int)$this->r['act_at'] : ($this->seats ? $this->now + 20000 : 0);
         if ($this->changed) {
             $this->t['version']++;
@@ -85,7 +96,7 @@ trait CardGame
         }
         $row = $this->r;
         unset($row['id']);
-        Db::update(self::KIND, (int)$this->r['id'], $row);
+        Db::update(self::store(), (int)$this->r['id'], $row);
     }
 
     public static function view(int $tableId, array $user, int $chatSince): array
@@ -135,7 +146,7 @@ trait CardGame
     /** Dohraté karty už nikto nepotrebuje, výsledok ostáva v poker_game_*_players. */
     private function forget(): void
     {
-        Db::update(self::KIND, (int)$this->r['id'], ['state_enc' => '']);
+        Db::update(self::store(), (int)$this->r['id'], ['state_enc' => '']);
         $this->r = null;
         $this->g = $this->orig['g'] = [];
         $this->changed = true;

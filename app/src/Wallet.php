@@ -53,6 +53,9 @@ final class Wallet
 
     public static function label(string $kind): string
     {
+        if (preg_match('/^(\w+?)(_win|_back|_bonus)?$/', $kind, $m) && isset(Tables::ROOMS[$m[1]])) {
+            return ['' => 'Vklad', '_win' => 'Výplata', '_back' => 'Vrátený vklad', '_bonus' => 'Prémia'][$m[2] ?? ''] . ', ' . mb_strtolower(Tables::GAMES[$m[1]]);
+        }
         return [
             'start' => 'Uvítacie žetóny', 'bonus' => 'Žetóny zadarmo', 'buyin' => 'Vklad k stolu',
             'rebuy' => 'Dokúpenie pri stole', 'cashout' => 'Odchod od stola', 'admin' => 'Úprava správcom',

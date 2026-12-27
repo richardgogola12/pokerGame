@@ -14,7 +14,7 @@ final class Room
     $croupier && self::dealer('d-behind', 'telo', 'hlava', 'viecka') ?>
     <div class="rail"><div class="felt"></div></div>
     <?php $croupier && self::dealer('d-front', 'ruka-l', 'ruka-r') ?>
-    <?php if ($game === 'poker'): ?><div class="deck" id="deck" aria-hidden="true"><span class="card-p back"></span><span class="card-p back"></span><span class="card-p back"></span></div><?php endif ?>
+    <?php if ($game === 'poker' || $game === 'blackjack'): ?><div class="deck" id="deck" aria-hidden="true"><span class="card-p back"></span><span class="card-p back"></span><span class="card-p back"></span></div><?php endif ?>
     <div class="center">
       <div class="jackpot-line" id="jackpot" hidden></div>
       <div class="pots" id="pots"></div>
@@ -24,6 +24,8 @@ final class Room
         <div class="pile" id="pile" aria-label="Kôpka"></div>
         <div class="suit-badge" id="suit" hidden></div>
       </div>
+      <?php elseif ($game === 'blackjack'): ?>
+      <div class="bank-row"><div class="bank" id="bank" aria-label="Karty krupiéra"></div><b class="bj-sum" id="bank-sum" hidden></b></div>
       <?php elseif ($game === 'sedma'): ?>
       <div class="cross" id="cross" aria-label="Štich"></div>
       <?php endif ?>
@@ -37,6 +39,7 @@ final class Room
     <div class="pair ours" id="pair-0" hidden></div>
     <div class="pair" id="pair-1" hidden></div>
     <?php endif ?>
+    <?php if ($game === 'blackjack'): ?><div class="hearts" id="hearts" role="img"></div><?php endif ?>
     <div id="bets"></div>
     <div id="seats"></div>
     <div class="barman" id="barman" hidden></div>

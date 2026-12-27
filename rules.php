@@ -3,17 +3,15 @@ declare(strict_types=1);
 require __DIR__ . '/app/bootstrap.php';
 Security::start();
 $user = Auth::requireUser();
-$pranks = static function (string $lose, string $ruin): void { ?>
-  <h2>Žarty pri stole</h2>
-  <p>Na hru nemajú vplyv a zakladateľ stola ich vie v nastaveniach vypnúť.</p>
-  <ul>
-    <li><b>Trest:</b> <?= $lose ?> Víťaz mu do <?= Prank::PICK ?> sekúnd vyberie klaunský nos, somárske uši, korunu Kráľa smoly alebo cumlík. Nosí ho do ďalšej výhry.</li>
-    <li><b>Fľaky:</b> Paradajka a torta ostanú na obrázku do ďalšieho rozdania. Vajce si zotriete prstom po svojom obrázku.</li>
-    <li><b>Opitý stôl:</b> Po <?= Prank::DRUNK ?> prehrách za sebou sa vám začnú kývať karty. Pomôže výhra alebo voda od krčmára.</li>
-    <li><b>Sliepka:</b> Občas prebehne cez stôl. Kto ju z hráčov pri stole prvý ťukne, dostane pár žetónov.</li>
-    <li><b>Smútočný pochod:</b> <?= $ruin ?></li>
-  </ul>
-<?php };
+$pranks = Guide::pranks(...);
+if (isset(Tables::ROOMS[Page::game($user)])) {
+    Page::head('Pravidlá', $user, 'rules');
+    echo '<main class="container rules">';
+    Guide::rules(Page::game($user));
+    echo '</main>';
+    Page::foot();
+    exit;
+}
 if (Page::game($user) === 'sedma') {
     Page::head('Pravidlá krížovej sedmy', $user, 'rules');
     ?>

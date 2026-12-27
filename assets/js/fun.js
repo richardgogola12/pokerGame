@@ -160,7 +160,7 @@ const Fun = (() => {
   const mouth = $('croupier');
   let hush = 0;
   function speak(kind, seed, no, delay = 0) {
-    const list = LINES[kind], pick = list[dice(seed, list.length)], text = typeof pick === 'function' ? pick(nameOf(no)) : pick;
+    const list = Array.isArray(kind) ? kind : LINES[kind], pick = list[dice(seed, list.length)], text = typeof pick === 'function' ? pick(nameOf(no)) : pick;
     setTimeout(() => {
       if (document.hidden) return;
       mouth.textContent = text;
@@ -174,6 +174,12 @@ const Fun = (() => {
     const hd = n.hand, was = old.hand;
     if (!hd || !was || was.id !== hd.id) return;
     const often = k => dice(hd.id * 7 + k, 100);
+    if (Stage.game && Stage.game.quips) {
+      // Novšie hry si hlášky nosia so sebou. Povie sa iba jedna, koniec hry má prednosť.
+      const list = Stage.game.quips(old, n).filter(q => dice(q.seed * 13 + 5, 100) < q.chance), q = list.find(x => x.big) || list[list.length - 1];
+      if (q) speak(q.lines, q.seed, q.no, q.delay);
+      return;
+    }
     if (n.game === 'faraon' || n.game === 'sedma') {
       const last = Math.max(0, ...was.events.map(e => e.n));
       for (const e of hd.events) {
@@ -256,6 +262,7 @@ const Fun = (() => {
   /** Kto práve prišiel o všetko: žetóny, karty alebo celú hru bez jediného bodu. */
   function ruined(old, n) {
     const hd = n.hand, was = old.hand;
+    if (Stage.game && Stage.game.ruined) return Stage.game.ruined(old, n);
     if (!hd || !was || was.id !== hd.id || !hd.result || was.stage === 'done' || hd.result.cancelled) return [];
     if (n.game === 'faraon') return n.seats.filter(s => s.inHand && s.size === 0 && old.seats.some(o => o.no === s.no && o.size > 0));
     if (n.game === 'sedma') return hd.over ? n.seats.filter(s => s.inHand && hd.score[(s.no - 1) % 2] === 0) : [];

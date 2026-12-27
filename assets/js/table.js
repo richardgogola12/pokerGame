@@ -390,7 +390,7 @@
     if (me) $('m-sitout').textContent = me.sitOut ? 'Vrátiť sa do hry' : 'Dať si pauzu';
     $('m-sound').textContent = pref.sound ? 'Vypnúť zvuk' : 'Zapnúť zvuk';
     $('react').hidden = !me;
-    if (game) { $('m-topup').parentElement.hidden = $('m-four').parentElement.hidden = true; }
+    if (game) { $('m-topup').parentElement.hidden = true; $('m-four').parentElement.hidden = !game.four; if (game.botless) $('m-bot').parentElement.hidden = true; }
     $('m-four').textContent = pref.four ? 'Dvojfarebné karty' : 'Štvorfarebné karty';
     stage.classList.toggle('four', pref.four);
   }
@@ -402,7 +402,7 @@
   let confirmLeave = false;
   $('m-leave').addEventListener('click', async () => {
     if (S.tour && S.tour.state === 'on' && !confirmLeave) { confirmLeave = true; setTimeout(() => { confirmLeave = false; }, 6000); toast('Naozaj vzdať turnaj? Zvoľte to v ponuke ešte raz.'); return; }
-    if (game && !confirmLeave && game.risk()) { confirmLeave = true; setTimeout(() => { confirmLeave = false; }, 6000); toast('Ak odídete teraz, vklad ostane v banku. Zvoľte to v ponuke ešte raz.'); return; }
+    if (game && !confirmLeave && game.risk()) { confirmLeave = true; setTimeout(() => { confirmLeave = false; }, 6000); toast(game.leaveNote || 'Ak odídete teraz, vklad ostane v banku. Zvoľte to v ponuke ešte raz.'); return; }
     const tour = S.tour, d = await send('leave');
     if (d) toast(d.left ? (tour ? 'Ste odhlásení a vstup máte späť na účte.' : game ? 'Odišli ste od stola.' : 'Odišli ste od stola. Žetóny máte späť na účte.') : 'Odídete hneď po skončení tejto hry.');
   });
