@@ -6,6 +6,7 @@ Texas Hold'em a slovenská kartová hra faraón pre viacerých hráčov v prehli
 
 - výber hry po prihlásení, žetóny, priatelia a úroveň sú spoločné
 - krížová sedma pre štyroch vo dvojiciach s botmi a vlastným rebríčkom (`Sedma.php`, `SedmaRules.php`, `assets/js/sedma.js`), spoločný základ s faraónom je v `CardGame.php` a `assets/js/sevens.js`
+- žarty pri stole: tresty pre porazených, fľaky po hádzaní, opitý stôl, krupiérove poznámky, sliepka a smútočný pochod (`Prank.php`, `Pranks.php`, `assets/js/fun.js`), dajú sa vypnúť
 - faraón pre 2 až 5 hráčov so sedmovými kartami, botmi a vlastným rebríčkom (`Faraon.php`, `FaraonRules.php`, `assets/js/faraon.js`, obrázky kariet v `assets/img/karty`)
 - stoly pre 2 až 9 hráčov, verejné alebo súkromné s odkazom a voliteľným heslom
 - blindy, navyšovanie, all-in, hlavný a vedľajšie banky, delenie banku, časový limit na ťah
@@ -34,7 +35,7 @@ Treba PHP 8.1+ s rozšíreniami pdo_mysql, openssl, mbstring, curl a zip, MySQL 
 
 ## Aktualizácie
 
-Správca vidí novú verziu v časti Správa a nainštaluje ju po zadaní hesla. Pred prepísaním sa kontroluje syntax PHP a vytvorí sa záloha v `app/storage`. `app/config.php` ostáva nedotknutý.
+Správca vidí novú verziu v časti Správa a nainštaluje ju jedným tlačidlom, heslo už nezadáva. Pred prepísaním sa kontroluje syntax PHP a vytvorí sa záloha v `app/storage`. `app/config.php` ostáva nedotknutý.
 
 Vydanie novej verzie: zvýšte číslo v `app/VERSION` (mení aj verziu cache v prehliadačoch), zmeny databázy pridajte ako ďalší súbor do `app/migrations` a zlúčte do `main`. Kto môže zapisovať do vetvy `main`, ten rozhoduje o kóde na hostingu, preto si účet na GitHube chráňte dvojfázovým overením.
 

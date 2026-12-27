@@ -75,6 +75,7 @@ Page::head($t['name'], $user, '', 'at-table' . ($game === 'poker' ? '' : " at-se
   </div>
 
   <section class="person" id="person" aria-label="Hráč" hidden></section>
+  <section class="person prank" id="prank" aria-label="Trest pre porazeného" hidden></section>
 
   <footer class="controls" id="controls"></footer>
 
@@ -128,4 +129,4 @@ Page::head($t['name'], $user, '', 'at-table' . ($game === 'poker' ? '' : " at-se
   </form></div>
 </div>
 <?php endif ?>
-<?php $game === 'poker' ? Page::foot('stage.js', 'table.js') : Page::foot('stage.js', 'sevens.js', "$game.js", 'table.js');
+<?php $game === 'poker' ? Page::foot('stage.js', 'fun.js', 'table.js') : Page::foot('stage.js', 'sevens.js', "$game.js", 'fun.js', 'table.js');

@@ -71,6 +71,7 @@
     finally { busy = false; drawControls(); }
   }
   if (game) game.send = send;
+  Fun.connect(async (what, body) => apply(await api(what, { t: code, chat: chatId, ...body })));
   const act = (action, amount = 0) => { raising = false; return send('act', { action, amount, hand: S.hand.id, seq: S.hand.seq }); };
 
   /* ------------------------------------------------------------ prijatie stavu */
@@ -312,8 +313,8 @@
       if (m.id <= chatId) continue;
       chatId = m.id;
       const [item, ...who] = m.message.split(' '), target = who.join(' ');
-      line(m.kind === 'throw' ? 'sys' : '', m.kind === 'throw' ? `${m.name}: ${item} pre hráča ${target}` : [h('b', '', m.name + ': '), m.message]);
-      if (first) continue;
+      line(m.kind === 'throw' || m.kind === 'hen' ? 'sys' : '', m.kind === 'hen' ? `${m.name} má sliepku a ${num(+m.message)} žetónov` : m.kind === 'throw' ? `${m.name}: ${item} pre hráča ${target}` : [h('b', '', m.name + ': '), m.message]);
+      if (first || m.kind === 'hen') continue;
       if (!m.mine && !$('side').classList.contains('open') && m.kind === 'text') $('unread').hidden = false;
       // Boti odpovedajú až po chvíli, aby to vyzeralo prirodzene.
       const bot = S.seats.some(s => s.name === m.name && s.bot);
@@ -439,7 +440,7 @@
       e.preventDefault();
       const f = new FormData(cfg);
       const d = await send('config', {
-        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), red: !!f.get('red'), green: !!f.get('green'),
+        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), fun: !!f.get('fun'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), red: !!f.get('red'), green: !!f.get('green'),
         private: $('f-private').checked, password: f.get('password'), nopass: !!f.get('nopass'),
       });
       if (!d) return;

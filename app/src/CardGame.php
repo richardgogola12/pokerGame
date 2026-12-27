@@ -94,12 +94,13 @@ trait CardGame
     }
 
     /** Spoločné údaje o hráčovi na mieste, karty doplní hra. */
-    private function seatRow(int $no, array $u, bool $in): array
+    private function seatRow(int $no, array $u, bool $in, int $viewer): array
     {
         $s = $this->seats[$no];
         $row = [
             'no' => $no, 'name' => $u['username'], 'avatar' => $u['avatar'], 'bot' => (bool)$u['is_bot'], 'gone' => false,
             'sitOut' => (bool)$s['sit_out'], 'leaving' => false, 'away' => !$u['is_bot'] && $s['last_seen_at'] < intdiv($this->now, 1000) - 25, 'inHand' => $in,
+            'fun' => $this->prankSeat($no, $viewer),
         ];
         if (!$u['is_bot']) {
             return $row + ['level' => Level::of($u['xp'])];
@@ -115,7 +116,7 @@ trait CardGame
             'name' => $t['name'], 'seats' => $t['max_seats'], 'stake' => $t['entry'], 'minBuyin' => $t['entry'], 'turnTime' => $t['turn_time'],
             'private' => (bool)$t['is_private'], 'locked' => $t['pass_hash'] !== '', 'autoBots' => (bool)$t['auto_bots'],
             'owner' => $t['owner_id'] === $user['id'] || $user['role'] === 'admin',
-        ];
+        ] + $this->prankTable();
     }
 
     private function myRow(?int $me, array $user): array

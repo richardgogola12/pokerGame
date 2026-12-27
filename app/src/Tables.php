@@ -28,7 +28,7 @@ final class Tables
         if (!in_array($turn, self::TURN_TIMES, true) || $seats < 2 || $seats > 9) {
             throw new GameError('Skontrolujte nastavenie stola.');
         }
-        $row = ['name' => $name, 'max_seats' => $seats, 'turn_time' => $turn, 'is_private' => empty($in['private']) ? 0 : 1];
+        $row = ['fun' => empty($in['fun']) ? 0 : 1, 'name' => $name, 'max_seats' => $seats, 'turn_time' => $turn, 'is_private' => empty($in['private']) ? 0 : 1];
         if ($kind === 'faraon') {
             $stake = (int)($in['stake'] ?? -1);
             if (!in_array($stake, Faraon::STAKES, true) || $seats > Faraon::MAX_SEATS) {
@@ -123,6 +123,8 @@ final class Tables
             $switch('twice', 'run_twice', 'Veľké banky pri all-ine dohrať dvakrát');
             $switch('bots', 'auto_bots', 'Dopĺňať botov, aby bolo obsadených aspoň 60 % miest');
         }
+        echo '<div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="f-fun" name="fun"' . (!$t || $t['fun'] ? ' checked' : '') . '>
+            <label class="form-check-label" for="f-fun">Žarty: tresty pre porazených, fľaky, opitý stôl, krupiérove poznámky, sliepka a pohreb</label></div>';
         echo '<div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="f-private" name="private"' . (!$t || $t['is_private'] ? ' checked' : '') . '>
             <label class="form-check-label" for="f-private">Súkromný stôl, príde iba ten, komu pošlem odkaz</label></div>
             <div id="f-pass-box"' . ($t && !$t['is_private'] ? ' hidden' : '') . '><label class="form-label" for="f-pass">' . ($t && $t['pass_hash'] !== '' ? 'Nové heslo stola (prázdne ponechá súčasné)' : 'Heslo stola (nepovinné)') . '</label>

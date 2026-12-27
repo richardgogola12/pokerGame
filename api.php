@@ -148,6 +148,13 @@ if ($do === 'chat') {
     if ($do === 'throw') {
         Security::throttle("throw|$uid", 5, 10, 'Došli vám veci na hádzanie. Chvíľu počkajte.');
     }
+    $prank = match ($do) {
+        'punish' => static fn(Engine|Faraon|Sedma $e) => $e->punish($uid, (int)($in['seat'] ?? 0), (string)($in['wear'] ?? '')),
+        'wipe'   => static fn(Engine|Faraon|Sedma $e) => $e->wipe($uid),
+        'water'  => static fn(Engine|Faraon|Sedma $e) => $e->water($uid),
+        'hen'    => static fn(Engine|Faraon|Sedma $e) => $e->hen($uid, (int)($in['hen'] ?? 0)),
+        default  => null,
+    };
     $command = $game !== Engine::class ? match ($do) {
         'act'    => static fn(Faraon|Sedma $e) => $e instanceof Faraon
             ? $e->act($uid, (string)($in['cards'] ?? ''), (string)($in['suit'] ?? ''), (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0))
@@ -160,6 +167,7 @@ if ($do === 'chat') {
         'config' => static fn(Faraon|Sedma $e) => $e->configure($user, $in),
         'bot'    => static fn(Faraon|Sedma $e) => $e->addBot($user),
         'kick'   => static fn(Faraon|Sedma $e) => $e->kick($user, (int)($in['seat'] ?? 0)),
+        'punish', 'wipe', 'water', 'hen' => $prank,
         default  => throw new GameError('Neznáma požiadavka.'),
     } : match ($do) {
         'act'    => static fn(Engine $e) => $e->act($uid, (string)($in['action'] ?? ''), $amount, (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0)),
@@ -175,6 +183,7 @@ if ($do === 'chat') {
         'config' => static fn(Engine $e) => $e->configure($user, $in),
         'bot'    => static fn(Engine $e) => $e->addBot($user),
         'kick'   => static fn(Engine $e) => $e->kick($user, (int)($in['seat'] ?? 0)),
+        'punish', 'wipe', 'water', 'hen' => $prank,
         default  => throw new GameError('Neznáma požiadavka.'),
     };
     $result = $game::run($t['id'], static function (Engine|Faraon|Sedma $e) use ($command, $uid) {

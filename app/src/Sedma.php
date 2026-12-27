@@ -55,7 +55,7 @@ final class Sedma
         $seats = [];
         foreach ($this->seats as $no => $s) {
             $in = $this->dealt($no);
-            $row = $this->seatRow($no, $people[$s['user_id']], $in);
+            $row = $this->seatRow($no, $people[$s['user_id']], $in, $user['id']);
             if ($in) {
                 $row += [
                     'count' => count($g['hands'][$no]), 'cards' => $no === $me ? $g['hands'][$no] : null,
@@ -209,6 +209,7 @@ final class Sedma
             'dealer' => $dealer, 'log' => [], 'result' => null, 'round' => $this->g['round'] + 1,
         ] + $this->g;
         $this->r['stage'] = 'play';
+        $this->prankDeal();
         $this->lead(self::after($dealer, $nos), 1900);
     }
 
@@ -321,7 +322,11 @@ final class Sedma
             }
         }
         $result = ['side' => $side, 'worth' => $worth, 'points' => $g['points'], 'round' => true];
-        if ($g['score'][$side] >= $g['goal']) {
+        $over = $g['score'][$side] >= $g['goal'];
+        [$won, $lost] = [[$side + 1, $side + 3], [2 - $side, 4 - $side]];
+        // Trest dostane až dvojica, ktorá prehrá celú hru, každému ho vyberá súper po ľavici.
+        $this->prankResult($won, $lost, $over ? array_combine($lost, array_map(static fn($no) => $no % self::SEATS + 1, $lost)) : []);
+        if ($over) {
             $this->finish($side, $result);
             return;
         }

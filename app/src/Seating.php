@@ -8,6 +8,8 @@ defined('POKER') or exit;
  */
 trait Seating
 {
+    use Pranks;
+
     private function saveRow(string $table, array $row, array $before): void
     {
         $diff = [];
@@ -100,6 +102,7 @@ trait Seating
             throw new GameError('Na tomto mieste nie je po kom hádzať.');
         }
         $this->post($from, 'throw', "$item {$this->seats[$no]['username']}");
+        $this->soil($no, $item);
         if (!$this->seats[$no]['is_bot']) {
             return;
         }
@@ -111,6 +114,7 @@ trait Seating
         if ($roll > 45) {
             $back = $kind === 'gift' ? $item : ['🍅', '🥚'][random_int(0, 1)];
             $this->post($no, 'throw', "$back {$this->seats[$from]['username']}");
+            $this->soil($from, $back);
         }
     }
 

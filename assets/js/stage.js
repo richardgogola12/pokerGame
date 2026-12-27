@@ -6,6 +6,7 @@ const Stage = (() => {
   const stage = $('stage');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const on = { sit: null, kick: null, person: null };   // akcie doplní živá hra
+  let fun = null;          // žarty pri stole, pozri fun.js
   let game = null;         // iná hra než poker si karty a stred stola kreslí sama, pozri faraon.js a sedma.js
 
   let S = null;            // posledný vykreslený stav
@@ -177,7 +178,7 @@ const Stage = (() => {
     if (same && !game) animate(old, n);
     if (game) game.before(old, n);
     drawSeats(!!old && (old.table.seats !== n.table.seats || old.me.seat !== n.me.seat));
-    if (game) { game.draw(old, n, { newHand, moving, sounds: sounds && !!old }); lastSeq = hd ? hd.seq : 0; return; }
+    if (game) { game.draw(old, n, { newHand, moving, sounds: sounds && !!old }); lastSeq = hd ? hd.seq : 0; if (fun) fun.update(old, n); return; }
     drawBets();
     drawCenter(newHand, moving);
     if (same) settle(old, n);
@@ -194,6 +195,7 @@ const Stage = (() => {
       if (hd.stage === 'done' && ohd && ohd.stage !== 'done' && mine && mine.won > 0) play('win');
     }
     lastSeq = hd ? hd.seq : 0;
+    if (fun) fun.update(old, n);
   }
   function reset() { S = null; lastSeq = 0; drawn = {}; arrivals.clear(); $('seats').replaceChildren(); $('fx').replaceChildren(); $('board').replaceChildren(); $('board2').replaceChildren(); }
 
@@ -232,6 +234,7 @@ const Stage = (() => {
       plate.tabIndex = 0; plate.setAttribute('role', 'button');
       plate.setAttribute('aria-label', `${s.name}, ${state}. Zobraziť hráča`);
     }
+    if (fun) fun.decorate(who, plate, s, hero);
     const la = lastAction(s);
     if (la && !(hero && !la[0])) plate.append(h('span', `act ${la[0]}`, la[1]));
 
@@ -600,6 +603,7 @@ const Stage = (() => {
         el.remove();
         play('hit' + item);
         splat(b, item);
+        if (fun) fun.landed(toName);
         if (!GIFTS.includes(item)) shatter(toName);
         const who = drawn[no(toName)]?.el.querySelector('.who');
         if (who) who.animate([{ transform: 'none' }, { transform: 'translate(-5px,3px) rotate(-9deg)' }, { transform: 'translate(5px,-2px) rotate(8deg)' }, { transform: 'translate(-3px,1px) rotate(-4deg)' }, { transform: 'none' }], { duration: 420 });
@@ -708,6 +712,6 @@ const Stage = (() => {
   return {
     on, apply, reset, react, hurl, banner, rain, play, pref, line, say, stage,
     // pre inú hru
-    use(g) { game = g; }, get game() { return game; }, redraw: () => { if (S) drawSeats(); }, seat: no => drawn[no] && drawn[no].el, spot, dealTo, fly, sparks, calm, SOUND, tone, noise, sweep,
+    use(g) { game = g; }, fun(f) { fun = f; }, get game() { return game; }, redraw: () => { if (S) drawSeats(); }, seat: no => drawn[no] && drawn[no].el, spot, dealTo, fly, sparks, calm, SOUND, tone, noise, sweep,
   };
 })();

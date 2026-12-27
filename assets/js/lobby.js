@@ -99,7 +99,7 @@
     const f = new FormData(form), btn = form.querySelector('.modal-footer .btn');
     btn.disabled = true;
     try {
-      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), red: !!f.get('red'), green: !!f.get('green'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
+      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), fun: !!f.get('fun'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), red: !!f.get('red'), green: !!f.get('green'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
       location.href = 'table.php?t=' + d.code;
     } catch (err) { say(err); btn.disabled = false; }
   });

@@ -59,7 +59,7 @@ final class Faraon
         $seats = [];
         foreach ($this->seats as $no => $s) {
             $in = $this->dealt($no);
-            $row = $this->seatRow($no, $people[$s['user_id']], $in) + ['lost' => $r && in_array($s['user_id'], $g['lost'], true)];
+            $row = $this->seatRow($no, $people[$s['user_id']], $in, $user['id']) + ['lost' => $r && in_array($s['user_id'], $g['lost'], true)];
             if ($in) {
                 $hand = $g['hands'][$no];
                 $row += [
@@ -234,6 +234,7 @@ final class Faraon
             'dealer' => $dealer, 'log' => [], 'result' => null, 'round' => $this->g['round'] + 1,
         ] + $this->g;
         $this->r['stage'] = 'play';
+        $this->prankDeal();
         $this->giveTurn(self::after($dealer, $nos), 1900);
     }
 
@@ -340,6 +341,7 @@ final class Faraon
                 Level::grant($uid, Level::HAND + ($no === $first ? Level::WIN : 0), $this->t['id']);
             }
         }
+        $this->prankResult([$first], [$loser], [$loser => $first]);
         $champion = $this->champion();
         if ($champion !== null) {
             $this->finish($champion);

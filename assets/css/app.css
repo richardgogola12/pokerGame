@@ -655,3 +655,49 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 @media(orientation:portrait) and (max-width:360px),(orientation:portrait) and (max-height:640px){.cross{--w:54px}.stock{--w:34px}.pair .game-score b{font-size:1.7rem}.pair .deal-score,.pair .who-pair{font-size:.86rem}}
 @media(min-width:800px) and (min-height:600px){.at-sedma .center{top:41%}.cross{--w:76px}.stock{--w:62px;left:70%;top:22%}.pair{top:18px;right:26px;max-width:260px;font-size:1.1rem}.pair.ours{left:26px}.pair .game-score b{font-size:3.2rem}.pair .deal-score,.pair .who-pair{font-size:1.15rem}}
 @media(orientation:landscape) and (max-height:520px){.at-sedma .center{top:50%;left:50%;grid-template-columns:auto;justify-items:center;gap:.3rem}.at-sedma .pots{display:none}.at-sedma .seat.hero .hero-row{order:0;margin:0}.at-sedma .seat.hero{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-direction:row-reverse}.at-sedma .message{max-width:none;text-align:center;white-space:nowrap}.cross{--w:40px}.stock{--w:28px;left:68%;top:20%}.stock b{font-size:.8rem}.pair{top:4px}.pair .game-score b{font-size:1.5rem}.pair .deal-score,.pair .who-pair{font-size:.82rem}}
+
+/* ---------------------------------------------------------------- žarty pri stole */
+.wear,.dirt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
+.wear-kral,.wear-usi{transform:translateY(12%)}
+.dirt{z-index:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4));transition:opacity .15s}
+.dirt.coming,.who.broken .dirt,.who.broken .wear{visibility:hidden}
+.dirt .yolk{transform-origin:50% 20%;animation:drip 5s ease-in both}
+@keyframes drip{from{transform:scaleY(.35)}to{transform:none}}
+.who.wipe{cursor:grab;touch-action:none;pointer-events:auto}
+.nick{display:block;font-size:.8rem;line-height:1.05;font-weight:700;color:#ff9b85}
+.dizzy{position:absolute;left:50%;top:-14px;margin-left:-.6em;font-size:1.25rem;line-height:1;z-index:3;pointer-events:none;animation:dizzy 2.2s linear infinite}
+@keyframes dizzy{0%{transform:translateX(-14px) rotate(-30deg)}50%{transform:translateX(14px) rotate(30deg)}100%{transform:translateX(-14px) rotate(-30deg)}}
+.try-on{position:relative;display:block;width:44px;height:44px;margin:.55rem auto .5rem}
+.try-on .avatar{width:100%;height:100%;display:block}
+.prank .throws{grid-template-columns:repeat(4,1fr)}
+/* Kývu sa iba vlastné karty a málo, aby sa dali spoľahlivo trafiť. */
+.tipsy .hero .hole,.tipsy .my-hand{animation:tipsy 3.4s ease-in-out infinite;transform-origin:50% 100%}
+.tipsy .rail{animation:tipsy-rail 6s ease-in-out infinite}
+@keyframes tipsy{0%,100%{transform:rotate(-3deg) translateX(-4px)}50%{transform:rotate(3deg) translateX(4px)}}
+@keyframes tipsy-rail{0%,100%{rotate:-1.2deg}50%{rotate:1.2deg}}
+.barman{position:absolute;left:50%;bottom:32.5%;transform:translateX(-50%);z-index:9}
+.barman[hidden],.croupier[hidden]{display:none}
+.barman .btn{white-space:nowrap;min-height:44px;border-radius:2rem;padding:0 1rem;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.croupier{position:absolute;left:50%;top:calc(var(--dealh) + 1%);transform:translateX(-50%);z-index:9;width:max-content;max-width:min(62%,19rem);padding:.4rem .75rem;border-radius:.8rem;background:var(--paper);color:var(--ink);font-weight:650;font-size:.95rem;line-height:1.2;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:pop .2s;pointer-events:none}
+.croupier::before{content:"";position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg)}
+.at-sedma .croupier{top:25%}.at-sedma .croupier::before{display:none}
+.hen{position:absolute;left:0;top:0;z-index:12;width:72px;height:72px;margin:-12px;border:0;padding:0;background:none;font-size:2.7rem;line-height:72px;touch-action:none;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45))}
+.hen span{display:block;animation:waddle .32s ease-in-out infinite}
+.hen.right span{animation-name:waddle-r}
+@keyframes waddle{0%,100%{transform:rotate(-9deg)}50%{transform:translateY(-9px) rotate(9deg)}}
+@keyframes waddle-r{0%,100%{transform:scaleX(-1) rotate(-9deg)}50%{transform:translateY(-9px) scaleX(-1) rotate(9deg)}}
+.feather{position:absolute;left:0;top:0;width:8px;height:18px;border-radius:80% 10% 80% 10%;background:linear-gradient(#fff,#e9dfcd)}
+.cortege{position:absolute;left:0;top:0;display:flex;gap:16px;z-index:11}
+.bier{display:grid;justify-items:center;width:150px}
+.bier>b{margin-top:2px;padding:.05rem .5rem;border-radius:.4rem;background:rgba(20,6,12,.85);color:var(--cream);font-size:.85rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coffin{position:relative;width:150px;height:56px;animation:bob .92s ease-in-out infinite}
+.lining{position:absolute;inset:3px;background:linear-gradient(#e9dfd0,#cbbca6);clip-path:polygon(0 24%,11% 0,89% 0,100% 24%,100% 76%,89% 100%,11% 100%,0 76%)}
+.corpse{position:absolute;left:12px;top:5px;width:46px;height:46px}.corpse .avatar{width:100%;height:100%;filter:grayscale(1)}
+.corpse i{position:absolute;inset:26% 0 auto;text-align:center;font:800 1rem/1 var(--cond);letter-spacing:.35em;text-indent:.35em;color:#2b0f16}
+.lid{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bearers{display:flex;justify-content:space-between;width:118%;margin-top:-8px;font-size:1.7rem;line-height:1}
+.bearers span{animation:bob .92s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}
+@media(prefers-reduced-motion:reduce){.tipsy .hero .hole,.tipsy .my-hand,.tipsy .rail,.dizzy,.hen span,.dirt .yolk{animation:none}}
+@media(orientation:landscape) and (max-height:520px){.barman{bottom:auto;top:59%;left:76%}.croupier{font-size:.82rem;max-width:46%}.hen{font-size:2.2rem}}
+@media(min-width:1000px){.barman{left:74%}}

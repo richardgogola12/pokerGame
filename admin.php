@@ -14,12 +14,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Updater::status(0);
             redirect('admin.php');
         }
-        // Každý zásah správcu si vyžiada heslo, ukradnutá relácia naň nestačí.
-        Auth::confirmPassword($user, post('confirm'));
+        // Aktualizácia ide jedným ťuknutím. Nainštaluje sa iba verzia, ktorú server sám našiel vo vlastnom repozitári.
         if ($do === 'update') {
-            $v = Updater::install(post('sha'), $user['id']);
+            Updater::install(post('sha'), $user['id']);
             redirect('admin.php?m=update');
         }
+        // Zásahy do účtov a stolov si vyžiadajú heslo, ukradnutá relácia na ne nestačí.
+        Auth::confirmPassword($user, post('confirm'));
         if ($do === 'close') {
             $table = Db::one('SELECT id, kind FROM poker_game_tables WHERE id=?', [(int)post('id')]) ?? throw new GameError('Tento stôl neexistuje.');
             Tables::engine($table)::close($table['id']);
@@ -85,7 +86,7 @@ $confirm = static fn(string $id) => '<label class="form-label" for="' . $id . '"
         <p class="pre"><?= e($update['message']) ?></p>
         <p class="muted">Zmena <?= e(substr($update['sha'], 0, 7)) ?>, <?= e(date('j. n. Y H:i', strtotime($update['date']) ?: 0)) ?></p>
         <form method="post" data-once="Aktualizujem…"><?= Security::csrfField() ?><input type="hidden" name="do" value="update"><input type="hidden" name="sha" value="<?= e($update['sha']) ?>">
-          <?= $confirm('c-up') ?><button class="btn btn-primary">Aktualizovať na <?= e($update['version']) ?></button></form>
+          <button class="btn btn-primary">Aktualizovať na <?= e($update['version']) ?></button></form>
       </div>
       <?php else: ?><p>Máte najnovšiu verziu.</p><?php endif ?>
       <form method="post" class="mt-3"><?= Security::csrfField() ?><input type="hidden" name="do" value="check"><button class="btn btn-outline-light">Skontrolovať teraz</button> <span class="muted">Naposledy <?= date('j. n. H:i', $update['at']) ?></span></form>

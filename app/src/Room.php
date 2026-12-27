@@ -39,6 +39,8 @@ final class Room
     <?php endif ?>
     <div id="bets"></div>
     <div id="seats"></div>
+    <div class="barman" id="barman" hidden></div>
+    <div class="croupier" id="croupier" role="status" hidden></div>
     <div id="fx" aria-hidden="true"></div>
   </main>
         <?php

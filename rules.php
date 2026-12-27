@@ -3,6 +3,17 @@ declare(strict_types=1);
 require __DIR__ . '/app/bootstrap.php';
 Security::start();
 $user = Auth::requireUser();
+$pranks = static function (string $lose, string $ruin): void { ?>
+  <h2>Žarty pri stole</h2>
+  <p>Na hru nemajú vplyv a zakladateľ stola ich vie v nastaveniach vypnúť.</p>
+  <ul>
+    <li><b>Trest:</b> <?= $lose ?> Víťaz mu do <?= Prank::PICK ?> sekúnd vyberie klaunský nos, somárske uši, korunu Kráľa smoly alebo cumlík. Nosí ho do ďalšej výhry.</li>
+    <li><b>Fľaky:</b> Paradajka a torta ostanú na obrázku do ďalšieho rozdania. Vajce si zotriete prstom po svojom obrázku.</li>
+    <li><b>Opitý stôl:</b> Po <?= Prank::DRUNK ?> prehrách za sebou sa vám začnú kývať karty. Pomôže výhra alebo voda od krčmára.</li>
+    <li><b>Sliepka:</b> Občas prebehne cez stôl. Kto ju z hráčov pri stole prvý ťukne, dostane pár žetónov.</li>
+    <li><b>Smútočný pochod:</b> <?= $ruin ?></li>
+  </ul>
+<?php };
 if (Page::game($user) === 'sedma') {
     Page::head('Pravidlá krížovej sedmy', $user, 'rules');
     ?>
@@ -41,6 +52,7 @@ if (Page::game($user) === 'sedma') {
     <li>Kto nestihne ťah, za toho kartu položí počítač. Po dvoch zmeškaných ťahoch dostane pauzu, kým sa nevráti.</li>
     <li>Za dohrané rozdanie dostanete <?= Level::HAND ?> bodov do úrovne a za vyhrané ďalších <?= Level::WIN ?>. Úroveň aj žetóny sú spoločné so všetkými hrami.</li>
   </ul>
+  <?php $pranks('Dostane ho dvojica, ktorá prehrá celú hru.', 'Zahrá dvojici, ktorá prehrá hru bez jediného bodu hry.') ?>
 </main>
     <?php
     Page::foot();
@@ -82,6 +94,7 @@ if (Page::game($user) === 'faraon') {
     <li>Za dohrané kolo dostanete <?= Level::HAND ?> bodov do úrovne a za vyhrané kolo ďalších <?= Level::WIN ?>. Úroveň aj žetóny sú spoločné s pokrom.</li>
     <li>Boti doplnia stôl aspoň na 60 % miest a človeku miesto uvoľnia.</li>
   </ul>
+  <?php $pranks('Dostane ho ten, kto prehrá kolo.', 'Zahrá tomu, kto vypadne z hry.') ?>
 </main>
     <?php
     Page::foot();
@@ -145,6 +158,7 @@ Page::head('Pravidlá', $user, 'rules');
     <dt>Bomb pot</dt><dd>Každú desiatu hru vložia všetci dva veľké blindy, prvé kolo stávok sa vynechá a ide sa rovno na flop.</dd>
     <dt>Dvakrát dohraný bank</dt><dd>Keď sú všetci all-in a v banku je aspoň 20 veľkých blindov, zvyšné spoločné karty sa rozdajú dvakrát. Každé dohranie rozhodne o polovici banku.</dd>
   </dl>
+  <?php $pranks('Dostane ho ten, kto v jednej hre prehrá najviac, aspoň 15 veľkých blindov.', 'Zahrá tomu, kto príde o všetky žetóny.') ?>
   <h2>Turnaj</h2>
   <p>Všetci zaplatia rovnaký vstup a začínajú s <?= chips(Tables::TOUR_STACK) ?> turnajovými žetónmi. Blindy postupne rastú, dokúpiť sa nedá a kto príde o všetko, končí. Pri dvoch až troch hráčoch berie všetko víťaz, pri štyroch až šiestich sa bank delí 65 a 35 percent, pri siedmich a viac 50, 30 a 20 percent.</p>
   <h2>Kombinácie od najsilnejšej</h2>

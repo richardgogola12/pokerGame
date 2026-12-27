@@ -132,7 +132,7 @@ final class Engine
                 'gone' => !$s, 'stack' => $s['stack'] ?? 0, 'pending' => $mine ? $s['pending'] : 0,
                 'sitOut' => (bool)($s['sit_out'] ?? false), 'leaving' => (bool)($s['leave_next'] ?? false),
                 'away' => $s && !$u['is_bot'] && $s['last_seen_at'] < $sec - 25,
-                'inHand' => (bool)$p,
+                'inHand' => (bool)$p, 'fun' => $this->prankSeat($no, $user['id']),
             ];
             if ($u['is_bot']) {
                 $style = Bot::style($u['username']);
@@ -181,7 +181,7 @@ final class Engine
                 'minBuyin' => $t['min_buyin'], 'maxBuyin' => $t['max_buyin'], 'turnTime' => $t['turn_time'],
                 'private' => (bool)$t['is_private'], 'locked' => $t['pass_hash'] !== '', 'levelMinutes' => $t['level_minutes'], 'autoBots' => (bool)$t['auto_bots'],
                 'jackpot' => $this->isTournament() ? null : Jackpot::amount(), 'seven' => !$this->isTournament() && $t['seven_deuce'], 'bombIn' => $this->bombIn(), 'owner' => $t['owner_id'] === $user['id'] || $user['role'] === 'admin',
-            ],
+            ] + $this->prankTable(),
             'tour' => $this->tournamentView($user),
             'me' => ['seat' => $me, 'waiting' => $me === null && (bool)Db::value('SELECT 1 FROM poker_game_queue WHERE table_id=? AND user_id=?', [$t['id'], $user['id']]),
                 'chips' => $user['chips'], 'level' => Level::info($user['xp'])],
@@ -412,6 +412,7 @@ final class Engine
         }
         $this->setDeck($deck);
         $this->changed = true;
+        $this->prankDeal();
         if ($bomb) {
             // Každý vloží rovnako a stávkuje sa až po flope.
             foreach ($nos as $no) {
@@ -791,6 +792,7 @@ final class Engine
             }
         }
         $this->botTalk($showdown);
+        $this->pranks();
         $this->h['result'] = json_encode(['showdown' => $showdown, 'pots' => $out] + $extra, JSON_UNESCAPED_UNICODE);
         $this->h['stage'] = 'done';
         $this->h['turn_seat'] = null;
@@ -895,6 +897,26 @@ final class Engine
         '🍅' => ['paradajku', 1], '🥚' => ['vajce', 1], '🍺' => ['pivo', 1], '🌹' => ['ružu', 1],
         '🥧' => ['koláč', 3], '🐔' => ['sliepku', 5], '🐟' => ['rybu', 8], '👑' => ['korunu', 12],
     ];
+
+    /** Prehra sa ráta od dvoch veľkých blindov, trest dostane ten, kto prišiel o najviac a aspoň o 15. */
+    private function pranks(): void
+    {
+        $won = $lost = [];
+        foreach ($this->hp as $no => $p) {
+            if (($this->seats[$no]['user_id'] ?? 0) !== $p['user_id']) {
+                continue;
+            }
+            if ($p['won'] > $p['committed']) {
+                $won[$no] = $p['won'];
+            } elseif ($p['won'] === 0 && $p['committed'] >= 2 * $this->h['big_blind']) {
+                $lost[$no] = $p['committed'];
+            }
+        }
+        arsort($won);
+        arsort($lost);
+        $worst = array_key_first($lost);
+        $this->prankResult(array_keys($won), array_keys($lost), $won && $worst && $lost[$worst] >= 15 * $this->h['big_blind'] ? [$worst => array_key_first($won)] : []);
+    }
 
     /** Po skončení hry sa občas ozve jeden z botov. Z hlášok sa nedajú vyčítať zakryté karty. */
     private function botTalk(bool $showdown): void
