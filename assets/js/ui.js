@@ -131,6 +131,10 @@ const UI = (() => {
     el.classList.add('cards');
     el.append(...el.dataset.seven.split(' ').filter(Boolean).map(sevenCard));
   }
+  for (const el of document.querySelectorAll('[data-word]')) {
+    el.classList.add('tile-word');
+    el.replaceChildren(...[...el.dataset.word].map(c => h('span', c === '_' ? 'no' : '', c === '_' ? '' : c)));
+  }
   for (const el of document.querySelectorAll('[data-cards]')) {
     el.classList.add('cards');
     el.append(...el.dataset.cards.split(' ').filter(Boolean).map(card));

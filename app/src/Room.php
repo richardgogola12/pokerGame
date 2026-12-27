@@ -10,7 +10,7 @@ final class Room
         ?>
   <main class="stage" id="stage">
     <div class="scene" aria-hidden="true"></div>
-    <?php $croupier = $game !== 'sedma'; // v krížovej sedme rozdávajú hráči a oproti sedí spoluhráč
+    <?php $croupier = in_array($game, ['poker', 'faraon', 'blackjack'], true); // inde rozdávajú hráči alebo sa karty nerozdávajú
     $croupier && self::dealer('d-behind', 'telo', 'hlava', 'viecka') ?>
     <div class="rail"><div class="felt"></div></div>
     <?php $croupier && self::dealer('d-front', 'ruka-l', 'ruka-r') ?>
@@ -26,6 +26,9 @@ final class Room
       </div>
       <?php elseif ($game === 'blackjack'): ?>
       <div class="bank-row"><div class="bank" id="bank" aria-label="Karty krupiéra"></div><b class="bj-sum" id="bank-sum" hidden></b></div>
+      <?php elseif ($game === 'obesenec'): ?>
+      <div class="cat" id="cat"></div>
+      <div class="word" id="word" role="img"></div>
       <?php elseif ($game === 'sedma'): ?>
       <div class="cross" id="cross" aria-label="Štich"></div>
       <?php endif ?>

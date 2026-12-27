@@ -12,7 +12,7 @@
     crack: () => { noise(0, .06, 3400, .6); noise(.07, .05, 2200, .5); tone(392, .02, .25, .1, 'triangle'); tone(277, .16, .4, .1, 'triangle'); },
   });
 
-  let S = null, round = 0, logged = 0, veil = 0, deadline = 0, hidden = 0;
+  let S = null, round = 0, logged = 0, veil = 0, hidden = 0;
   const nameOf = no => S.seats.find(s => s.no === no)?.name || 'Hráč';
   const veiled = () => performance.now() < veil;
   const sumText = v => v[1] && v[0] < 21 ? `${v[0] - 10}/${v[0]}` : v[0];
@@ -154,7 +154,7 @@
     },
     before(old, n) {
       S = n;
-      if (n.hand && n.hand.left !== null) deadline = performance.now() + n.hand.left;
+      Room.clock(n.hand);
       if (old && old.hand && n.hand && old.hand.id === n.hand.id && !old.hand.result && n.hand.result && !n.hand.result.cancelled && !calm.matches && !document.hidden) {
         const wait = n.hand.result.delay + 350 + (n.hand.dealer.length - 2) * DRAW + 450;
         veil = performance.now() + wait;
@@ -239,9 +239,9 @@
       if (L && L.bets) {
         const row = h('div', 'bet-row', ...L.bets.map(b => { const x = button('bet-chip', '', '', () => act('bet', b)); x.append(chips(b, 1, 1), h('b', '', short(b))); x.setAttribute('aria-label', `Staviť ${num(b)}`); return x; }),
           button('bet-chip none', 'Toto kolo nie', '', () => act('skip')));
-        inner.append(timebar(hd), row);
+        inner.append(Room.timebar(hd), row);
       } else if (L && 'safe' in L) {
-        inner.append(timebar(hd), h('div', 'moves-row two', button('mv f', 'Bez poistenia', '', () => act('safe', 0)), button('mv r', 'Poistiť sa za', num(L.safe), () => act('safe', 1))));
+        inner.append(Room.timebar(hd), h('div', 'moves-row two', button('mv f', 'Bez poistenia', '', () => act('safe', 0)), button('mv r', 'Poistiť sa za', num(L.safe), () => act('safe', 1))));
       } else if (L) {
         const list = [button('mv c', 'Ťahať', '', () => act('hit')), button('mv f', 'Stáť', '', () => act('stand'))];
         if (L.double) list.push(button('mv r', 'Dvojnásobok', '', () => act('double')));
@@ -254,10 +254,5 @@
       return true;
     },
   };
-  function timebar(hd) {
-    const left = Math.max(0, deadline - performance.now()), bar = h('i');
-    bar.animate([{ transform: `scaleX(${Math.min(1, left / hd.span)})` }, { transform: 'scaleX(0)' }], { duration: Math.max(1, left), fill: 'forwards' });
-    return h('div', 'timebar', bar);
-  }
   Stage.use(G);
 })();

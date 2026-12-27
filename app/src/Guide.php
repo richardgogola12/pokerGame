@@ -11,6 +11,7 @@ final class Guide
         'faraon' => ['data-seven="7c Hg Dz"', 'Sedmové karty, kto prehrá kolo, má o kartu menej, 2 až 5 hráčov'],
         'sedma' => ['data-seven="Ac 7z Tg"', 'Štyria hráči v dvojiciach, spoluhráč sedí oproti'],
         'blackjack' => ['data-cards="As Jh"', 'Celý stôl spolu proti krupiérovi, 1 až 6 hráčov'],
+        'obesenec' => ['data-word="O_ES_N_C"', 'Každý má svoju šibenicu a povraz sa dá priviazať súperovi, 2 až 6 hráčov'],
     ];
 
     public static function tiles(array $busy): void
@@ -30,6 +31,7 @@ final class Guide
             'faraon' => 'Každý vloží do banku rovnako a berie ho celkový víťaz hry. Kto prehrá kolo, dostane nabudúce o kartu menej, a kto nemá dostať žiadnu, vypadáva.',
             'sedma' => 'Hrajú štyria, dvaja proti dvom. Každý vloží rovnako a bank si rozdelí dvojica, ktorá prvá nazbiera dohodnutý počet bodov hry.',
             'blackjack' => 'Hráte proti krupiérovi, nie proti sebe. Pred každým kolom si vyberiete stávku a vyhráva ten, kto je bližšie k číslu 21.',
+            'obesenec' => 'Všetci hádajú to isté slovo po písmenách, ale každý visí na vlastnej šibenici. Vyhráva ten, kto má po poslednom slove najviac bodov.',
         ][$game] ?? '';
     }
 
@@ -64,6 +66,31 @@ final class Guide
   <p>Krupiér má <?= $h ?> srdcia. Keď stôl v kole skončí spolu v pluse, o jedno príde. Keď skončí v mínuse, jedno sa mu vráti. Bez sŕdc to vzdá a každý hráč, ktorý v tom kole hral, dostane prémiu vo výške päťnásobku najnižšej stávky.</p>
   <?php
         self::pranks('Dostane ho ten, kto v kole príde aspoň o päť najnižších stávok, ak niekto iný vyhral.', '');
+    }
+
+    private static function obesenec(): void
+    {
+        ?>
+  <h1>Ako sa hrá obesenec</h1>
+  <?php Page::gameSwitch('rules.php', 'obesenec') ?>
+  <p>Všetci pri stole hádajú to isté slovo, ale každý má vlastnú šibenicu. Hrá sa na dohodnutý počet slov a vyhráva ten, kto má na konci najviac bodov. Ak sa hrá o žetóny, berie celý bank.</p>
+  <h2>Keď ste na ťahu</h2>
+  <ol>
+    <li>Vyberte písmeno. Na dĺžňoch a mäkčeňoch nezáleží, A odkryje aj Á a Ä.</li>
+    <li>Za každú odkrytú spoluhlásku sú dva body, za samohlásku jeden. Kto trafí, háda ďalej, najviac <?= Obesenec::STREAK ?> písmená po sebe.</li>
+    <li>Kto netrafí alebo nestihne čas, pribudne mu časť na šibenici a ide ďalší.</li>
+    <li>Namiesto písmena môžete napísať celé slovo. Za každé ešte skryté písmeno sú dva body, omyl však stojí dve časti.</li>
+  </ol>
+  <h2>Nožnice a povraz</h2>
+  <p>Keď odkryjete dve alebo viac písmen naraz, vyberiete si: odstrihnete jednu časť zo svojej šibenice, alebo ju priviažete súperovi.</p>
+  <h2>Kto visí</h2>
+  <p>Po <?= Obesenec::PARTS ?> častiach hráč visí, príde o body z tohto slova a počká na ďalšie. Keď visia všetci, slovo sa ukáže a body zaň nemá nikto, kto hádal.</p>
+  <h2>Vlastné slová</h2>
+  <p>Pri zakladaní stola sa dá zvoliť, že slová vymýšľajú hráči. Každý ich vymyslí rovnako veľa, svoje slovo neháda a za každého obeseného má <?= Obesenec::SETTER ?> body.</p>
+  <h2>Pridanie a odchod</h2>
+  <p>K hre bez žetónov sa dá pridať medzi slovami, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. Kto odíde skôr, príde o vklad.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto skončí v hre posledný.', 'Zahrá tomu, kto skončí celú hru bez jediného bodu.');
     }
 
     public static function pranks(string $lose, string $ruin): void

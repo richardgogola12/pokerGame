@@ -27,7 +27,7 @@
     $inv.replaceChildren(...list.map(i => {
       const go = h('a', 'btn btn-sm btn-primary', 'Prisadnúť'), hide = h('button', 'btn btn-sm btn-outline-light', 'Skryť');
       go.href = 'table.php?t=' + encodeURIComponent(i.code);
-      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : { faraon: 'na faraóna,', sedma: 'na krížovú sedmu,', blackjack: 'na blackjack,' }[i.kind] || 'k stolu'} ${i.name}`), hide, go);
+      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : { faraon: 'na faraóna,', sedma: 'na krížovú sedmu,', blackjack: 'na blackjack,', obesenec: 'na obesenca,' }[i.kind] || 'k stolu'} ${i.name}`), hide, go);
       hide.addEventListener('click', async () => { row.remove(); try { await api('hideinvite', { id: i.id }); } catch (e) { say(e); } });
       return row;
     }));
@@ -99,7 +99,7 @@
     const f = new FormData(form), btn = form.querySelector('.modal-footer .btn');
     btn.disabled = true;
     try {
-      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), fun: !!f.get('fun'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), red: !!f.get('red'), green: !!f.get('green'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
+      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), fun: !!f.get('fun'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), mode: +f.get('mode'), red: !!f.get('red'), green: !!f.get('green'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
       location.href = 'table.php?t=' + d.code;
     } catch (err) { say(err); btn.disabled = false; }
   });

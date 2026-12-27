@@ -129,4 +129,4 @@ Page::head($t['name'], $user, '', 'at-table' . (['poker' => '', 'faraon' => ' at
   </form></div>
 </div>
 <?php endif ?>
-<?php Page::foot('stage.js', ...(['poker' => [], 'faraon' => ['sevens.js', 'faraon.js'], 'sedma' => ['sevens.js', 'sedma.js']][$game] ?? ["$game.js"]), ...['fun.js', 'table.js']);
+<?php Page::foot('stage.js', ...(['poker' => [], 'faraon' => ['sevens.js', 'faraon.js'], 'sedma' => ['sevens.js', 'sedma.js']][$game] ?? ['room.js', "$game.js"]), ...['fun.js', 'table.js']);

@@ -234,6 +234,7 @@ const Stage = (() => {
       plate.tabIndex = 0; plate.setAttribute('role', 'button');
       plate.setAttribute('aria-label', `${s.name}, ${state}. Zobraziť hráča`);
     }
+    if (game && game.dress) game.dress(who, s, hero);
     if (fun) fun.decorate(who, plate, s, hero);
     const la = lastAction(s);
     if (la && !(hero && !la[0])) plate.append(h('span', `act ${la[0]}`, la[1]));

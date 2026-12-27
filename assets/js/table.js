@@ -70,7 +70,7 @@
     } catch (e) { say2(e); poll(); return null; }
     finally { busy = false; drawControls(); }
   }
-  if (game) game.send = send;
+  if (game) { game.send = send; game.redraw = () => drawControls(); }
   Fun.connect(async (what, body) => apply(await api(what, { t: code, chat: chatId, ...body })));
   const act = (action, amount = 0) => { raising = false; return send('act', { action, amount, hand: S.hand.id, seq: S.hand.seq }); };
 
@@ -151,7 +151,7 @@
 
   function drawControls() {
     const box = $('controls');
-    if (!S) return;
+    if (!S || (game && game.hold && game.hold())) return; // rozpísané slovo sa nesmie zmazať
     const inner = h('div', 'inner');
     const me = S.seats.find(s => s.no === S.me.seat && !s.gone);
     const L = S.legal, hd = S.hand;
@@ -440,7 +440,7 @@
       e.preventDefault();
       const f = new FormData(cfg);
       const d = await send('config', {
-        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), fun: !!f.get('fun'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), red: !!f.get('red'), green: !!f.get('green'),
+        name: f.get('name'), blind: +f.get('blind'), level: +f.get('level'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), fun: !!f.get('fun'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), mode: +f.get('mode'), red: !!f.get('red'), green: !!f.get('green'),
         private: $('f-private').checked, password: f.get('password'), nopass: !!f.get('nopass'),
       });
       if (!d) return;

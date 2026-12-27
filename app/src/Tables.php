@@ -6,11 +6,11 @@ defined('POKER') or exit;
 final class Tables
 {
     /** Hry, z ktorých si hráč vyberá. */
-    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack'];
+    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack', 'obesenec' => 'Obesenec'];
     /** Názov hry v 4. páde („zahrať si …“). */
-    public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack'];
+    public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack', 'obesenec' => 'obesenca'];
     /** Hry so spoločným základom RoomGame. */
-    public const ROOMS = ['blackjack' => Blackjack::class];
+    public const ROOMS = ['blackjack' => Blackjack::class, 'obesenec' => Obesenec::class];
     public const BLINDS = [5, 10, 25, 50, 100, 500];
     public const ENTRIES = [0, 100, 500, 1000, 2500, 5000];
     public const LEVEL_MINUTES = [2, 3, 5, 10];
@@ -105,7 +105,13 @@ final class Tables
         }
         if (!$poker) {
             echo '<div class="row g-3">';
-            $select('stake', $game === 'blackjack' ? 'Najnižšia stávka, najvyššia je jej dvadsaťnásobok' : 'Vklad každého hráča na celú hru', $map($room ? $room::STAKES : Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? 100, 'col-12');
+            $select('stake', $game === 'blackjack' ? 'Najnižšia stávka, najvyššia je jej dvadsaťnásobok' : 'Vklad každého hráča na celú hru', $map($room ? $room::STAKES : Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? ($game === 'obesenec' ? 0 : 100), 'col-12');
+            echo '</div>';
+        }
+        if ($room && defined("$room::MODES")) {
+            echo '<div class="row g-3">';
+            $select('goal', 'Dĺžka hry', $map($room::GOALS, static fn($n) => "$n " . ($n < 5 ? 'slová' : 'slov')), $t['goal'] ?? $room::GOALS[1], 'col-6');
+            $select('mode', 'Slová', $room::MODES, $t['mode'] ?? 0, 'col-6');
             echo '</div>';
         }
         echo '<div class="row g-3">';
