@@ -15,7 +15,7 @@ if (!isset(Tables::GAMES[$game])) {
   <div class="games">
     <?php Guide::tiles($busy) ?>
   </div>
-  <p class="muted">Žetóny, priateľov aj úroveň máte vo všetkých hrách spoločné. Hru zmeníte kedykoľvek v ponuke.</p>
+  <p class="muted">Žetóny, priateľov aj úroveň máte vo všetkých hrách spoločné.</p>
 </main>
     <?php
     Page::foot('lobby.js');
@@ -30,7 +30,8 @@ Page::head('Stoly', $user, 'lobby');
   <?php if ($update && $update['available']): ?>
   <div class="alert alert-info">Je dostupná nová verzia hry <?= e($update['version']) ?>. <a href="admin.php">Otvoriť správu</a></div>
   <?php endif ?>
-  <div class="page-head">
+  <div class="page-head game-head <?= $game ?>">
+    <?= Guide::art($game) ?>
     <h1><?= Tables::GAMES[$game] ?></h1>
     <div class="page-actions">
       <button class="btn btn-outline-light" id="bonus" data-left="<?= $bonusLeft ?>" data-amount="<?= Wallet::BONUS ?>"></button>

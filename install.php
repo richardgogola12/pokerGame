@@ -47,7 +47,7 @@ Page::head('Inštalácia', null);
   <p>Súbor install.php môžete z hostingu zmazať, druhýkrát sa použiť nedá.</p>
   <a class="btn btn-primary" href="index.php">Otvoriť hru</a>
 <?php else: ?>
-  <h1>Inštalácia pokru</h1>
+  <h1>Inštalácia hier</h1>
   <p>Vytvoria sa tabuľky s predponou poker_game_ a účet správcu.</p>
   <ul class="checks"><?php foreach ($checks as $name => $ok): ?><li class="<?= $ok ? 'yes' : 'no' ?>"><?= e($name) ?>: <?= $ok ? 'v poriadku' : 'chýba' ?></li><?php endforeach ?></ul>
   <?php Page::alert($error) ?>

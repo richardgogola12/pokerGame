@@ -1,6 +1,6 @@
-# Poker, faraón, blackjack a ďalšie hry s kamarátmi
+# Hry s kamarátmi
 
-Texas Hold'em a slovenská kartová hra faraón pre viacerých hráčov v prehliadači. PHP, MySQL a Bootstrap, bez frameworku, bez cronu a bez WebSocketov, takže beží na bežnom webhostingu.
+Poker, faraón, krížová sedma, blackjack, žolík, obesenec a kreslenie pre viacerých hráčov v prehliadači. PHP, MySQL a Bootstrap, bez frameworku, bez cronu a bez WebSocketov, takže beží na bežnom webhostingu.
 
 ## Čo hra vie
 
@@ -26,6 +26,10 @@ Texas Hold'em a slovenská kartová hra faraón pre viacerých hráčov v prehli
 - chat, reakcie priamo pri stole, história hier, rebríček, pravidlá
 - ovládanie prispôsobené telefónu, inštalácia na plochu (PWA)
 - správa hráčov a stolov, aktualizácia z tohto repozitára jedným tlačidlom
+
+## Vzhľad
+
+Herné stoly majú štýly v `assets/css/app.css`, stránky okolo nich (prihlásenie, výber hry, ponuka, rebríček) navyše v `assets/css/site.css`. Vzor modrotlače, bordúru a zdroje ikon kreslí `tools/modrotlac.py`. Nová hra potrebuje riadok v `Guide::TILES` a farbu škatule v `site.css`.
 
 ## Inštalácia
 
