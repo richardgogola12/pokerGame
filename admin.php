@@ -29,6 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($do === 'close') {
             $table = Db::one('SELECT id, kind FROM poker_game_tables WHERE id=?', [(int)post('id')]) ?? throw new GameError('Tento stôl neexistuje.');
             Tables::engine($table)::close($table['id']);
+            Live::changed($table['id']);
             Security::audit('table_close', post('id'), $user['id']);
             redirect('admin.php?m=close');
         }

@@ -316,6 +316,7 @@ final class Tables
         foreach ($stale as $t) {
             try {
                 self::engine($t)::close($t['id']);
+                Live::changed($t['id']);
             } catch (GameError) {
                 // Medzitým ho zatvoril niekto iný.
             }
@@ -324,6 +325,7 @@ final class Tables
         foreach ($late as $t) {
             try {
                 self::engine($t)::run($t['id']);
+                Live::changed($t['id']);
             } catch (GameError) {
             }
         }
