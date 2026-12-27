@@ -16,6 +16,8 @@ final class Zolik
     public const MAX_SEATS = 4;
     public const STAKES = [0, 10, 50, 100, 500, 1000];
     public const GOALS = [1, 3, 5, 10];
+    public const FORM = ['goal' => ['Hrá sa na', [1 => 'jedno rozdanie', 3 => '3 rozdania', 5 => '5 rozdaní', 10 => '10 rozdaní'], 3]];
+    public const TIME = 90;
     public const TIMES = [45, 60, 90, 120];
     public const CARDS = 14;
     private const LOG = 60;
