@@ -29,6 +29,9 @@ final class Room
       <?php elseif ($game === 'obesenec'): ?>
       <div class="cat" id="cat"></div>
       <div class="word" id="word" role="img"></div>
+      <?php elseif ($game === 'kreslenie'): ?>
+      <div class="easel"><canvas id="canvas" width="900" height="900" role="img" aria-label="Kresba"></canvas></div>
+      <div class="word" id="word" role="img"></div>
       <?php elseif ($game === 'sedma'): ?>
       <div class="cross" id="cross" aria-label="Štich"></div>
       <?php endif ?>

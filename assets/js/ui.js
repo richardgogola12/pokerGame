@@ -135,6 +135,17 @@ const UI = (() => {
     el.classList.add('tile-word');
     el.replaceChildren(...[...el.dataset.word].map(c => h('span', c === '_' ? 'no' : '', c === '_' ? '' : c)));
   }
+  for (const el of document.querySelectorAll('[data-sketch]')) {
+    // Detská kresba domčeka na papieri.
+    const s = document.createElementNS(SVG, 'svg');
+    s.setAttribute('viewBox', '0 0 100 100');
+    for (const [d, c, w] of [['M8 82C30 76 60 88 93 80', '#3aa655', 4], ['M27 80L29 48L66 46L67 81', '#2b2430', 4], ['M20 51L47 23L75 49', '#e5432f', 5], ['M42 80V62H54V80', '#8a5a2e', 4], ['M82 14a8 8 0 1 0 .1 0M82 4V0M94 20L99 18M68 19L63 17M91 31L95 35', '#f2a90c', 4]]) {
+      const p = document.createElementNS(SVG, 'path');
+      p.setAttribute('d', d); p.setAttribute('stroke', c); p.setAttribute('stroke-width', w); s.append(p);
+    }
+    el.classList.add('tile-sketch');
+    el.append(s);
+  }
   for (const el of document.querySelectorAll('[data-cards]')) {
     el.classList.add('cards');
     el.append(...el.dataset.cards.split(' ').filter(Boolean).map(card));

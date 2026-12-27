@@ -15,13 +15,19 @@
   /* Lišty prehliadača na Androide vedia prekryť spodok stránky. Stôl má preto presne takú výšku, akú naozaj vidno. */
   const view = window.visualViewport;
   function fit() {
-    if (document.activeElement && document.activeElement.matches('input:not([type=range]):not([type=checkbox]),textarea')) return; // otvorená klávesnica
+    const typing = document.activeElement && document.activeElement.matches('input:not([type=range]):not([type=checkbox]),textarea');
+    const keep = typing && game && game.squeeze && document.activeElement.closest('.typing');
+    if (typing && !keep) return; // otvorená klávesnica
     const seen = Math.round(view.height * view.scale);
+    // Pri kreslení sa plátno zmenší, aby bolo pri písaní vidno celé.
+    document.body.classList.toggle('squeezed', !!keep && seen < window.screen.height * .72);
+    if (keep) { window.scrollTo(0, 0); document.body.style.height = seen + 'px'; return; }
     document.body.style.height = seen < window.innerHeight + 1 && seen > 200 ? seen + 'px' : '';
   }
   if (view) {
     view.addEventListener('resize', fit);
     addEventListener('resize', fit);
+    addEventListener('focusin', () => setTimeout(fit, 300));
     addEventListener('focusout', () => setTimeout(fit, 300));
     fit();
   }
@@ -40,16 +46,17 @@
   async function poll() {
     clearTimeout(timer);
     try {
-      const d = await api('state', null, { t: code, v: S ? S.v : 0, chat: chatId, ...(document.hidden ? { h: 1 } : {}) });
+      const d = await api('state', null, { t: code, v: S ? S.v : 0, chat: chatId, ...(document.hidden ? { h: 1 } : {}), ...(game && game.query ? game.query() : {}) });
       fails = 0;
       $('offline').hidden = true;
       if (!d.same) apply(d);
+      if (game && game.data) game.data(d);
     } catch (e) {
       if (e.game && e.status < 500 && e.status !== 401) { $('offline').textContent = e.message; $('offline').hidden = false; timer = setTimeout(poll, 15000); return; }
       if (++fails > 1) $('offline').hidden = false;
     }
     const active = S && S.hand;
-    timer = setTimeout(poll, fails ? Math.min(8000, 1000 * fails) : document.hidden ? 4000 : active ? 900 : 1800);
+    timer = setTimeout(poll, fails ? Math.min(8000, 1000 * fails) : document.hidden ? 4000 : active ? (game && game.pace ? game.pace() : 900) : 1800);
   }
   document.addEventListener('visibilitychange', () => {
     keepAwake();

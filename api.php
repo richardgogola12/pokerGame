@@ -68,10 +68,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     } elseif ($seat && ($idle > 8 || ($visible ? $seat['visible_at'] < time() - 5 : $seat['visible_at'] > 0))) {
         Db::run('UPDATE poker_game_seats SET last_seen_at=?, visible_at=? WHERE id=?', [time(), $visible ? time() : 0, $seat['id']]);
     }
+    // Pri kreslení prehliadač posiela, po ktorý kúsok kresbu má.
+    $ink = $t['kind'] === 'kreslenie' && query('ink') !== '' ? ['ink' => Kreslenie::sheet($t['id'], (int)query('hand'), max(0, (int)query('ink')))] : [];
     if (query('v') === (string)$t['version']) {
-        reply(['same' => true]);
+        reply(['same' => true] + $ink);
     }
-    reply(Tables::engine($t)::view($t['id'], $user, max(0, (int)query('chat'))));
+    reply(Tables::engine($t)::view($t['id'], $user, max(0, (int)query('chat'))) + $ink);
 }
 
 // ---------------------------------------------------------------- zmeny
@@ -87,6 +89,15 @@ foreach ($in as $v) {
     if (!is_scalar($v)) {
         reply(['error' => 'Neplatná požiadavka.'], 400);
     }
+}
+if ($do === 'ink') {
+    Security::throttle("ink|$uid", 100, 20, 'Kreslíte príliš rýchlo.');
+    $t = $openTable((string)($in['t'] ?? ''));
+    if ($t['kind'] !== 'kreslenie') {
+        throw new GameError('Pri tomto stole sa nekreslí.');
+    }
+    Kreslenie::ink($t['id'], $uid, (int)($in['hand'] ?? 0), (string)($in['data'] ?? ''));
+    reply(['ok' => true]);
 }
 Security::throttle("api|$uid", 60, 20, 'Príliš veľa ťahov naraz. Chvíľu počkajte.');
 
@@ -141,6 +152,9 @@ if ($do === 'chat') {
     if ($msg === '' || mb_strlen($msg) > 160
         || ($kind === 'emote' && !in_array($msg, ['👍', '👏', '😂', '😮', '😎', '😡', '🍀', '🤔'], true))) {
         throw new GameError('Správa musí mať 1 až 160 znakov.');
+    }
+    if ($t['kind'] === 'kreslenie') {
+        Kreslenie::hush($t['id'], $msg);
     }
     Db::insert('chat', ['table_id' => $t['id'], 'user_id' => $uid, 'kind' => $kind, 'message' => $msg, 'created_at' => time()]);
     Db::run('UPDATE poker_game_tables SET version=version+1 WHERE id=?', [$t['id']]);

@@ -12,6 +12,7 @@ final class Guide
         'sedma' => ['data-seven="Ac 7z Tg"', 'Štyria hráči v dvojiciach, spoluhráč sedí oproti'],
         'blackjack' => ['data-cards="As Jh"', 'Celý stôl spolu proti krupiérovi, 1 až 6 hráčov'],
         'obesenec' => ['data-word="O_ES_N_C"', 'Každý má svoju šibenicu a povraz sa dá priviazať súperovi, 2 až 6 hráčov'],
+        'kreslenie' => ['data-sketch="1"', 'Jeden kreslí prstom, ostatní píšu, čo to je, 2 až 8 ľudí'],
     ];
 
     public static function tiles(array $busy): void
@@ -32,6 +33,7 @@ final class Guide
             'sedma' => 'Hrajú štyria, dvaja proti dvom. Každý vloží rovnako a bank si rozdelí dvojica, ktorá prvá nazbiera dohodnutý počet bodov hry.',
             'blackjack' => 'Hráte proti krupiérovi, nie proti sebe. Pred každým kolom si vyberiete stávku a vyhráva ten, kto je bližšie k číslu 21.',
             'obesenec' => 'Všetci hádajú to isté slovo po písmenách, ale každý visí na vlastnej šibenici. Vyhráva ten, kto má po poslednom slove najviac bodov.',
+            'kreslenie' => 'Hráči sa pri kreslení striedajú a ostatní píšu, čo na papieri vidia. Treba aspoň dvoch ľudí, boti kresliť nevedia.',
         ][$game] ?? '';
     }
 
@@ -91,6 +93,34 @@ final class Guide
   <p>K hre bez žetónov sa dá pridať medzi slovami, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. Kto odíde skôr, príde o vklad.</p>
   <?php
         self::pranks('Dostane ho ten, kto skončí v hre posledný.', 'Zahrá tomu, kto skončí celú hru bez jediného bodu.');
+    }
+
+    private static function kreslenie(): void
+    {
+        $p = Kreslenie::POINTS;
+        ?>
+  <h1>Ako sa kreslí a háda</h1>
+  <?php Page::gameSwitch('rules.php', 'kreslenie') ?>
+  <p>Hráči sa striedajú v kreslení. Kto je na rade, kreslí prstom alebo myšou a ostatní píšu, čo to je. Hrajú 2 až 8 ľudia, boti kresliť nevedia. Každý kreslí raz, dvakrát alebo trikrát, podľa nastavenia stola.</p>
+  <h2>Priebeh</h2>
+  <ol>
+    <li>Kto kreslí, vyberie si jedno z troch slov: ľahké, stredné alebo ťažké. Keď to nestihne, dostane ľahké.</li>
+    <li>Ostatní vidia iba počet písmen a píšu tipy. Dĺžne, mäkčene ani veľké písmená nerozhodujú. Keď chýba kúsok, hra vám to povie.</li>
+    <li>V druhej polovici času sa postupne odkryje niekoľko písmen.</li>
+    <li>Keď niekto uhádne, ostatným sa zvyšný čas skráti na polovicu, najmenej však ostane 20 sekúnd.</li>
+  </ol>
+  <h2>Body</h2>
+  <dl>
+    <dt>Kto háda</dt><dd>Prvý dostane <?= $p[0] ?> bodov, druhý <?= $p[1] ?>, tretí <?= $p[2] ?> a ďalší postupne menej. Za stredné slovo sú k tomu <?= Kreslenie::HARD[1] ?> body navyše, za ťažké <?= Kreslenie::HARD[2] ?>.</dd>
+    <dt>Kto kreslí</dt><dd>Keď uhádnu všetci, dostane toľko čo prvý hádajúci. Keď uhádne iba časť, dostane rovnakú časť bodov.</dd>
+  </dl>
+  <p>Vyhráva ten, kto má na konci najviac bodov. Ak sa hrá o žetóny, berie bank.</p>
+  <h2>Čo sa nerobí</h2>
+  <p>Nepíšte na papier písmená ani číslice. Hádané slovo sa do chatu poslať nedá.</p>
+  <h2>Pridanie a odchod</h2>
+  <p>K hre bez žetónov sa dá pridať pri ďalšej kresbe, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. Kto odíde skôr, príde o vklad.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto skončí v hre posledný.', '');
     }
 
     public static function pranks(string $lose, string $ruin): void

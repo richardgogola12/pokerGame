@@ -87,7 +87,7 @@ final class Page
         ?>
 <nav class="navbar navbar-expand-md topbar" aria-label="Hlavná navigácia">
   <div class="container">
-    <a class="navbar-brand" href="lobby.php"><?= (in_array($user['game'], ['faraon', 'sedma'], true) ? self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark') : self::icon('s-s', 'brand-mark')) . ' ' . Tables::GAMES[$user['game']] ?></a>
+    <a class="navbar-brand" href="lobby.php"><?= (in_array($user['game'], ['faraon', 'sedma'], true) ? self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark') : self::icon('s-s', 'brand-mark')) . ' ' . ($user['game'] === 'kreslenie' ? 'Kreslenie' : Tables::GAMES[$user['game']]) ?></a>
     <a class="wallet order-md-3" href="profile.php" title="Môj účet">
       <?= self::avatar($user['avatar']) ?>
       <span><span class="wallet-name"><?= e($user['username']) ?></span><b data-wallet><?= chips($user['chips']) ?></b></span>

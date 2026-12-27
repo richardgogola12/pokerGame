@@ -7,6 +7,7 @@ Texas Hold'em a slovenská kartová hra faraón pre viacerých hráčov v prehli
 - výber hry po prihlásení, žetóny, priatelia a úroveň sú spoločné
 - blackjack celého stola proti krupiérovi (`Blackjack.php`, `BlackjackRules.php`, `assets/js/blackjack.js`), novšie hry stoja na spoločnom základe `RoomGame.php` a ich zoznam je v `Tables::ROOMS`
 - obesenec pre viacerých, každý má vlastnú šibenicu (`Obesenec.php`, `Words.php`, `assets/js/obesenec.js`)
+- kreslenie a hádanie, jeden kreslí prstom a ostatní píšu, čo to je (`Kreslenie.php`, `Sketch.php`, `assets/js/kreslenie.js`)
 - krížová sedma pre štyroch vo dvojiciach s botmi a vlastným rebríčkom (`Sedma.php`, `SedmaRules.php`, `assets/js/sedma.js`), spoločný základ s faraónom je v `CardGame.php` a `assets/js/sevens.js`
 - žarty pri stole: tresty pre porazených, fľaky po hádzaní, opitý stôl, krupiérove poznámky, sliepka a smútočný pochod (`Prank.php`, `Pranks.php`, `assets/js/fun.js`), dajú sa vypnúť
 - faraón pre 2 až 5 hráčov so sedmovými kartami, botmi a vlastným rebríčkom (`Faraon.php`, `FaraonRules.php`, `assets/js/faraon.js`, obrázky kariet v `assets/img/karty`)

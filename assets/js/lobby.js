@@ -27,7 +27,7 @@
     $inv.replaceChildren(...list.map(i => {
       const go = h('a', 'btn btn-sm btn-primary', 'Prisadnúť'), hide = h('button', 'btn btn-sm btn-outline-light', 'Skryť');
       go.href = 'table.php?t=' + encodeURIComponent(i.code);
-      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : { faraon: 'na faraóna,', sedma: 'na krížovú sedmu,', blackjack: 'na blackjack,', obesenec: 'na obesenca,' }[i.kind] || 'k stolu'} ${i.name}`), hide, go);
+      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : { faraon: 'na faraóna,', sedma: 'na krížovú sedmu,', blackjack: 'na blackjack,', obesenec: 'na obesenca,', kreslenie: 'na kreslenie a hádanie,' }[i.kind] || 'k stolu'} ${i.name}`), hide, go);
       hide.addEventListener('click', async () => { row.remove(); try { await api('hideinvite', { id: i.id }); } catch (e) { say(e); } });
       return row;
     }));
@@ -55,7 +55,7 @@
       if (key !== last) {
         last = key;
         box.replaceChildren(...(d.tables.length ? d.tables.map(tableCard)
-          : [h('div', 'empty', h('h2', '', 'Žiadny stôl zatiaľ nie je otvorený'), h('p', 'muted', 'Založte si vlastný a pošlite kamarátom odkaz. Ak je vás málo, k stolu si pridáte botov.'))]));
+          : [h('div', 'empty', h('h2', '', 'Žiadny stôl zatiaľ nie je otvorený'), h('p', 'muted', 'Založte si vlastný a pošlite kamarátom odkaz.' + (document.querySelector('[name=bots]') ? ' Ak je vás málo, k stolu si pridáte botov.' : '')))]));
       }
     } catch (e) { if (e.game) say(e); }
     setTimeout(load, document.hidden ? 20000 : 5000);

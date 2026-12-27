@@ -213,7 +213,8 @@ tr.me td{background:var(--room-3)}
 .right-side .hole:not(.open){transform:translateX(-106%)}
 .seat.out .avatar{filter:grayscale(1) brightness(.6)}
 .seat.out .plate{color:var(--dim)}
-.seat.hero{width:300px;z-index:4;top:auto!important;bottom:7px;transform:translateX(-50%);transition:translate .16s}
+.seat.hero{width:300px;z-index:4;transform:translateX(-50%);transition:translate .16s}
+body:not(.at-kreslenie) .seat.hero{top:auto!important;bottom:7px}
 .raising .seat.hero{translate:0 -112px}
 .seat.hero .hole{--w:62px;position:static;transform:none;margin-bottom:-7px;gap:4px}
 .seat.hero .hole .card-p+.card-p{margin-left:0;transform:none}
@@ -362,7 +363,7 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
   #btn-chat,#side-close{display:none}
 }
 /* telefón na šírku: ovládanie vpravo, stôl na celú výšku */
-@media(orientation:landscape) and (max-height:520px){
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){
   .room{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 13.5rem}
   .table-bar{grid-column:1/-1;padding-block:0}
   .icon-btn{height:40px}
@@ -459,7 +460,7 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:12;overflow:hidden}
 .emoji{position:absolute;left:0;top:0;font-size:3.200rem;line-height:1;width:64px;height:64px;display:grid;place-items:center;filter:drop-shadow(0 5px 6px rgba(0,0,0,.5))}
 .spark{position:absolute;left:0;top:0;width:9px;height:9px;border-radius:2px;background:linear-gradient(135deg,#fff3c0,#e0a020)}
-@media(orientation:landscape) and (max-height:520px){.deck{scale:.7;transform-origin:0 0}.emoji{font-size:2.400rem}.felt::after{top:44%;width:24%}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.deck{scale:.7;transform-origin:0 0}.emoji{font-size:2.400rem}.felt::after{top:44%;width:24%}}
 
 /* hráč a hádzanie */
 .seat:not(.hero) .who,.seat:not(.hero) .plate[role=button]{cursor:pointer}
@@ -503,7 +504,7 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 .banner.boom b{background-image:linear-gradient(#ffe9a8,#ff8a2b 50%,#d2261f)}
 .banner.gold b{font-size:clamp(3.4rem,17vw,6rem)}.banner.gold span{font-size:1.15rem}
 @media(min-width:800px) and (min-height:600px){.twice .center .board{--w:56px}.jackpot-line{font-size:1.5rem}}
-@media(orientation:landscape) and (max-height:520px){.jackpot-line{display:none}.twice .center .board{--w:27px}.twice .strength{display:none}.banner{padding-block:.4rem}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.jackpot-line{display:none}.twice .center .board{--w:27px}.twice .strength{display:none}.banner{padding-block:.4rem}}
 @media(orientation:portrait) and (max-height:640px){.jackpot-line{display:none}}
 
 /* kasína: prostredie za stolom a farba celej miestnosti */
@@ -608,7 +609,7 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 @media(orientation:portrait){.at-sevens .center{top:43%}}
 @media(orientation:portrait) and (max-width:360px),(orientation:portrait) and (max-height:640px){.my-hand,.hand-size{--w:58px}.faraon,.faraon .deck{--w:58px}.suit-badge{right:-4.4rem;width:3.8rem;min-height:3.8rem}}
 @media(min-width:800px) and (min-height:600px){.my-hand,.hand-size{--w:88px}.faraon,.faraon .deck{--w:92px}.center .faraon{gap:2rem}.suit-badge{right:-6.6rem;width:5.4rem;min-height:5.4rem;font-size:1rem}.suit-badge img{width:2.4rem;height:2.4rem}.at-sevens .seat .hole.fan{--w:28px}.at-sevens .hole.fan .card-p+.card-p{margin-left:-17px}.at-sevens .seat .hole.fan.open{--w:42px}.at-sevens .hole.fan.open .card-p+.card-p{margin-left:-22px}}
-@media(orientation:landscape) and (max-height:520px){.my-hand,.hand-size{--w:46px}.faraon,.faraon .deck{--w:42px}.center .faraon{gap:.9rem}.deck b{font-size:.8rem}.suit-badge{right:-3.6rem;width:3.1rem;min-height:3.1rem;font-size:.72rem}.suit-badge img{width:1.3rem;height:1.3rem}.suit-badge.take b{font-size:1.6rem}.suits{grid-template-columns:1fr 1fr}.at-sevens .seat.hero .hero-row{order:-1;margin-bottom:8px}.at-sevens .seat.hero{bottom:3px}.my-hand{margin:0}.at-sevens .center{top:38%;left:46%;grid-template-columns:auto 9.5rem;justify-items:start;align-items:center;gap:.2rem 1.6rem}.at-sevens .center .faraon{grid-row:1/4}.at-sevens .center .suit-badge{right:auto;left:-3.9rem}.at-sevens .message{max-width:9.5rem;text-align:left}.at-sevens .react{bottom:74px}.my-card.on{transform:translateY(-10px)}.at-sevens .message{font-size:.9rem}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.my-hand,.hand-size{--w:46px}.faraon,.faraon .deck{--w:42px}.center .faraon{gap:.9rem}.deck b{font-size:.8rem}.suit-badge{right:-3.6rem;width:3.1rem;min-height:3.1rem;font-size:.72rem}.suit-badge img{width:1.3rem;height:1.3rem}.suit-badge.take b{font-size:1.6rem}.suits{grid-template-columns:1fr 1fr}.at-sevens .seat.hero .hero-row{order:-1;margin-bottom:8px}.at-sevens.at-table .seat.hero{bottom:3px}.my-hand{margin:0}.at-sevens .center{top:38%;left:46%;grid-template-columns:auto 9.5rem;justify-items:start;align-items:center;gap:.2rem 1.6rem}.at-sevens .center .faraon{grid-row:1/4}.at-sevens .center .suit-badge{right:auto;left:-3.9rem}.at-sevens .message{max-width:9.5rem;text-align:left}.at-sevens .react{bottom:74px}.my-card.on{transform:translateY(-10px)}.at-sevens .message{font-size:.9rem}}
 .suit-list{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;font-weight:600}
 .suit-list img{width:30px;height:30px}
 .rules .ranks>li>.cards{--w:60px;flex:0 0 auto}
@@ -654,7 +655,7 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .game.sedma{background:radial-gradient(ellipse at 30% 40%,#4c7a2e,#24421a);border-color:#4a3116}
 @media(orientation:portrait) and (max-width:360px),(orientation:portrait) and (max-height:640px){.cross{--w:54px}.stock{--w:34px}.pair .game-score b{font-size:1.7rem}.pair .deal-score,.pair .who-pair{font-size:.86rem}}
 @media(min-width:800px) and (min-height:600px){.at-sedma .center{top:41%}.cross{--w:76px}.stock{--w:62px;left:70%;top:22%}.pair{top:18px;right:26px;max-width:260px;font-size:1.1rem}.pair.ours{left:26px}.pair .game-score b{font-size:3.2rem}.pair .deal-score,.pair .who-pair{font-size:1.15rem}}
-@media(orientation:landscape) and (max-height:520px){.at-sedma .center{top:50%;left:50%;grid-template-columns:auto;justify-items:center;gap:.3rem}.at-sedma .pots{display:none}.at-sedma .seat.hero .hero-row{order:0;margin:0}.at-sedma .seat.hero{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-direction:row-reverse}.at-sedma .message{max-width:none;text-align:center;white-space:nowrap}.cross{--w:40px}.stock{--w:28px;left:68%;top:20%}.stock b{font-size:.8rem}.pair{top:4px}.pair .game-score b{font-size:1.5rem}.pair .deal-score,.pair .who-pair{font-size:.82rem}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.at-sedma .center{top:50%;left:50%;grid-template-columns:auto;justify-items:center;gap:.3rem}.at-sedma .pots{display:none}.at-sedma .seat.hero .hero-row{order:0;margin:0}.at-sedma .seat.hero{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-direction:row-reverse}.at-sedma .message{max-width:none;text-align:center;white-space:nowrap}.cross{--w:40px}.stock{--w:28px;left:68%;top:20%}.stock b{font-size:.8rem}.pair{top:4px}.pair .game-score b{font-size:1.5rem}.pair .deal-score,.pair .who-pair{font-size:.82rem}}
 
 /* ---------------------------------------------------------------- žarty pri stole */
 .wear,.dirt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
@@ -699,7 +700,7 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .bearers span{animation:bob .92s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}
 @media(prefers-reduced-motion:reduce){.tipsy .hero .hole,.tipsy .my-hand,.tipsy .rail,.dizzy,.hen span,.dirt .yolk{animation:none}}
-@media(orientation:landscape) and (max-height:520px){.barman{bottom:auto;top:59%;left:76%}.croupier{font-size:.82rem;max-width:46%}.hen{font-size:2.2rem}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.barman{bottom:auto;top:59%;left:76%}.croupier{font-size:.82rem;max-width:46%}.hen{font-size:2.2rem}}
 @media(min-width:1000px){.barman{left:74%}}
 
 /* ---------------------------------------------------------------- blackjack */
@@ -744,7 +745,7 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .game.blackjack{background:radial-gradient(ellipse at 30% 40%,#2d5fa3,#152c57);border-color:#3d2a1c}
 @media(orientation:portrait) and (max-width:360px),(orientation:portrait) and (max-height:640px){.bank-row{--bw:50px}.bj-hands.mine{--w:52px}.bj-hands.mine.pair-hands{--w:44px}.bj-hands{--w:26px}.hearts{top:12px}}
 @media(min-width:800px) and (min-height:600px){.at-blackjack .center{top:36%}.bank-row{--bw:88px}.bank-row .bj-sum{font-size:2rem}.bj-hands{--w:44px}.bj-hands.pair-hands{--w:36px}.bj-hands.mine{--w:84px}.bj-hands.mine.pair-hands{--w:76px}.bj>.bj-sum{font-size:1.2rem}.hearts{left:58%;top:26px}.hearts i{scale:1.3;margin:3px 5px}.hearts span{font-size:1rem;max-width:none}.bet-chip{min-height:74px;--c:42px}}
-@media(orientation:landscape) and (max-height:520px){.at-blackjack .react{left:19%}.at-blackjack .center{top:37%;gap:.1rem}.bank-row{--bw:40px}.bank-row .bj-sum{font-size:1.1rem}.bj-hands{--w:25px}.bj-hands.mine{--w:42px;margin:0}.bj-hands.mine.pair-hands{--w:38px}.bj-hands.mine .bj>.bj-sum{font-size:1rem;margin-top:-12px}.at-blackjack .seat.hero{display:flex;align-items:center;justify-content:center;gap:.8rem;flex-direction:row-reverse}.hearts{left:60%;top:6px}.hearts i{scale:.8}.hearts span{display:none}.bet-row{grid-template-columns:1fr 1fr}.bet-chip{min-height:48px;--c:24px;grid-auto-flow:column;gap:.4rem;align-items:center}.moves-row.n4,.moves-row.n2{grid-template-columns:1fr 1fr}.at-room .react{bottom:60px}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.at-blackjack .react{left:19%}.at-blackjack .center{top:37%;gap:.1rem}.bank-row{--bw:40px}.bank-row .bj-sum{font-size:1.1rem}.bj-hands{--w:25px}.bj-hands.mine{--w:42px;margin:0}.bj-hands.mine.pair-hands{--w:38px}.bj-hands.mine .bj>.bj-sum{font-size:1rem;margin-top:-12px}.at-blackjack .seat.hero{display:flex;align-items:center;justify-content:center;gap:.8rem;flex-direction:row-reverse}.hearts{left:60%;top:6px}.hearts i{scale:.8}.hearts span{display:none}.bet-row{grid-template-columns:1fr 1fr}.bet-chip{min-height:48px;--c:24px;grid-auto-flow:column;gap:.4rem;align-items:center}.moves-row.n4,.moves-row.n2{grid-template-columns:1fr 1fr}.at-room .react{bottom:60px}}
 .hide-sums .bj-sum{visibility:hidden}
 @media(orientation:portrait){.at-blackjack .controls{min-height:calc(95px + var(--under))}}
 
@@ -786,7 +787,7 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .at-obesenec .seat{width:min(19vw,100px)}
 .at-obesenec .plate{min-width:0;width:100%;margin-top:0;z-index:2}
 .at-obesenec .plate .st{white-space:nowrap}
-.at-obesenec .seat.hero{width:min(96%,330px);bottom:4px}
+.at-obesenec.at-table .seat.hero{width:min(96%,330px);bottom:4px}
 .at-obesenec .seat.hero .hero-row{align-items:flex-end;gap:calc(var(--av)*.8)}
 .at-obesenec .seat.hero .plate{margin:0;width:auto;min-width:104px}
 .at-obesenec .seat.hero .who{--av:calc(var(--hero,46px))}
@@ -809,7 +810,56 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .tile-word{display:grid;grid-template-columns:repeat(4,auto);gap:3px}
 .tile-word span{width:24px;height:31px;border-radius:4px;display:grid;place-items:center;background:#fff4e0;color:var(--ink);font:800 1.4rem/1 var(--cond)}
 .tile-word span.no{background:rgba(0,0,0,.3);box-shadow:inset 0 -3px 0 #e2b862}
-@media(orientation:landscape) and (max-height:520px){.at-obesenec .room{grid-template-columns:minmax(0,1fr) 17.5rem}.at-obesenec .stage{--av:30px;--miny:58px}.at-obesenec .rail{inset:42% 3% 20%;border-radius:3rem}.at-obesenec .center{top:61%;gap:.15rem}.at-obesenec .seat{width:84px}.at-obesenec .seat.hero .who{--av:30px}.keys-row{grid-template-columns:repeat(20,1fr)}.key{height:44px;margin:0 1px!important;font-size:1.15rem}.keys-row .key.solve{font-size:.86rem}.cut-row{grid-template-columns:1fr 1fr}.typing{flex-wrap:wrap}.typing .form-control{flex:1 0 100%}.typing .mv{flex:1}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.at-obesenec .room{grid-template-columns:minmax(0,1fr) 17.5rem}.at-obesenec .stage{--av:30px;--miny:58px}.at-obesenec .rail{inset:42% 3% 20%;border-radius:3rem}.at-obesenec .center{top:61%;gap:.15rem}.at-obesenec .seat{width:84px}.at-obesenec .seat.hero .who{--av:30px}.keys-row{grid-template-columns:repeat(20,1fr)}.key{height:44px;margin:0 1px!important;font-size:1.15rem}.keys-row .key.solve{font-size:.86rem}.cut-row{grid-template-columns:1fr 1fr}.typing{flex-wrap:wrap}.typing .form-control{flex:1 0 100%}.typing .mv{flex:1}}
 @media(min-width:800px) and (min-height:600px){.at-obesenec .stage{--av:64px;--hero:64px;--miny:112px}.at-obesenec .rail{inset:38% 14% 24%;border-radius:8rem}.at-obesenec .center{top:57%}.at-obesenec .seat{width:130px}.cat{font-size:1.25rem}.keys{max-width:640px;margin:auto}}
 @media(max-width:480px){.at-obesenec .plate .nm{font-size:.8rem}}
 .at-obesenec .message{min-height:0;white-space:nowrap}
+
+/* ---------------------------------------------------------------- kreslenie a hádanie */
+.at-kreslenie .rail,.at-kreslenie .deck,.at-kreslenie .pots{display:none}
+.at-kreslenie .stage{--av:clamp(30px,8.6vw,42px);--miny:38px;--top:86px}
+.at-kreslenie .center{inset:var(--top) 8px 6px;transform:none;width:auto;max-width:none;display:flex;flex-direction:column;align-items:center;gap:.3rem;z-index:1}
+.easel{order:2;flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center}
+.at-kreslenie .word{order:1}.at-kreslenie .message{order:0;min-height:0;max-width:100%}
+#canvas{width:min(100cqw,100cqh);height:min(100cqw,100cqh);background:#fffdf7;border-radius:.5rem;border:7px solid #8a5a2e;border-image:linear-gradient(135deg,#b07a42,#6d431f 55%,#9a6735) 1;box-shadow:0 8px 22px rgba(0,0,0,.5);touch-action:none}
+#canvas.mine{pointer-events:auto;cursor:crosshair}
+.at-kreslenie .word{--lw:22px;gap:.2rem calc(var(--lw)*.6);max-width:100%}
+.at-kreslenie .word .l{box-shadow:none;background:none;color:var(--cream);border-radius:0;height:calc(var(--lw)*1.2);border-bottom:3px solid var(--mustard)}
+.at-kreslenie .word .l.no{background:none;box-shadow:none}
+.at-kreslenie .seat,.at-kreslenie .seat.hero{width:var(--sw,46px);transform:translate(-50%,-50%);z-index:2}
+.at-kreslenie .seat.hero .hero-row{display:grid;justify-items:center;gap:0}
+.at-kreslenie .plate,.at-kreslenie .seat.hero .plate{margin:-7px 0 0;min-width:0;width:100%;max-width:none;padding:.1rem .1rem .14rem}
+.at-kreslenie .plate .nm{font-size:.72rem}.at-kreslenie .plate .st{font-size:1rem}
+.at-kreslenie .hero .plate .nm{color:var(--mustard);font-weight:700}
+.at-kreslenie .seat .free{width:38px;height:38px;font-size:0;border-width:2px}.at-kreslenie .seat .free::before{content:"+";font-size:1.3rem;font-weight:700}
+.at-kreslenie .free:disabled::before{content:""}
+.at-kreslenie .seat .act,.at-kreslenie .seat.hero .act{top:100%;left:50%;transform:translateX(-50%);font-size:.74rem;padding:.05rem .3rem;margin-top:2px}
+.at-kreslenie .kick{left:-13px;top:-13px}
+.at-kreslenie .croupier{top:auto;bottom:4%}.at-kreslenie .croupier::before{display:none}
+.at-kreslenie .bubble{bottom:auto;top:calc(100% + 4px);max-width:120px;font-size:.86rem;padding:.2rem .5rem}
+.at-kreslenie .controls{min-height:calc(118px + var(--under))}
+.at-kreslenie .react{bottom:.3rem;left:.3rem}.drawing .react{display:none}
+.who .pencil{position:absolute;right:-9px;bottom:0;font-size:1.05rem;line-height:1;z-index:4}
+.who .tick{position:absolute;right:-7px;bottom:2px;width:18px;height:18px;border-radius:50%;background:#1d8a5c;color:#fff;font:700 12px/18px sans-serif;text-align:center;z-index:4}
+.tools{display:grid;gap:.4rem}
+.colors{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.color{height:36px;padding:0;border:2px solid rgba(255,255,255,.2);border-radius:.45rem;background:var(--ink-color);min-width:0}
+.color[aria-pressed=true]{border-color:var(--mustard);box-shadow:0 0 0 2px var(--mustard);z-index:1}
+.brushes{display:grid;grid-template-columns:repeat(4,1fr) 1.2fr 1.2fr 1.4fr;gap:.35rem}
+.brushes button{height:44px;padding:0;border:0;border-radius:.55rem;background:var(--room-3);color:var(--cream);font-weight:650;font-size:.92rem;display:grid;place-items:center}
+.brushes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--mustard)}
+.brushes i{border-radius:50%;background:var(--cream)}
+.brushes .end{background:var(--mustard);color:var(--ink)}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+.picks .mv{min-height:76px;font-size:.86rem;overflow-wrap:anywhere}.picks .mv b{display:block;font:750 1.12rem/1.08 "Sofia Sans",sans-serif;margin:0 0 .2rem}
+.guess-note{min-height:1.4em;margin:.35rem 0 0;text-align:center;color:var(--dim);font-size:.95rem;line-height:1.3}.guess-note.hot{color:var(--mustard);font-weight:700}
+.game.kreslenie{background:radial-gradient(ellipse at 30% 40%,#c0762a,#6e3a12);border-color:#4a2a14}
+.tile-sketch svg{width:92px;height:92px;background:#fffdf7;border-radius:.4rem;transform:rotate(-5deg);box-shadow:0 4px 10px rgba(0,0,0,.4);fill:none;stroke-linecap:round;stroke-linejoin:round;padding:6px}
+.squeezed .table-bar{display:none}.squeezed.at-kreslenie .stage{--top:4px}.squeezed.at-kreslenie #seats,.squeezed .react{display:none}.squeezed.at-kreslenie .controls{min-height:0;padding-block:.35rem}.squeezed .guess-note{margin:.15rem 0 0}
+@media(orientation:landscape) and (min-width:500px){.at-kreslenie .stage{--av:48px;--top:8px;--sw:92px}.at-kreslenie .center{inset:var(--top) 118px 8px}.at-kreslenie .plate .nm{font-size:.9rem}.at-kreslenie .plate .st{font-size:1.15rem}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.at-kreslenie .stage{--av:28px;--sw:66px;--miny:30px}.at-kreslenie .center{inset:3px 76px 3px;top:3px;gap:.1rem}.at-kreslenie .plate .nm{font-size:.7rem}.at-kreslenie .plate .st{font-size:.9rem}.at-kreslenie .word{--lw:15px}.colors{grid-template-columns:repeat(6,1fr)}.brushes{grid-template-columns:repeat(4,1fr)}.brushes .undo,.brushes .clear{grid-column:span 2}.brushes .end{grid-column:1/-1}.brushes button{height:38px}.color{height:32px}.picks{grid-template-columns:1fr}.picks .mv{min-height:54px}.at-kreslenie .react{bottom:.2rem}}
+@media(min-width:800px) and (min-height:600px){.at-kreslenie .stage{--av:60px;--sw:112px}.at-kreslenie .center{inset:12px 140px 12px}.at-kreslenie .word{--lw:32px}.tools{max-width:720px;margin:auto}}
+.at-kreslenie .seat.hero .plate{z-index:3}.at-kreslenie .plate{z-index:3}
+.drawing .hen{pointer-events:none;opacity:.45}
+.squeezed .room{grid-template-rows:minmax(0,1fr) auto}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.squeezed .room{grid-template-rows:minmax(0,1fr)}.squeezed .stage,.squeezed .controls{grid-row:1!important}.at-kreslenie .seat .act,.at-kreslenie .seat.hero .act{top:0;margin-top:-13px;z-index:5}}
