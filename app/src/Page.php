@@ -80,6 +80,7 @@ final class Page
   <link rel="stylesheet" href="<?= self::asset('vendor/bootstrap.min.css') ?>">
   <link rel="stylesheet" href="<?= self::asset('css/app.css') ?>">
   <?php if (!$table): ?><link rel="stylesheet" href="<?= self::asset('css/site.css') ?>"><?php endif ?>
+  <?php if ($table && is_file(ROOT . "/assets/css/{$user['game']}.css")): ?><link rel="stylesheet" href="<?= self::asset("css/{$user['game']}.css") ?>"><?php endif ?>
   <script src="<?= self::asset('vendor/bootstrap.bundle.min.js') ?>" defer></script>
   <script src="<?= self::asset('js/ui.js') ?>" defer></script>
 </head>

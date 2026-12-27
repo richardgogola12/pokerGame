@@ -18,6 +18,7 @@ body.site{
 :is(.game,.game-head).obesenec{--g:#70479c;--g2:#3d2360}
 :is(.game,.game-head).kreslenie{--g:#b0621a;--g2:#6a3708}
 :is(.game,.game-head).zolik{--g:#a92f61;--g2:#641634}
+:is(.game,.game-head).clovece{--g:#86671a;--g2:#4d390a}
 
 /* výber hry */
 .choose h1{margin-bottom:1.1rem}
@@ -51,6 +52,8 @@ body.site{
 .tile-word span{width:calc(var(--w)*.46);height:calc(var(--w)*.6);border-radius:4px;display:grid;place-items:center;background:#fffdf6;color:var(--ink);font:800 calc(var(--w)*.44)/1 var(--cond)}
 .tile-word span.no{background:rgba(0,0,0,.3);box-shadow:inset 0 -3px 0 #f4b731}
 .tile-sketch svg{width:calc(var(--w)*1.6);height:calc(var(--w)*1.6);background:#fffdf7;border-radius:.3rem;transform:rotate(-5deg);box-shadow:0 4px 10px rgba(0,0,0,.35);fill:none;stroke-linecap:round;stroke-linejoin:round;padding:6px}
+
+.tile-emoji{font-size:calc(var(--w)*1.35);line-height:1;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
 
 /* Stoly jednej hry: hlavička je veko tej istej škatule. */
 .game-head{background:var(--g);box-shadow:0 7px 0 var(--g2);border-radius:.45rem;padding:.9rem 1rem 1rem;margin-bottom:1.9rem;color:#fff}
