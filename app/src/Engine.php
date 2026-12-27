@@ -216,7 +216,8 @@ final class Engine
             }
             $this->changed = true;
             $seat = $this->h['turn_seat'];
-            if ($seat === null && $this->h['bomb'] && $this->h['stage'] === 'preflop' && count($this->canAct()) > 1) {
+            if ($seat === null && $this->h['stage'] === 'preflop' && array_sum(array_column($this->hp, 'bet')) > 0) {
+                // Po vkladoch do bomb potu sa kolo uzavrie ako každé iné, aj s vrátením nedorovnanej časti.
                 $this->endRound();
             } elseif ($seat === null) {
                 $this->runout();

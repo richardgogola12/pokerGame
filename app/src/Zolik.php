@@ -21,7 +21,7 @@ final class Zolik
     public const TIMES = [45, 60, 90, 120];
     public const CARDS = 14;
     private const LOG = 60;
-    private const MAX_MISSED = 2;
+    public const MAX_MISSED = 2;
     private const SHOW = 12000;
 
     private const LINES = [

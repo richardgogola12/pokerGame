@@ -74,7 +74,7 @@ if (Page::game($user) === 'faraon') {
       ['Ac Al', 'Eso', 'Ďalší hráč stojí. Ak má eso, môže ním odpovedať a stojí až ten po ňom. Dve esá naraz zastavia dvoch hráčov.'],
       ['Hc Hg', 'Horník', 'Dá sa položiť na všetko okrem sedmy a esa, na ktoré treba odpovedať. Kto ho vyloží, určí farbu, ktorá platí ďalej.'],
       ['Dz', 'Zelený dolník, faraón', 'Dá sa položiť na čokoľvek okrem esa, na ktoré treba odpovedať. Zruší ťahanie za sedmy. Podľa nastavenia stola naň potom ide buď iba dolník alebo zelená karta, a vtedy ani horník inej farby, alebo čokoľvek.'],
-      ['7c', 'Červená sedma', 'Vráti do hry toho, kto sa už zbavil kariet. Musí si potiahnuť tri a hrá sa ďalej.'],
+      ['7c', 'Červená sedma', 'Vráti do hry toho, kto sa už zbavil kariet. Musí si potiahnuť tri a hrá sa ďalej. Hráč na rade vtedy za ňu neťahá.'],
       ['9c 9z 9l 9g', 'Spálená', 'Kto má štyri karty rovnakej hodnoty a vyloží ich naraz, ide ešte raz a môže položiť čokoľvek. Účinky týchto kariet vtedy neplatia.'],
   ] as [$c, $n, $d]): ?><li><div data-seven="<?= $c ?>"></div><div><b><?= $n ?></b><br><?= $d ?></div></li><?php endforeach ?></ul>
   <h2>Koniec kola</h2>
@@ -86,7 +86,7 @@ if (Page::game($user) === 'faraon') {
   <ul>
     <li>Kolo sa nikdy nezačína kartou so zvláštnym účinkom.</li>
     <li>Keď sa balíček minie, kôpka sa zamieša a ťahá sa z nej. Vrchná karta ostane ležať.</li>
-    <li>Kto nestihne ťah, potiahne si kartu. Po dvoch zmeškaných ťahoch dostane pauzu a ťahá za neho počítač, kým sa nevráti.</li>
+    <li>Kto nestihne ťah, potiahne si kartu. Po dvoch zmeškaných ťahoch dostane pauzu a kým sa nevráti, v každom ťahu si iba potiahne.</li>
     <li>Kto odíde uprostred hry, príde o vklad.</li>
     <li>Pridať sa dá aj do rozohranej hry, kým nikto nevypadol a každý dostáva aspoň tri karty. Zaplatíte vklad a začnete s toľkými kartami, koľko ich dostáva najhorší.</li>
     <li>Za dohrané kolo dostanete <?= Level::HAND ?> bodov do úrovne a za vyhrané kolo ďalších <?= Level::WIN ?>. Úroveň aj žetóny sú spoločné s pokrom.</li>
@@ -115,10 +115,10 @@ Page::head('Pravidlá', $user, 'rules');
 <main class="container rules">
   <h1>Ako sa hrá Texas Hold'em</h1>
   <?php Page::gameSwitch('rules.php', 'poker') ?>
-  <p>Každý dostane dve karty, ktoré vidí iba on. Na stôl postupne príde päť spoločných kariet. Vyhráva najlepšia päťkartová kombinácia zo všetkých siedmich, alebo posledný hráč, ktorý karty nezložil.</p>
+  <p>Každý dostane dve karty, ktoré vidí iba on. Na stôl postupne príde päť spoločných kariet. Vyhráva najlepšia päťkartová kombinácia zo všetkých siedmich, alebo posledný hráč, ktorý karty nezložil. Pri zhode sa bank delí.</p>
   <h2>Priebeh jednej hry</h2>
   <ol>
-    <li>Dvaja hráči za dílerom vložia malý a veľký blind. Všetci dostanú dve karty a začína sa stávkovať.</li>
+    <li>Dvaja hráči za dílerom vložia malý a veľký blind. Keď hrajú iba dvaja, malý blind vloží díler. Všetci dostanú dve karty a začína sa stávkovať.</li>
     <li>Flop: na stôl prídu tri karty a nasleduje ďalšie kolo stávok.</li>
     <li>Turn: štvrtá karta a stávky.</li>
     <li>River: piata karta a posledné stávky. Kto ostal v hre, vyloží karty.</li>
@@ -128,7 +128,7 @@ Page::head('Pravidlá', $user, 'rules');
     <dt>Čakať</dt><dd>Nič nevsadíte. Dá sa, iba ak pred vami nikto nevsadil.</dd>
     <dt>Dorovnať</dt><dd>Vložíte toľko, koľko ostatní.</dd>
     <dt>Navýšiť</dt><dd>Zvýšite stávku aspoň o veľkosť posledného navýšenia. Ostatní musia dorovnať alebo zložiť.</dd>
-    <dt>Zložiť</dt><dd>Zahodíte karty a v tejto hre končíte.</dd>
+    <dt>Zložiť</dt><dd>Zahodíte karty a v tejto hre končíte. Kto nestihne ťah, za toho hra čaká, a keď sa čakať nedá, zloží. Po dvoch zmeškaných ťahoch za sebou dostane pauzu.</dd>
     <dt>All-in</dt><dd>Vložíte všetko. Môžete vyhrať iba toľko od každého, koľko ste sami vložili, zvyšok ide do vedľajšieho banku.</dd>
   </dl>
   <h2>Boti</h2>
@@ -142,7 +142,7 @@ Page::head('Pravidlá', $user, 'rules');
   <p>Za každú dohranú hru dostanete <?= Level::HAND ?> bodov a za vyhraný bank ďalších <?= Level::WIN ?>. Navyše je <?= Level::BOMB ?> bodov za výhru v bomb pote, <?= Level::SEVEN ?> za výhru so 7-2, <?= Level::JACKPOT ?> za jackpot a v turnaji <?= Level::TOUR ?> za každého súpera, ktorého prekonáte. Za novú úroveň dostanete aj žetóny a niektoré úrovne odomknú kasíno alebo vec na hádzanie:</p>
   <dl class="moves"><?php foreach (Level::unlocks() as $n => $what): ?><dt>Úroveň <?= $n ?></dt><dd><?= e($what) ?></dd><?php endforeach ?></dl>
   <h2 id="jackpot">Jackpot</h2>
-  <p>Z každého banku, v ktorom prišiel flop, ide 1 percento do jackpotu spoločného pre všetky stoly o žetóny. Podiel z neho dostane každý, kto pri vyložení ukáže výnimočnú kombináciu, aj keď samotný bank nevyhrá. Výhra príde rovno na účet.</p>
+  <p>Keď príde flop, ide z hlavného banku 1 percento do jackpotu spoločného pre všetky stoly o žetóny. Podiel z neho dostane každý, kto pri vyložení ukáže výnimočnú kombináciu, aj keď samotný bank nevyhrá. Výhra príde rovno na účet.</p>
   <dl class="moves">
     <dt>Poker</dt><dd><?= Jackpot::SHARE['poker'] ?> percent jackpotu</dd>
     <dt>Čistá postupka</dt><dd><?= Jackpot::SHARE['straight'] ?> percent jackpotu</dd>

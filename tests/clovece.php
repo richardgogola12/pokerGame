@@ -93,3 +93,10 @@ for ($k = 0; $k < 3; $k++) {
     }
 }
 ok($done === 3 && $bad === 0, "boti dohrajú tri hry, krokov $steps, dve figúrky nikdy nestoja na jednom políčku");
+
+// Počas hry sa počet miest meniť nesmie, od neho závisí, kde má kto štart.
+[$t, $u] = clovece(2, [], 100, 2);
+$clSet = fn(int $seats) => Clovece::run($t, fn(Clovece $e) => $e->configure(['id' => $u[1], 'role' => 'player'], ['name' => 'Cl nový', 'seats' => $seats, 'turn' => 20, 'stake' => 100, 'goal' => 4]));
+ok(rejected(fn() => $clSet(4)), 'uprostred hry sa počet miest zmeniť nedá');
+$clSet(2);
+ok(Db::value('SELECT name FROM poker_game_tables WHERE id=?', [$t]) === 'Cl nový', 'ostatné nastavenia sa meniť dajú');

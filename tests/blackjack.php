@@ -87,6 +87,14 @@ blackjackRound($t, $u, [1 => 500], explode(' ', 'As 9d Ks 9c'));
 $e = Blackjack::run($t, fn($e) => $e);
 ok($e->g['result']['bonus'] === 500 && $purse($u[1]) === 9650 + 500 + 750 + 500 && $e->g['hearts'] === 3, 'krupiér bez sŕdc platí prémiu');
 
+// Zakladateľ zdvihne najnižšiu stávku uprostred kola, prémia sa ráta z tej, s ktorou sa kolo začalo.
+[$t2, $u2] = blackjack([1 => 100], explode(' ', 'As 9d Ks 9c'));
+Blackjack::run($t2, function (Blackjack $e): void { $e->g['hearts'] = 1; $e->r['act_at'] = 1; });
+Blackjack::run($t2, fn(Blackjack $e) => $e->configure(['id' => $u2[1], 'role' => 'player'], ['name' => 'Bj nový', 'seats' => 5, 'turn' => 20, 'stake' => 1000]));
+blackjackRound($t2, $u2, [1 => 100], explode(' ', 'As 9d Ks 9c'));
+$e = Blackjack::run($t2, fn($e) => $e);
+ok($e->r['stake'] === 100 && $e->g['result']['bonus'] === 500, 'zmena stola uprostred kola prémiu nezvýši');
+
 echo "Blackjack, odchody a časy\n";
 Db::run('UPDATE poker_game_rounds SET act_at=1 WHERE table_id=?', [$t]);
 Blackjack::run($t);

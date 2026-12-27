@@ -157,3 +157,10 @@ Obesenec::run($t, function (Obesenec $e) use ($new, $swap): void { $e->g['turn']
 $e = Obesenec::run($t, fn($e) => $e);
 ok($e->g['players'][$swap] === $new && $e->g['pts'][$swap] === 7, 'človek prevezme miesto bota aj s bodmi');
 Obesenec::close($t);
+
+// Zmena stola uprostred hry nezmení, kto vymýšľa slová.
+[$t, $u] = obesenec(2, 'mama', 0);
+Obesenec::run($t, fn(Obesenec $e) => $e->configure(['id' => $u[1], 'role' => 'player'], ['name' => 'Ob nový', 'seats' => 6, 'turn' => 20, 'stake' => 0, 'goal' => 3, 'mode' => 1]));
+Obesenec::run($t, function (Obesenec $e): void { $e->r['stage'] = 'show'; $e->r['act_at'] = 1; $e->g['done'] = 1; });
+$e = Obesenec::run($t, fn($e) => $e);
+ok($e->r['stage'] === 'play' && $e->g['setter'] === null, 'rozohraná hra dobehne podľa pôvodného nastavenia');

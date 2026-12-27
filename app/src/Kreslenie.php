@@ -25,7 +25,7 @@ final class Kreslenie
     public const POINTS = [10, 8, 7, 6, 5, 4, 3];  // podľa poradia, v akom hráči uhádli
     public const HARD = [0, 2, 4];                 // body navyše za náročnejšie slovo
     private const LOG = 60;
-    private const MAX_MISSED = 2;
+    public const MAX_MISSED = 2;
     private const PICK_TIME = 15000;
     private const MAX_BATCHES = 1500;
     private const LINES = [];
@@ -140,7 +140,8 @@ final class Kreslenie
         $g['level'] = $level;
         $g['word'] = $g['words'][] = $g['offer'][$level];
         $g['offer'] = [];
-        $g['until'] = $this->now + $this->t['turn_time'] * 1000;
+        $g['time'] = $this->t['turn_time'] * 1000;
+        $g['until'] = $this->now + $g['time'];
         $g['seq']++;
         $this->r['stage'] = 'draw';
         $this->log($g['turn'], 'pick');
@@ -151,7 +152,7 @@ final class Kreslenie
     private function schedule(): void
     {
         $g = $this->g;
-        $all = $this->t['turn_time'] * 1000;
+        $all = $g['time'] ?? $this->t['turn_time'] * 1000;
         $letters = strlen(str_replace(' ', '', Words::plain($g['word'])));
         $max = $letters < 4 ? 0 : ($letters < 6 ? 1 : ($letters < 12 ? 2 : 4));
         $n = count($g['hints']);
@@ -410,7 +411,7 @@ final class Kreslenie
             $hand = [
                 'id' => $this->handId(), 'no' => $r['round_no'], 'stage' => $r['stage'], 'word' => $mask, 'level' => $g['level'], 'round' => min($g['done'] + ($open ? 0 : 1), $g['total']), 'of' => $g['total'],
                 'turn' => $r['stage'] === 'done' ? null : $g['turn'], 'seq' => $g['seq'], 'pot' => $r['pot'], 'left' => in_array($r['stage'], ['pick', 'draw'], true) ? max(0, $end - $this->now) : null,
-                'span' => $r['stage'] === 'pick' ? self::PICK_TIME : $this->t['turn_time'] * 1000, 'shown' => $g['shown'], 'result' => $g['result'], 'events' => $g['log'],
+                'span' => $r['stage'] === 'pick' ? self::PICK_TIME : $g['time'] ?? $this->t['turn_time'] * 1000, 'shown' => $g['shown'], 'result' => $g['result'], 'events' => $g['log'],
                 'near' => $me !== null && $r['stage'] === 'draw' ? $g['near'][$me] ?? '' : '',
             ];
             if ($me !== null && $this->dealt($me) && !$this->seats[$me]['sit_out']) {

@@ -29,7 +29,7 @@ final class Mesto
     public const POINTS = [5, 10, 15];     // rovnaká, jedinečná a jediná platná odpoveď
     private const TEXT = 30;
     private const LOG = 40;
-    private const MAX_MISSED = 2;
+    public const MAX_MISSED = 2;
     private const LINES = [];
 
     /**

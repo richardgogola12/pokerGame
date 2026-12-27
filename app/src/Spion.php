@@ -30,7 +30,7 @@ final class Spion
     private const SHOW = 13000;
     private const TEXT = 140;
     private const LOG = 70;
-    private const MAX_MISSED = 2;
+    public const MAX_MISSED = 2;
     private const LINES = [];
 
     /**

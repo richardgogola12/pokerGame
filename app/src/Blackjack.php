@@ -19,8 +19,8 @@ final class Blackjack
     public const HEARTS = 3;
     public const BONUS = 5;                // prémia je toľkokrát najnižšia stávka
     private const LOG = 60;
-    private const MAX_MISSED = 3;
-    private const BET_TIME = 15000;
+    public const MAX_MISSED = 3;
+    public const BET_TIME = 15000;
     private const SAFE_TIME = 9000;
 
     public ?array $rig = null;             // vopred daný balíček, iba pre testy
@@ -76,7 +76,7 @@ final class Blackjack
             ];
             if ($me !== null && !$this->seats[$me]['sit_out']) {
                 if ($r['stage'] === 'bet' && !isset($g['bets'][$me]) && !in_array($me, $g['skip'], true)) {
-                    $legal = ['bets' => array_values(array_filter(array_map(fn($x) => $x * $this->t['entry'], self::TIMES), static fn($b) => $b <= $user['chips']))];
+                    $legal = ['bets' => array_values(array_filter(array_map(fn($x) => $x * $r['stake'], self::TIMES), static fn($b) => $b <= $user['chips']))];
                 } elseif ($r['stage'] === 'safe' && array_key_exists($me, $g['safe']) && $g['safe'][$me] === null) {
                     $legal = ['safe' => intdiv($g['bets'][$me], 2)];
                 } elseif ($r['stage'] === 'play' && $turn === $me) {
@@ -132,7 +132,7 @@ final class Blackjack
             $this->r['act_at'] = $this->now + self::BET_TIME;
             foreach ($this->seats as $no => $s) {
                 if ($s['is_bot']) {
-                    $this->bet($no, self::TIMES[random_int(0, 3)] * $this->t['entry']);
+                    $this->bet($no, self::TIMES[random_int(0, 3)] * $this->r['stake']);
                 }
             }
         }
@@ -398,7 +398,7 @@ final class Blackjack
         $g['hearts'] = max(0, min(self::HEARTS, $was - ($table <=> 0)));
         $bonus = 0;
         if ($g['hearts'] === 0) {
-            $bonus = self::BONUS * $this->t['entry'];
+            $bonus = self::BONUS * $this->r['stake'];
             foreach ($g['players'] as $uid) {
                 if (!$this->isBot($uid)) {
                     Wallet::add($uid, $bonus, 'blackjack_bonus', $this->t['id']);
@@ -412,7 +412,7 @@ final class Blackjack
         $win = array_keys(array_filter($net, static fn($n) => $n > 0));
         $bust = array_keys(array_filter($net, static fn($n, $no) => $n < 0 && in_array('bust', array_column($g['hands'][$no], 'st'), true), ARRAY_FILTER_USE_BOTH));
         // Trest dostane ten, kto prišiel aspoň o päť najnižších stávok, vyberá mu ho ten, komu sa darilo najviac.
-        $this->prankResult($win, $bust, $win && $net[$worst] <= -5 * $this->t['entry'] ? [$worst => $best] : []);
+        $this->prankResult($win, $bust, $win && $net[$worst] <= -5 * $this->r['stake'] ? [$worst => $best] : []);
         if ($win && $table > 0) {
             $this->say($best, 'win', 35);
         }
@@ -468,7 +468,7 @@ final class Blackjack
                 throw new GameError('V tomto kole ste sa už rozhodli.');
             }
             $amount = (int)($in['amount'] ?? 0);
-            if ($what === 'bet' && !in_array($amount, array_map(fn($x) => $x * $this->t['entry'], self::TIMES), true)) {
+            if ($what === 'bet' && !in_array($amount, array_map(fn($x) => $x * $this->r['stake'], self::TIMES), true)) {
                 throw new GameError('Takú stávku pri tomto stole nemožno dať.');
             }
             if ($what === 'bet') {

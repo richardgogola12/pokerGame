@@ -66,21 +66,23 @@ final class Guide
   <p>Všetci pri stole hrajú proti krupiérovi. Cieľom je mať súčet kariet čo najbližšie k 21, ale nie viac. Karty 2 až 10 majú svoju hodnotu, J, Q a K sa rátajú za 10 a eso za 1 alebo 11, podľa toho, čo je výhodnejšie.</p>
   <h2>Priebeh kola</h2>
   <ol>
-    <li>Každý si vyberie stávku. Ak nestihnete staviť, kolo vynecháte.</li>
+    <li>Každý si vyberie stávku: najnižšiu, alebo jej dva-, päť-, desať- či dvadsaťnásobok. Máte na to <?= intdiv(Blackjack::BET_TIME, 1000) ?> sekúnd, kto nestihne staviť, kolo vynechá.</li>
     <li>Každý dostane dve karty. Krupiér má jednu kartu odkrytú a jednu zakrytú.</li>
-    <li>Hráči idú po poradí. Potiahnete si ďalšiu kartu alebo zostanete stáť. Kto má viac ako 21, prehráva hneď.</li>
+    <li>Hráči idú po poradí. Potiahnete si ďalšiu kartu alebo zostanete stáť. Kto má viac ako 21, prehráva hneď. Kto má presne 21, stojí.</li>
     <li>Krupiér odkryje druhú kartu a ťahá, kým nemá aspoň 17.</li>
     <li>Kto je bližšie k 21 ako krupiér, dostane stávku späť a k nej rovnako veľa žetónov. Pri rovnosti sa stávka vracia.</li>
   </ol>
   <h2>Čo ešte môžete</h2>
   <dl>
-    <dt>Blackjack</dt><dd>Eso s desiatkou, J, Q alebo K hneď z prvých dvoch kariet. Platí tri ku dvom a krupiér ho vie iba vyrovnať.</dd>
+    <dt>Blackjack</dt><dd>Eso s desiatkou, J, Q alebo K hneď z prvých dvoch kariet. Platí tri ku dvom a krupiér ho vie iba vyrovnať. Keď ho má krupiér, kolo sa hneď končí.</dd>
     <dt>Dvojnásobok</dt><dd>S prvými dvoma kartami zdvojnásobíte stávku, dostanete práve jednu kartu a stojíte.</dd>
-    <dt>Rozdelenie</dt><dd>Dve karty rovnakej hodnoty môžete rozdeliť na dve ruky, druhá stojí ďalšiu stávku. Po rozdelení es dostane každá ruka iba jednu kartu.</dd>
+    <dt>Rozdelenie</dt><dd>Dve karty rovnakej hodnoty môžete rozdeliť na dve ruky, druhá stojí ďalšiu stávku. Po rozdelení es dostane každá ruka iba jednu kartu. Rozdeliť sa dá raz za kolo a 21 na rozdelenej ruke nie je blackjack.</dd>
     <dt>Poistenie</dt><dd>Keď má krupiér odkryté eso, môžete sa za polovicu stávky poistiť. Ak má blackjack, poistka kryje celú stávku, inak prepadne.</dd>
   </dl>
   <h2>Trpezlivosť krupiéra</h2>
-  <p>Krupiér má <?= $h ?> srdcia. Keď stôl v kole skončí spolu v pluse, o jedno príde. Keď skončí v mínuse, jedno sa mu vráti. Bez sŕdc to vzdá a každý hráč, ktorý v tom kole hral, dostane prémiu vo výške päťnásobku najnižšej stávky.</p>
+  <p>Krupiér má <?= $h ?> srdcia. Keď stôl v kole skončí spolu v pluse, o jedno príde. Keď skončí v mínuse, jedno sa mu vráti. Bez sŕdc to vzdá a každý hráč, ktorý v tom kole hral, dostane prémiu vo výške päťnásobku najnižšej stávky. Potom má krupiér zasa všetky srdcia.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto nestihne ťah, stojí. <?= self::pause(Blackjack::MAX_MISSED) ?> Kto odíde pred rozdaním, dostane stávku späť, po rozdaní prepadne.</p>
   <?php
         self::pranks('Dostane ho ten, kto v kole príde aspoň o päť najnižších stávok, ak niekto iný vyhral.', '');
     }
@@ -90,7 +92,7 @@ final class Guide
         ?>
   <h1>Ako sa hrá obesenec</h1>
   <?php Page::gameSwitch('rules.php', 'obesenec') ?>
-  <p>Všetci pri stole hádajú to isté slovo, ale každý má vlastnú šibenicu. Hrá sa na dohodnutý počet slov a vyhráva ten, kto má na konci najviac bodov. Ak sa hrá o žetóny, berie celý bank.</p>
+  <p>Všetci pri stole hádajú to isté slovo, ale každý má vlastnú šibenicu. Hrá sa na dohodnutý počet slov a vyhráva ten, kto má na konci najviac bodov. Ak sa hrá o žetóny, berie bank, pri rovnosti sa bank delí.</p>
   <h2>Keď ste na ťahu</h2>
   <ol>
     <li>Vyberte písmeno. Na dĺžňoch a mäkčeňoch nezáleží, A odkryje aj Á a Ä.</li>
@@ -103,11 +105,11 @@ final class Guide
   <h2>Kto visí</h2>
   <p>Po <?= Obesenec::PARTS ?> častiach hráč visí, príde o body z tohto slova a počká na ďalšie. Keď visia všetci, slovo sa ukáže a body zaň nemá nikto, kto hádal.</p>
   <h2>Vlastné slová</h2>
-  <p>Pri zakladaní stola sa dá zvoliť, že slová vymýšľajú hráči. Každý ich vymyslí rovnako veľa, svoje slovo neháda a za každého obeseného má <?= Obesenec::SETTER ?> body.</p>
+  <p>Pri zakladaní stola sa dá zvoliť, že slová vymýšľajú hráči. Každý ich vymyslí rovnako veľa, preto môže byť slov o niečo viac, ako ste nastavili. Na vymyslenie je <?= intdiv(Obesenec::SET_TIME, 1000) ?> sekúnd, potom slovo vyberie hra. Kto slovo vymyslel, neháda ho a za každého obeseného má <?= Obesenec::SETTER ?> body.</p>
   <h2>Pridanie a odchod</h2>
-  <p>K hre bez žetónov sa dá pridať medzi slovami, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. Kto odíde skôr, príde o vklad.</p>
+  <p><?= self::pause(Obesenec::MAX_MISSED) ?> K hre bez žetónov sa dá pridať medzi slovami, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. Kto odíde skôr, príde o vklad.</p>
   <?php
-        self::pranks('Dostane ho ten, kto skončí v hre posledný.', 'Zahrá tomu, kto skončí celú hru bez jediného bodu.');
+        self::pranks('Dostane ho ten, kto skončí v hre posledný. Keď sú takí viacerí, netrestá sa nikto.', 'Zahrá tomu, kto skončí celú hru bez jediného bodu.');
     }
 
     private static function kreslenie(): void
@@ -123,19 +125,20 @@ final class Guide
     <li>Ostatní vidia iba počet písmen a píšu tipy. Dĺžne, mäkčene ani veľké písmená nerozhodujú. Keď chýba kúsok, hra vám to povie.</li>
     <li>V druhej polovici času sa postupne odkryje niekoľko písmen.</li>
     <li>Keď niekto uhádne, ostatným sa zvyšný čas skráti na polovicu, najmenej však ostane 20 sekúnd.</li>
+    <li>Kresba sa končí, keď uhádnu všetci, keď sa minie čas alebo keď ju ukončí ten, kto kreslí.</li>
   </ol>
   <h2>Body</h2>
   <dl>
     <dt>Kto háda</dt><dd>Prvý dostane <?= $p[0] ?> bodov, druhý <?= $p[1] ?>, tretí <?= $p[2] ?> a ďalší postupne menej. Za stredné slovo sú k tomu <?= Kreslenie::HARD[1] ?> body navyše, za ťažké <?= Kreslenie::HARD[2] ?>.</dd>
     <dt>Kto kreslí</dt><dd>Keď uhádnu všetci, dostane toľko čo prvý hádajúci. Keď uhádne iba časť, dostane rovnakú časť bodov.</dd>
   </dl>
-  <p>Vyhráva ten, kto má na konci najviac bodov. Ak sa hrá o žetóny, berie bank.</p>
+  <p>Vyhráva ten, kto má na konci najviac bodov. Ak sa hrá o žetóny, berie bank, pri rovnosti sa bank delí.</p>
   <h2>Čo sa nerobí</h2>
   <p>Nepíšte na papier písmená ani číslice. Hádané slovo sa do chatu poslať nedá.</p>
   <h2>Pridanie a odchod</h2>
-  <p>K hre bez žetónov sa dá pridať pri ďalšej kresbe, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. Kto odíde skôr, príde o vklad.</p>
+  <p>K hre bez žetónov sa dá pridať pri ďalšej kresbe, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. <?= self::pause(Kreslenie::MAX_MISSED) ?> Koho rad príde počas pauzy, ten o kresbu príde. Kto odíde skôr, príde o vklad. Ak ostane jediný hráč, vyhráva.</p>
   <?php
-        self::pranks('Dostane ho ten, kto skončí v hre posledný.', '');
+        self::pranks('Dostane ho ten, kto skončí v hre posledný. Keď sú takí viacerí, netrestá sa nikto.', '');
     }
 
     private static function zolik(): void
@@ -161,12 +164,12 @@ final class Guide
   <h2>Žolík</h2>
   <p>Nahradí ktorúkoľvek kartu, v kombinácii však musia byť aspoň dve skutočné. Kto už má vyložené a drží kartu, ktorú žolík na stole nahrádza, môže ich vymeniť. Žolíka potom musí v tom istom ťahu použiť.</p>
   <h2>Koniec rozdania</h2>
-  <p>Rozdanie zatvorí ten, kto odhodí poslednú kartu. Ostatní dostanú trestné body za karty v ruke, žolík je za <?= ZolikRules::JOKER ?>. Kto predtým nič nevyložil a všetko vyloží naraz, zatvára z ruky a ostatným sa body zdvojnásobia.</p>
-  <p>Keď sa balíček minie, zamiešajú sa odhodené karty. Po poslednom rozdaní vyhráva hráč s najmenším počtom bodov a berie bank.</p>
+  <p>Rozdanie zatvorí ten, kto odhodí poslednú kartu. Ostatní dostanú trestné body za karty v ruke: majú rovnakú hodnotu ako pri vyložení, eso 11 a žolík <?= ZolikRules::JOKER ?>. Kto predtým nič nevyložil a všetko vyloží naraz, zatvára z ruky a ostatným sa body zdvojnásobia.</p>
+  <p>Keď sa balíček minie, zamiešajú sa odhodené karty. Po poslednom rozdaní vyhráva hráč s najmenším počtom bodov a berie bank, pri rovnosti sa bank delí.</p>
   <h2>Čas, pridanie a odchod</h2>
-  <p>Keď nestihnete ťah, hra za vás potiahne a odhodí. K hre bez žetónov sa dá pridať medzi rozdaniami, začnete s bodmi posledného hráča. Kto odíde počas hry o žetóny, príde o vklad.</p>
+  <p>Keď nestihnete ťah, hra za vás potiahne a odhodí. <?= self::pause(Zolik::MAX_MISSED) ?> K hre bez žetónov sa dá pridať medzi rozdaniami, začnete s bodmi posledného hráča. Kto odíde počas hry o žetóny, príde o vklad. Ak ostane jediný hráč, vyhráva.</p>
   <?php
-        self::pranks('Dostane ho ten, kto má na konci hry najviac trestných bodov.', '');
+        self::pranks('Dostane ho ten, kto má na konci hry najviac trestných bodov. Keď sú takí viacerí, netrestá sa nikto.', '');
     }
 
     private static function futbal(): void
@@ -187,7 +190,7 @@ final class Guide
   <h2>Životy</h2>
   <p>Podľa nastavenia stola má každý 1, 2, 3 alebo 5 životov. Slovo, ktoré má <?= Futbal::LONG ?> a viac písmen, vráti jeden stratený život.</p>
   <h2>Pauza a odchod</h2>
-  <p>Kto má pauzu, tomu bomba vybuchne hneď. Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto živého bota prevziať aj počas hry.</p>
+  <p>Komu bomba vybuchne <?= Futbal::MAX_MISSED ?>-krát po sebe bez jediného slova, dostane pauzu, kým sa nevráti. Kto má pauzu, tomu bomba vybuchne hneď. Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto živého bota prevziať aj počas hry.</p>
   <?php
         self::pranks('Dostane ho ten, kto vypadol prvý.', '');
     }
@@ -218,10 +221,10 @@ final class Guide
     <li>Nikto nie je odsúdený: špión má 2 body.</li>
   </ul>
   <p>Hrá sa 3, 5 alebo 8 kôl, špión sa v každom losuje znova. Kto má najviac bodov, berie bank, pri rovnosti sa bank delí.</p>
-  <h2>Odchod</h2>
-  <p>Kto odíde počas hry, príde o vklad. Keď odíde špión, kolo sa končí a ostatní majú po bode. Ak ostanú menej ako traja, hra sa vyhodnotí. Pri hre bez žetónov sa nový hráč pridá v ďalšom kole.</p>
+  <h2>Pauza a odchod</h2>
+  <p><?= self::pause(Spion::MAX_MISSED) ?> Kto odíde počas hry, príde o vklad. Keď odíde špión, kolo sa končí a ostatní majú po bode. Ak ostanú menej ako traja, hra sa vyhodnotí. Pri hre bez žetónov sa nový hráč pridá v ďalšom kole.</p>
   <?php
-        self::pranks('Dostane ho ten, kto má na konci hry najmenej bodov.', '');
+        self::pranks('Dostane ho ten, kto má na konci hry najmenej bodov. Keď sú takí viacerí, netrestá sa nikto.', '');
     }
 
     private static function mesto(): void
@@ -245,10 +248,10 @@ final class Guide
     <li>Jediná platná odpoveď v okienku: <?= Mesto::POINTS[2] ?> bodov.</li>
   </ul>
   <p>Kto má na konci najviac bodov, berie bank, pri rovnosti sa bank delí.</p>
-  <h2>Odchod</h2>
-  <p>Kto odíde počas hry, príde o vklad. Ak ostane jediný hráč, vyhráva. Pri hre bez žetónov sa nový hráč pridá pri ďalšom písmene.</p>
+  <h2>Pauza a odchod</h2>
+  <p>Kto <?= Mesto::MAX_MISSED ?>-krát po sebe nič nenapíše, dostane pauzu, kým sa nevráti. Kto odíde počas hry, príde o vklad. Ak ostane jediný hráč, vyhráva. Pri hre bez žetónov sa nový hráč pridá pri ďalšom písmene.</p>
   <?php
-        self::pranks('Dostane ho ten, kto má na konci hry najmenej bodov.', '');
+        self::pranks('Dostane ho ten, kto má na konci hry najmenej bodov. Keď sú takí viacerí, netrestá sa nikto.', '');
     }
 
     private static function clovece(): void
@@ -269,9 +272,14 @@ final class Guide
   <h2>Cieľ</h2>
   <p>Do cieľa treba hodiť presne, ďalej ako na jeho posledné políčko sa zájsť nedá. V cieli už figúrku nikto nevyhodí a môžete ju tam ešte posúvať.</p>
   <h2>Čas a odchod</h2>
-  <p>Keď nestihnete ťah, hra hodí alebo potiahne za vás. Kto odíde, tomu figúrky zmiznú z dráhy a príde o vklad. Ak ostane pri stole jediný hráč, vyhráva. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <p>Keď nestihnete ťah, hra hodí alebo potiahne za vás. <?= self::pause(Clovece::MAX_MISSED) ?> Kto odíde, tomu figúrky zmiznú z dráhy a príde o vklad. Ak ostane pri stole jediný hráč, vyhráva. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
   <?php
         self::pranks('Dostane ho ten, kto má na konci figúrky najďalej od cieľa.', '');
+    }
+
+    private static function pause(int $n): string
+    {
+        return "Po $n zmeškaných ťahoch za sebou dostanete pauzu, kým sa nevrátite.";
     }
 
     public static function pranks(string $lose, string $ruin): void
@@ -281,7 +289,7 @@ final class Guide
   <p>Na hru nemajú vplyv a zakladateľ stola ich vie v nastaveniach vypnúť.</p>
   <ul>
     <li><b>Trest:</b> <?= $lose ?> Víťaz mu do <?= Prank::PICK ?> sekúnd vyberie klaunský nos, somárske uši, korunu Kráľa smoly alebo cumlík. Nosí ho do ďalšej výhry.</li>
-    <li><b>Fľaky:</b> Paradajka a torta ostanú na obrázku do ďalšieho rozdania. Vajce si zotriete prstom po svojom obrázku.</li>
+    <li><b>Fľaky:</b> Paradajka a koláč ostanú na obrázku do ďalšieho rozdania. Vajce si zotriete prstom po svojom obrázku.</li>
     <li><b>Opitý stôl:</b> Po <?= Prank::DRUNK ?> prehrách za sebou sa vám začnú kývať karty. Pomôže výhra alebo voda od krčmára.</li>
     <li><b>Sliepka:</b> Občas prebehne cez stôl. Kto ju z hráčov pri stole prvý ťukne, dostane pár žetónov.</li>
     <?php if ($ruin !== ''): ?><li><b>Smútočný pochod:</b> <?= $ruin ?></li><?php endif ?>

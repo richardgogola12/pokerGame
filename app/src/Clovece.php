@@ -9,7 +9,9 @@ defined('POKER') or exit;
  */
 final class Clovece
 {
-    use RoomGame;
+    use RoomGame {
+        configure as private change;
+    }
 
     private const KIND = 'clovece';
     public const MIN_SEATS = 2;
@@ -22,7 +24,7 @@ final class Clovece
     public const TRACK = 40;
     public const TRIES = 3;                // hody, keď nemá hráč na dráhe žiadnu figúrku
     private const LOG = 60;
-    private const MAX_MISSED = 3;
+    public const MAX_MISSED = 3;
 
     private const LINES = [
         'hit' => ['Človeče, nehnevaj sa! 🍅', 'Stál si mi v ceste.', '😂', '😎'],
@@ -283,6 +285,15 @@ final class Clovece
         $last = array_key_first($far);
         $this->prankResult([$winner], $rest, $rest ? [$last => $winner] : []);
         $this->end(['win' => $winner, 'won' => $won, 'hits' => $g['hits']], 9000);
+    }
+
+    /** Od počtu miest závisí, kde má kto štart, preto sa počas hry nemení. */
+    public function configure(array $user, array $in): void
+    {
+        if ($this->r && $this->r['stage'] !== 'done' && (int)($in['seats'] ?? 0) !== (int)$this->t['max_seats']) {
+            throw new GameError('Počet miest sa dá zmeniť až po skončení hry.');
+        }
+        $this->change($user, $in);
     }
 
     private function swappable(int $no): bool

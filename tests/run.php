@@ -407,6 +407,7 @@ $finish = static function (int $t): Engine {
 $result = static fn(Engine $e): array => json_decode($e->h['result'], true);
 $b = static fn(string $x) => Cards::parse($x);
 ok(Jackpot::share($s('KsKhKdKc2h'), $b('KdKc2h3s4d')) === 25 && Jackpot::share($s('9h8h7h6h5h'), $b('9h8h7h2s2d')) === 50 && Jackpot::share($s('AhKhQhJhTh'), $b('QhJhTh2s2d')) === 100, 'podiely 25, 50 a 100 %');
+ok(Jackpot::share($s('9h8h7h6h5h'), $b('8h7h6h5h4h')) === 50 && Jackpot::share($s('8h7h6h5h4h'), $b('8h7h6h5h4h')) === 0, 'vyššia postupka s vlastnou kartou nárok má, tá celá zo stola nie');
 ok(Jackpot::share($s('KsKhKdKcAh'), $b('KsKhKdKc2h')) === 0 && Jackpot::share($s('KsKhKd2c2h'), $b('KdKs2c2h4d')) === 0, 'poker ležiaci na stole ani full house nárok nemajú');
 Db::run('UPDATE poker_game_jackpot SET amount=40000');
 [$t, $u] = setup([1000, 1000, 1000]);
@@ -459,6 +460,19 @@ $e = peek($t);
 ok($e->h['stage'] === 'flop' && $e->h['turn_seat'] !== null && $e->legal($e->h['turn_seat'])['check'], 'ide sa rovno na flop a stávky sú od nuly');
 $sum = array_sum(array_column($finish($t)->seats, 'stack'));
 ok($sum === 2030 - intdiv(peek($t)->h['pot'], 100), 'žetóny po bomb pote sedia');
+
+// Kto do bomb potu vloží viac, ako má jediný súper, dostane zvyšok späť a neráta sa mu to za výhru.
+[$t, $u] = setup([1000, 1000]);
+Db::update('tables', $t, ['bomb_every' => 2]);
+act($t, 'fold');
+Db::run('UPDATE poker_game_seats SET stack=15 WHERE table_id=? AND seat_no=2', [$t]);
+expire($t);
+peek($t);
+expire($t);
+$e = peek($t);
+ok($e->h['bomb'] === 1 && $e->h['pot'] === 30 && $e->hp[1]['committed'] === 15 && $e->hp[1]['shown'] === 1, 'nedorovnaná časť bomb potu sa vráti a karty sa ukážu');
+$finish($t);
+ok(array_sum(array_column(peek($t)->hp, 'won')) === 30, 'v banku je iba to, o čo sa hralo');
 
 [$t, $u] = setup([1000, 1000]);
 Db::update('tables', $t, ['run_twice' => 1]);

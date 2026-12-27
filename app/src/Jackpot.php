@@ -24,7 +24,9 @@ final class Jackpot
     /** Percento, na ktoré má hráč nárok. Kombinácia, ktorá celá leží na stole, sa neráta. */
     public static function share(int $score, array $board): int
     {
-        if ($score >> 20 < 7 || Cards::score($board) >> 20 >= 7) {
+        $table = Cards::score($board);
+        // Poker zo stola vlastná karta nezmení, postupku vo farbe môže predĺžiť vyššou.
+        if ($score >> 20 < 7 || ($table >> 20 >= 7 && ($score >> 20 === 7 || $score <= $table))) {
             return 0;
         }
         return self::SHARE[$score >> 20 === 7 ? 'poker' : (Cards::isRoyal($score) ? 'royal' : 'straight')];

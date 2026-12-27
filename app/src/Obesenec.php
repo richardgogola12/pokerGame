@@ -21,8 +21,8 @@ final class Obesenec
     public const STREAK = 3;               // najviac toľko písmen po sebe
     public const SETTER = 3;               // body za obeseného pre toho, kto slovo vymyslel
     private const LOG = 60;
-    private const MAX_MISSED = 2;
-    private const SET_TIME = 45000;
+    public const MAX_MISSED = 2;
+    public const SET_TIME = 45000;
     private const CUT_TIME = 12000;
 
     private const LINES = [
@@ -85,7 +85,7 @@ final class Obesenec
         $zero = array_fill_keys($nos, 0);
         $this->r['pot'] = $stake * $n;
         $this->g += [
-            'words' => [], 'total' => $this->t['mode'] ? (int)ceil($this->t['goal'] / $n) * $n : (int)$this->t['goal'], 'pts' => $zero, 'gain' => $zero, 'parts' => $zero, 'dead' => [], 'hung' => $zero,
+            'own' => (bool)$this->t['mode'], 'words' => [], 'total' => $this->t['mode'] ? (int)ceil($this->t['goal'] / $n) * $n : (int)$this->t['goal'], 'pts' => $zero, 'gain' => $zero, 'parts' => $zero, 'dead' => [], 'hung' => $zero,
             'setter' => null, 'cat' => '', 'word' => '', 'used' => [], 'streak' => 0, 'first' => $nos[array_rand($nos)], 'shown' => null, 'done' => 0,
         ];
         $this->openWord();
@@ -122,7 +122,8 @@ final class Obesenec
         $g = ['gain' => $zero, 'parts' => $zero, 'dead' => [], 'cat' => '', 'word' => '', 'used' => [], 'streak' => 0, 'shown' => null, 'turn' => null, 'setter' => null] + $g;
         $this->prankDeal();
         $this->changed = true;
-        if ($this->t['mode']) {
+        // Zmena nastavení platí až od ďalšej hry. Hry začaté pred verziou 2.8.0 kľúč own ešte nemajú.
+        if ($g['own'] ?? $this->t['mode']) {
             $no = $g['setter'] = $g['turn'] = $g['first'];
             $s = $this->seats[$no];
             $this->r['stage'] = 'set';

@@ -25,7 +25,7 @@ final class Futbal
     public const GRACE = 4000;             // po prihrávke bomba určite chvíľu nevybuchne
     private const BOOM = 4000;
     private const LOG = 60;
-    private const MAX_MISSED = 4;
+    public const MAX_MISSED = 4;
 
     private const LINES = [
         'pass' => ['Na, drž!', 'Horúce, horúce!', 'Tu máš darček. 🎁', '😅', '😎'],
