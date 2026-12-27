@@ -18,7 +18,8 @@ Poker, faraón, krížová sedma, blackjack, žolík, obesenec a kreslenie pre v
 - žetóny s vkladom, dokúpením, denníkom pohybov a žetónmi zadarmo každé 4 hodiny
 - turnaje pri jednom stole: rovnaký štart, rastúce blindy, výhry pre najlepších
 - nastavenia stola, ktoré po založení mení iba jeho zakladateľ
-- dealer, ktorý rozdáva karty, a voliteľná farba stola, rub kariet a žetóny
+- ťahy ostatných hráčov hneď: prehliadač sa opýta a server s odpoveďou počká, kým sa pri stole niečo stane (`Live.php`, `poll()` v `assets/js/table.js`), pri zaťaženom hostingu sa sám vráti k častým otázkam
+- dealer z 3D modelu, ktorý hádže karty k hráčom, mieša a sleduje, kto je na ťahu (`assets/js/diler.js`, zdroj v `tools/diler`), a voliteľná farba stola, rub kariet a žetóny
 - priatelia s online stavom, pozvánkami a vzájomným skóre
 - upozornenia na telefón (Web Push), keď ste na ťahu alebo vás niekto pozve
 - prehrávanie odohraných hier ťah po ťahu
@@ -53,6 +54,7 @@ Vydanie novej verzie: zvýšte číslo v `app/VERSION` (mení aj verziu cache v 
 - karty rozdáva server cez `random_int`, v databáze sú šifrované AES-256-GCM a prehliadač dostane iba vlastné a vyložené
 - každý ťah beží v transakcii so zamknutým stolom a poradovým číslom, zopakovaný alebo súbežný ťah sa odmietne
 - heslá cez `password_hash`, v databáze sú iba odtlačky relácií, CSRF token, obmedzenie počtu pokusov, prísna Content-Security-Policy
+- ukladá sa iba to, čo hra potrebuje: žiadne IP adresy ani názvy prehliadačov, chat 30 dní, pozvánky 7 dní, denník bezpečnosti 180 dní
 - zásahy správcu vyžadujú heslo a zapisujú sa do denníka
 
 ## Testy

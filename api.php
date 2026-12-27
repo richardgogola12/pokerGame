@@ -53,12 +53,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         reply(['error' => 'Neznáma požiadavka.'], 404);
     }
     $visible = query('h') !== '1';
-    // S parametrom w prehliadač počká na odpoveď, kým sa pri stole niečo nezmení. Druhý prechod je po čakaní.
-    for ($wait = $visible && query('w') === '1', $waited = null; ; $wait = false) {
+    // S parametrom w prehliadač počká na odpoveď, kým sa pri stole niečo nezmení. Po každom zobudení sa stav overí znova.
+    $wait = $visible && query('w') === '1';
+    for ($until = microtime(true) + Live::HOLD, $waited = null; ; ) {
         $code = query('t');
         $t = $openTable($code);
         $mark = Live::mark($t['id']);
-        $t = $wait ? $openTable($code) : $t;
+        $t = $openTable($code);
         $seat = Db::one('SELECT id, last_seen_at, visible_at FROM poker_game_seats WHERE table_id=? AND user_id=?', [$t['id'], $uid]);
         if (!$seat) {
             Db::run('UPDATE poker_game_queue SET seen_at=? WHERE table_id=? AND user_id=?', [time(), $t['id'], $uid]);
@@ -88,9 +89,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             reply(['same' => true, 'waited' => $waited] + $ink);
         }
         $from = microtime(true);
-        $waited = Live::wait($t['id'], $mark, (int)$t['due_at']) ? (int)round((microtime(true) - $from) * 1000) : null;
-        if ($waited === null) {
-            reply(['same' => true, 'waited' => null] + $ink);
+        // Termín, ktorý už uplynul a hra ho neposunula, by čakanie hneď končil dookola.
+        $due = $t['due_at'] > $from * 1000 ? (int)$t['due_at'] : 0;
+        $wait = Live::wait($t['id'], $mark, $due, $until);
+        if ($wait) {
+            $waited += (int)round((microtime(true) - $from) * 1000);
+            $wait = microtime(true) < $until;
         }
     }
 }

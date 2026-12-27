@@ -7,15 +7,15 @@ echo "Okamžité správy o zmene\n";
 $m1 = Live::changed($lt);
 ok($m1 !== '' && Live::mark($lt) === $m1, 'zmena nechá pri stole značku');
 $from = microtime(true);
-ok(Live::wait($lt, 'stará značka', 0) && microtime(true) - $from < 0.5, 'kto zmenu ešte nevidel, nečaká');
+ok(Live::wait($lt, 'stará značka', 0, microtime(true) + 8) && microtime(true) - $from < 0.5, 'kto zmenu ešte nevidel, nečaká');
 $from = microtime(true);
 $due = (int)(microtime(true) * 1000) + 300;
-Live::wait($lt, $m1, $due);
+Live::wait($lt, $m1, $due, microtime(true) + 8);
 $took = microtime(true) - $from;
 ok($took > 0.25 && $took < 0.8, 'čakanie sa skončí v čase, keď má niečo nastať');
 $from = microtime(true);
 $child = proc_open([PHP_BINARY, '-r', 'usleep(300000); file_put_contents($argv[1], "nova");', APP . "/storage/live/t$lt"], [], $pipes);
-Live::wait($lt, $m1, 0);
+Live::wait($lt, $m1, 0, microtime(true) + 8);
 $took = microtime(true) - $from;
 ok($took > 0.2 && $took < 2, 'cudzia zmena čakanie hneď ukončí');
 proc_close($child);
@@ -25,7 +25,7 @@ for ($i = 0; $i < 8; $i++) {
     $held[$i] = fopen(APP . "/storage/live/cakaren$i", 'c');
     flock($held[$i], LOCK_EX | LOCK_NB);
 }
-ok(Live::wait($lt, $m1, 0) === false, 'pri plnej čakárni server odpovie hneď');
+ok(Live::wait($lt, $m1, 0, microtime(true) + 8) === false, 'pri plnej čakárni server odpovie hneď');
 array_map('fclose', $held);
 
 echo "Osobné údaje\n";

@@ -10,7 +10,7 @@ defined('POKER') or exit;
 final class Live
 {
     /** Najdlhšie čakanie. Musí byť kratšie než limit požiadavky v ui.js. */
-    private const HOLD = 8.0;
+    public const HOLD = 8.0;
     private const STEP = 40_000;
     /** Koľko požiadaviek smie čakať naraz. Každá zaberá jeden proces PHP a na ťahy musia ostať voľné. */
     private const SLOTS = 8;
@@ -42,10 +42,10 @@ final class Live
     }
 
     /**
-     * Počká na zmenu alebo na čas, keď má pri stole niečo nastať (v milisekundách, 0 = nič).
+     * Počká do času $end na zmenu alebo na čas, keď má pri stole niečo nastať (v milisekundách, 0 = nič).
      * Vráti false, ak sa čakať nedá a prehliadač sa má pýtať sám.
      */
-    public static function wait(int $tableId, string $mark, int $dueAt): bool
+    public static function wait(int $tableId, string $mark, int $dueAt, float $end): bool
     {
         if (!is_dir(self::dir()) && !@mkdir(self::dir(), 0755)) {
             return false;
@@ -61,7 +61,6 @@ final class Live
             return false;
         }
         Db::close();
-        $end = microtime(true) + self::HOLD;
         if ($dueAt > 0) {
             // Čakajúci sa nemajú zobudiť v tej istej chvíli, prvý posunie hru a ostatných zobudí značka.
             $end = min($end, $dueAt / 1000 + random_int(0, 60) / 1000);

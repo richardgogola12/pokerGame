@@ -426,27 +426,20 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 .controls{border-top:1px solid rgba(222,178,96,.3)}.table-bar{border-bottom:1px solid rgba(222,178,96,.3)}
 .message{text-shadow:0 1px 4px rgba(0,0,0,.7)}
 
-/* díler: telo za stolom, ruky na mantineli */
-.dealer-man{position:absolute;left:50%;top:0;height:var(--dealh);aspect-ratio:432/504;transform:translateX(-50%);pointer-events:none}
-.dealer-man img{position:absolute;inset:0;width:100%;height:100%}
-.d-front{z-index:1}
-.d-hlava,.d-viecka{transform-origin:50% 55%;animation:sway 7s ease-in-out infinite}
-.d-viecka{animation:sway 7s ease-in-out infinite,blink 4.600s steps(1) infinite}
-.d-ruka-l{transform-origin:14% 72%;transition:transform .25s}.d-ruka-r{transform-origin:86% 72%}
-.dealing .d-ruka-r{animation:toss .24s ease-in-out infinite alternate}
-.dealing .d-ruka-l{transform:translate(3%,1%) rotate(3deg)}
-.dealing .d-hlava,.dealing .d-viecka{animation:none;transform:translateY(1.500%)}.dealing .d-viecka{opacity:0}
+/* díler: telo za stolom, ruky na mantineli. Mierka: 317 bodov obrázka je výška --dealh. */
+.dealer-man{position:absolute;left:50%;overflow:hidden;pointer-events:none;transform:translateX(-50%)}
+.dealer-man img{position:absolute;left:0;top:0;display:block;width:400%;height:auto;max-width:none;will-change:transform}
+.d-behind{top:calc(var(--dealh)*6/317);height:calc(var(--dealh)*334/317);aspect-ratio:312/334;transform-origin:50% 100%;animation:breathe 4.200s ease-in-out infinite}
+.d-front{top:calc(var(--dealh)*52/317);height:calc(var(--dealh)*288/317);aspect-ratio:450/288;z-index:3}
+@keyframes breathe{0%,100%{transform:translateX(-50%)}50%{transform:translateX(-50%) scale(1.004,1.012)}}
 .deck{position:absolute;left:50%;top:var(--dealh);transform:translateX(-50%);z-index:2;width:20px;height:28px;--w:20px}
 .deck .card-p{position:absolute;left:0;top:0;border-width:1.500px}
 .deck .card-p:nth-child(2){left:-1px;top:-2px}.deck .card-p:nth-child(3){left:-2px;top:-4px}
-@keyframes blink{0%,100%{opacity:0}96%{opacity:1}}
-@keyframes sway{50%{transform:rotate(1.800deg) translateX(.600%)}}
-@keyframes toss{from{transform:none}to{transform:translate(4%,3%) rotate(-13deg)}}
 @keyframes glow{from{opacity:.45}to{opacity:1}}
 @keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
 .board{perspective:700px}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:12;overflow:hidden}
-.emoji{position:absolute;left:0;top:0;font-size:3.200rem;line-height:1;width:64px;height:64px;display:grid;place-items:center;filter:drop-shadow(0 5px 6px rgba(0,0,0,.5))}
+.emoji{position:absolute;left:0;top:0;font-size:3.200rem;line-height:1;width:64px;height:64px;display:grid;place-items:center;text-shadow:0 5px 8px rgba(0,0,0,.55)}
 .spark{position:absolute;left:0;top:0;width:9px;height:9px;border-radius:2px;background:linear-gradient(135deg,#fff3c0,#e0a020)}
 @media(orientation:landscape) and (min-width:500px) and (max-height:520px){.deck{scale:.7;transform-origin:0 0}.emoji{font-size:2.400rem}.felt::after{top:44%;width:24%}}
 
@@ -467,8 +460,8 @@ input:focus-visible+.swatch{outline:3px solid var(--mustard-2)}
 .throws button{border:1px solid var(--line);border-radius:.6rem;background:rgba(0,0,0,.22);color:var(--cream);padding:.35rem 0 .3rem;line-height:1.1}
 .throws button:hover{background:var(--room-3)}.throws button:active{transform:scale(.95)}
 .throws span{display:block;font-size:1.9rem;line-height:1.15}.throws small{font-size:.85rem}
-.thrown{position:absolute;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;font-size:2.200rem;line-height:1;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45))}
-.splat{position:absolute;left:0;top:0;transform-origin:50% 50%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.thrown{position:absolute;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;font-size:2.200rem;line-height:1;text-shadow:0 6px 7px rgba(0,0,0,.5)}
+.splat{position:absolute;left:0;top:0;transform-origin:50% 50%}
 .drop{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%}
 .drop.petal{width:12px;height:9px;border-radius:80% 10% 80% 30%}
 @keyframes rise{from{opacity:0;translate:0 12px}}
@@ -589,11 +582,16 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .tally i{width:6px;height:9px;border-radius:1.500px;background:var(--mustard)}
 .tally i.gone{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 .who.broken{background:#1b0b11}
-.who.broken .avatar{visibility:hidden}
+.who.broken>.avatar{visibility:hidden}
 .who.broken::after{display:none}
 .shard,.cracks{position:absolute;will-change:transform}
 .shard .avatar{display:block;width:100%;height:100%}
-.cracks{fill:none;stroke:#fff;stroke-width:2.200;stroke-linejoin:round;clip-path:circle(50%);filter:drop-shadow(0 0 1px rgba(0,0,0,.8))}
+.cracks{fill:none;stroke-linejoin:round;clip-path:circle(50%)}
+.cracks path{stroke:#fff;stroke-width:1.600}.cracks path:first-child{stroke:rgba(20,6,12,.85);stroke-width:4}
+/* po náraze ostane obrázok chvíľu poskladaný z črepov a pár ich chýba */
+.wreck{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#3a1520,#12060b)}
+.wreck i{position:absolute;inset:0}.wreck .avatar{display:block;width:100%;height:100%}.wreck .cracks{inset:0;width:100%;height:100%;opacity:.8}
+.who.wrecked>.avatar{visibility:hidden}.who.broken .wreck{display:none}
 
 /* ---------------------------------------------------------------- krížová sedma */
 .at-sedma .center{top:45%;gap:.35rem}
@@ -650,7 +648,7 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .croupier{position:absolute;left:50%;top:calc(var(--dealh) + 1%);transform:translateX(-50%);z-index:9;width:max-content;max-width:min(62%,19rem);padding:.4rem .75rem;border-radius:.8rem;background:var(--paper);color:var(--ink);font-weight:650;font-size:.95rem;line-height:1.2;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:pop .2s;pointer-events:none}
 .croupier::before{content:"";position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg)}
 .at-sedma .croupier{top:25%}.at-sedma .croupier::before{display:none}
-.hen{position:absolute;left:0;top:0;z-index:12;width:72px;height:72px;margin:-12px;border:0;padding:0;background:none;font-size:2.7rem;line-height:72px;touch-action:none;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45))}
+.hen{position:absolute;left:0;top:0;z-index:12;width:72px;height:72px;margin:-12px;border:0;padding:0;background:none;font-size:2.7rem;line-height:72px;touch-action:none;text-shadow:0 6px 7px rgba(0,0,0,.5)}
 .hen span{display:block;animation:waddle .32s ease-in-out infinite}
 .hen.right span{animation-name:waddle-r}
 @keyframes waddle{0%,100%{transform:rotate(-9deg)}50%{transform:translateY(-9px) rotate(9deg)}}

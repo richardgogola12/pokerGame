@@ -11,9 +11,9 @@ final class Room
   <main class="stage" id="stage">
     <div class="scene" aria-hidden="true"></div>
     <?php $croupier = in_array($game, ['poker', 'faraon', 'blackjack'], true); // inde rozdávajú hráči alebo sa karty nerozdávajú
-    $croupier && self::dealer('d-behind', 'telo', 'hlava', 'viecka') ?>
+    $croupier && self::dealer('d-behind', 'telo', 'diler', 1248, 668) ?>
     <div class="rail"><div class="felt"></div></div>
-    <?php $croupier && self::dealer('d-front', 'ruka-l', 'ruka-r') ?>
+    <?php $croupier && self::dealer('d-front', 'ruky', 'diler-ruky', 1800, 1152) ?>
     <?php if ($game === 'poker' || $game === 'blackjack'): ?><div class="deck" id="deck" aria-hidden="true"><span class="card-p back"></span><span class="card-p back"></span><span class="card-p back"></span></div><?php endif ?>
     <div class="center">
       <div class="jackpot-line" id="jackpot" hidden></div>
@@ -64,13 +64,10 @@ final class Room
         <?php
     }
 
-    /** Telo stojí za stolom a ruky ležia na mantineli, preto sú to dve vrstvy. */
-    private static function dealer(string $class, string ...$parts): void
+    /** Telo stojí za stolom a ruky ležia na mantineli, preto sú to dve vrstvy. V každej je pás snímok, ktorý posúva diler.js. */
+    private static function dealer(string $class, string $part, string $file, int $width, int $height): void
     {
-        echo '<div class="dealer-man ' . $class . '" aria-hidden="true">';
-        foreach ($parts as $part) {
-            echo '<img class="d-' . $part . '" src="' . Page::asset("img/stol/diler-$part.png") . '" width="432" height="504" alt="" draggable="false">';
-        }
-        echo '</div>';
+        echo '<div class="dealer-man ' . $class . '" aria-hidden="true"><img class="d-' . $part . '" src="' . Page::asset("img/stol/$file.png")
+            . '" width="' . $width . '" height="' . $height . '" alt="" draggable="false"></div>';
     }
 }

@@ -62,7 +62,7 @@
     if (lost && now && !calm.matches) {
       play('crack');
       box.children[left].animate([{ transform: 'scale(2.2) rotate(-20deg)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease-out' });
-      for (const el of document.querySelectorAll('.d-hlava,.d-viecka')) el.animate([{ translate: 0 }, { translate: '-3px 1px' }, { translate: '3px 0' }, { translate: '-2px 1px' }, { translate: 0 }], { duration: 420 });
+      for (const el of document.querySelectorAll('.d-behind')) el.animate([{ translate: 0 }, { translate: '-3px 1px' }, { translate: '3px 0' }, { translate: '-2px 1px' }, { translate: 0 }], { duration: 420 });
     }
   }
 

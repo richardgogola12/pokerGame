@@ -47,4 +47,4 @@ Page::head('Prehrávanie hry', $user, '', 'at-table');
     </div></div></footer>
   <aside class="side" id="side" aria-label="Priebeh hry"><div class="side-head"><h2>Priebeh hry</h2><button class="btn-close" id="side-close" aria-label="Zavrieť"></button></div><div class="log" id="log" tabindex="0"></div></aside>
 </div>
-<?php Page::foot('stage.js', 'replay.js');
+<?php Page::foot('diler.js', 'stage.js', 'replay.js');

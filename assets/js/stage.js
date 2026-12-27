@@ -57,6 +57,7 @@ const Stage = (() => {
     // Keramický žetón znie ako niekoľko krátkych vysokých tónov naraz.
     chip: () => { for (let i = 0; i < 4; i++) { const f = 3100 + Math.random() * 900, at = i * .055 + Math.random() * .02; tone(f, at, .05, .05, 'triangle'); tone(f * 1.52, at, .035, .03); noise(at, .02, 5200, .22); } },
     card: () => { noise(0, .1, 2100, .28); noise(.05, .04, 4200, .16); },
+    shuffle: () => { for (let i = 0; i < 7; i++) for (let k = 0; k < 5; k++) noise(.09 + i * .12 + k * .016, .02, 2600 + k * 260, .1); },
     check: () => { noise(0, .05, 300, .7); noise(.11, .05, 300, .7); },
     fold: () => noise(0, .16, 1100, .2),
     turn: () => { tone(660, 0, .18); tone(880, .13, .28); },
@@ -112,12 +113,6 @@ const Stage = (() => {
 
   /* ------------------------------------------------------------ díler rozdáva */
   const FLIGHT = 400, FLIP = 230;
-  let rest = 0;
-  function hands(ms) {
-    stage.classList.add('dealing');
-    clearTimeout(rest);
-    rest = setTimeout(() => stage.classList.remove('dealing'), ms);
-  }
   /** Skrytá karta čaká, kým k nej doletí tá od dílera, potom sa objaví alebo otočí. */
   function land(el, at, flip) {
     const wait = at - performance.now();
@@ -146,7 +141,7 @@ const Stage = (() => {
     if (flip) back.animate([{ transform: `translate(${x}px,${y}px) perspective(600px) rotateY(0)`, opacity: 1 }, { transform: `translate(${x}px,${y}px) perspective(600px) rotateY(90deg)`, opacity: 1 }], { duration: 110, delay: delay + FLIGHT });
     setTimeout(() => back.remove(), delay + FLIGHT + (flip ? 110 : 0));
     setTimeout(() => play('card'), delay);
-    hands(delay + FLIGHT);
+    Diler.deal(x + to.width / 2, delay);
     const at = performance.now() + delay + FLIGHT + (flip ? 100 : 0);
     land(el, at, flip);
     return at;
@@ -157,7 +152,7 @@ const Stage = (() => {
     const inHand = S.seats.filter(s => s.inHand).map(s => s.no);
     const first = inHand.find(n => n > S.hand.dealer) ?? inHand[0];
     const order = [...inHand.filter(n => n >= first), ...inHand.filter(n => n < first)];
-    const gap = Math.min(110, 1300 / (order.length * 2));
+    const gap = Math.min(150, 1700 / (order.length * 2));
     let i = 0;
     for (const round of [0, 1]) for (const no of order) {
       const el = drawn[no] && drawn[no].el.querySelectorAll('.hole .card-p')[round];
@@ -174,6 +169,7 @@ const Stage = (() => {
     const moving = !!old && !calm.matches && !document.hidden && deal;
     if (hd && hd.left !== null) deadline = performance.now() + hd.left;
     if (newHand) arrivals.clear();
+    watch(old, n);
     const same = moving && ohd && hd && ohd.id === hd.id;
     if (same && !game) animate(old, n);
     if (game) game.before(old, n);
@@ -196,6 +192,17 @@ const Stage = (() => {
     }
     lastSeq = hd ? hd.seq : 0;
     if (fun) fun.update(old, n);
+  }
+  /** Díler sleduje hráča na ťahu a po skončení hry premieša karty. */
+  let mixing = 0;
+  function watch(old, n) {
+    const hd = n.hand, ohd = old && old.hand;
+    if (!hd || !ohd || calm.matches) return;
+    if (hd.id !== ohd.id) clearTimeout(mixing);
+    if (hd.turn !== null && hd.turn !== undefined && (hd.turn !== ohd.turn || hd.id !== ohd.id) && n.seats.some(s => s.no === hd.turn)) {
+      setTimeout(() => { if (S === n) Diler.look(spot(hd.turn).p[0] / 100 * stage.clientWidth); }, 260);
+    }
+    if (!game && hd.stage === 'done' && ohd.stage !== 'done') mixing = setTimeout(() => { if (!document.hidden && Diler.shuffle()) play('shuffle'); }, 2300);
   }
   function reset() { S = null; lastSeq = 0; drawn = {}; arrivals.clear(); $('seats').replaceChildren(); $('fx').replaceChildren(); $('board').replaceChildren(); $('board2').replaceChildren(); }
 
@@ -220,7 +227,8 @@ const Stage = (() => {
     const hd = S.hand;
     const winCards = !game && hd && hd.result ? hd.result.pots.flatMap(p => p.winners).filter(w => w.seat === s.no).flatMap(w => w.cards) : [];
     const who = h('div', 'who', icon('a-' + s.avatar, 'avatar'), h('span', 'ring'));
-    if (broken.has(s.name)) who.classList.add('broken');
+    const wreck = broken.get(s.name);
+    if (wreck) wear(who, wreck);
     if (hd && hd.dealer === s.no) { const d = h('span', 'dealer', 'D'); d.title = 'Díler'; who.append(d); }
     if (on.kick && S.table.owner && !hero && !s.gone && !s.cards && !(game && game.fixed && game.fixed(s)) && !(S.tour && S.tour.state !== 'wait')) {
       const k = h('button', 'kick'); k.type = 'button';
@@ -395,6 +403,7 @@ const Stage = (() => {
   function muck(no) {
     const el = drawn[no] && drawn[no].el, box = stage.getBoundingClientRect(), to = $('deck').getBoundingClientRect();
     if (!el) return;
+    Diler.gather(spot(no).p[0] / 100 * stage.clientWidth);
     el.querySelectorAll('.hole .card-p').forEach((c, i) => {
       const r = c.getBoundingClientRect(), b = card(null);
       b.classList.add('fly');
@@ -543,44 +552,69 @@ const Stage = (() => {
     '👑': { drops: ['#fff3c0', '#f4b731', '#ffd86b'], make: null, rest: -.62, stay: 7000 },
     '🌹': { drops: ['#d1173a', '#f04a63', '#8f0f2a'], make: null },
   };
-  /** Obrázok zasiahnutého hráča praskne, črepy sa rozletia a po chvíli sa poskladajú späť. */
-  const broken = new Map(), BREAK = 2700, GIFTS = ['👑', '🌹'];
+  /** Obrázok zasiahnutého hráča praskne a črepy sa rozletia. Vrátia sa nakrivo, pár ich chýba a prasklina ostane, kým sa obrázok neopraví. */
+  const broken = new Map(), BREAK = 2700, REPAIR = 45000, GIFTS = ['👑', '🌹'];
+  function wear(who, w) {
+    who.classList.toggle('broken', w.flying);
+    who.classList.toggle('wrecked', !w.flying);
+    who.querySelector('.avatar').after(w.el);
+  }
+  function crackLines(d) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'cracks');
+    for (let i = 0; i < 2; i++) { const line = document.createElementNS(SVG, 'path'); line.setAttribute('d', d); svg.append(line); }
+    return svg;
+  }
   function shatter(name) {
     const seat = () => { const s = S && S.seats.find(x => x.name === name && !x.gone); return s && drawn[s.no] && drawn[s.no].el.querySelector('.who'); };
     const who = seat(), p = who && middle(+who.closest('.seat').dataset.no);
-    if (!p || broken.has(name)) return;
+    const last = broken.get(name);
+    if (!p || (last && last.flying)) return;
     const N = 8, turn = rnd(0, 6), c = [rnd(40, 60), rnd(38, 56)];
     const ray = Array.from({ length: N }, (_, i) => turn + (i + rnd(-.28, .28)) / N * 2 * Math.PI);
     const inner = ray.map(a => { const d = rnd(15, 27); return [c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d]; });
     const outer = ray.map(a => [c[0] + Math.cos(a) * 95, c[1] + Math.sin(a) * 95]);
     const parts = ray.flatMap((_, i) => { const j = (i + 1) % N; return [[c, inner[i], inner[j]], [inner[i], outer[i], outer[j], inner[j]]]; });
     const place = el => { el.style.left = p.x - p.w / 2 + 'px'; el.style.top = p.y - p.w / 2 + 'px'; el.style.width = el.style.height = p.w + 'px'; return el; };
-    const cracks = document.createElementNS(SVG, 'svg'), line = document.createElementNS(SVG, 'path');
-    cracks.setAttribute('viewBox', '0 0 100 100'); cracks.setAttribute('class', 'cracks');
-    line.setAttribute('d', ray.map((_, i) => `M${c}L${inner[i]}L${outer[i]}M${inner[i]}L${inner[(i + 1) % N]}`).join(''));
-    cracks.append(line); place(cracks);
-    if (calm.matches) { $('fx').append(cracks); setTimeout(() => cracks.remove(), 1600); return; }
-    const face = who.querySelector('.avatar');
-    broken.set(name, true);
-    who.classList.add('broken');
+    const lines = ray.map((_, i) => `M${c}L${inner[i]}L${outer[i]}M${inner[i]}L${inner[(i + 1) % N]}`).join('');
+    const face = who.querySelector('.avatar'), wreck = { el: h('div', 'wreck'), flying: !calm.matches };
+    const lost = new Set([0, 1, 2].map(k => Math.floor((k + Math.random()) * parts.length / 3)));
+    if (last) { clearTimeout(last.timer); last.el.remove(); }
+    broken.set(name, wreck);
     play('shatter');
-    for (const poly of parts) {
+    parts.forEach((poly, i) => {
+      const clip = `polygon(${poly.map(q => `${q[0].toFixed(1)}% ${q[1].toFixed(1)}%`).join()})`;
+      const m = [0, 1].map(k => poly.reduce((sum, q) => sum + Math.max(0, Math.min(100, q[k])), 0) / poly.length), origin = `${m[0]}% ${m[1]}%`;
+      const a = Math.atan2(m[1] - c[1], m[0] - c[0]), out = rnd(.5, 3.5);
+      const askew = `translate(${(Math.cos(a) * out).toFixed(1)}%,${(Math.sin(a) * out).toFixed(1)}%) rotate(${rnd(-5, 5).toFixed(1)}deg)`;
+      if (!lost.has(i)) {
+        const piece = h('i', '', face.cloneNode(true));
+        Object.assign(piece.style, { clipPath: clip, transformOrigin: origin, transform: askew });
+        wreck.el.append(piece);
+      }
+      if (calm.matches) return;
       const el = place(h('div', 'shard', face.cloneNode(true)));
-      el.style.clipPath = `polygon(${poly.map(q => `${q[0].toFixed(1)}% ${q[1].toFixed(1)}%`).join()})`;
-      const m = [0, 1].map(k => poly.reduce((s, q) => s + Math.max(0, Math.min(100, q[k])), 0) / poly.length);
-      el.style.transformOrigin = `${m[0]}% ${m[1]}%`;
-      const a = Math.atan2(m[1] - c[1], m[0] - c[0]), d = p.w * rnd(.3, .75), dx = Math.cos(a) * d, dy = Math.sin(a) * d, r = rnd(-75, 75);
+      el.style.clipPath = clip;
+      el.style.transformOrigin = origin;
+      const d = p.w * rnd(.3, .75), dx = Math.cos(a) * d, dy = Math.sin(a) * d, r = rnd(-75, 75);
       const at = (k, fall, rot) => `translate(${dx * k}px,${dy * k + fall}px) rotate(${rot}deg)`;
       $('fx').append(el);
       el.animate([
-        { transform: 'none' }, { transform: 'none', offset: .06, easing: 'cubic-bezier(.1,.8,.3,1)' },
-        { transform: at(1, 0, r), offset: .24, easing: 'ease-in-out' }, { transform: at(1.12, p.w * .14, r * 1.35), offset: .68, easing: 'cubic-bezier(.6,0,.8,.4)' },
-        { transform: 'none', offset: .9 }, { transform: 'none' },
-      ], { duration: BREAK }).onfinish = () => el.remove();
-    }
-    $('fx').append(cracks);
-    cracks.animate([{ opacity: 1 }, { opacity: 1, offset: .06 }, { opacity: 0, offset: .09 }, { opacity: 0, offset: .88 }, { opacity: 1, offset: .9 }, { opacity: 0 }], { duration: BREAK + 250 }).onfinish = () => cracks.remove();
-    setTimeout(() => { broken.delete(name); seat()?.classList.remove('broken'); }, BREAK - 60);
+        { transform: 'none', opacity: 1 }, { transform: 'none', offset: .06, easing: 'cubic-bezier(.1,.8,.3,1)' },
+        { transform: at(1, 0, r), offset: .24, easing: 'ease-in-out' }, { transform: at(1.12, p.w * .14, r * 1.35), opacity: 1, offset: .68, easing: 'cubic-bezier(.6,0,.8,.4)' },
+        ...(lost.has(i) ? [{ transform: at(1.3, p.w * 2.4, r * 3), opacity: 0 }] : [{ transform: askew, offset: .92 }, { transform: askew, opacity: 1 }]),
+      ], { duration: BREAK, fill: 'forwards' }).onfinish = () => el.remove();
+    });
+    wreck.el.append(crackLines(lines));
+    const cracks = place(crackLines(lines));
+    if (!calm.matches) { $('fx').append(cracks); cracks.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).onfinish = () => cracks.remove(); }
+    wear(who, wreck);
+    setTimeout(() => { wreck.flying = false; const el = seat(); if (el && broken.get(name) === wreck) wear(el, wreck); }, wreck.flying ? BREAK - 30 : 0);
+    wreck.timer = setTimeout(() => {
+      broken.delete(name);
+      seat()?.classList.remove('wrecked');
+      wreck.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700 }).onfinish = () => wreck.el.remove();
+    }, REPAIR);
   }
   function middle(no) {
     const el = drawn[no] && drawn[no].el.querySelector('.who');
