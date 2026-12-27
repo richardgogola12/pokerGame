@@ -41,9 +41,8 @@ if (!$t || $locked) {
     Page::foot();
     exit;
 }
-$faraon = $t['kind'] === 'faraon';
-$user['game'] = Tables::remember($user, $faraon ? 'faraon' : 'poker');
-Page::head($t['name'], $user, '', 'at-table' . ($faraon ? ' at-faraon' : ''));
+$game = $user['game'] = Tables::remember($user, Tables::gameOf($t['kind']));
+Page::head($t['name'], $user, '', 'at-table' . ($game === 'poker' ? '' : " at-sevens at-$game"));
 ?>
 <div class="room" id="room" data-code="<?= e($t['code']) ?>" data-me="<?= e($user['username']) ?>" data-items="<?= e(json_encode(Engine::ITEMS, JSON_UNESCAPED_UNICODE)) ?>" data-unlocks="<?= e(json_encode(Level::unlocks(), JSON_UNESCAPED_UNICODE)) ?>">
   <header class="table-bar">
@@ -129,4 +128,4 @@ Page::head($t['name'], $user, '', 'at-table' . ($faraon ? ' at-faraon' : ''));
   </form></div>
 </div>
 <?php endif ?>
-<?php $faraon ? Page::foot('stage.js', 'faraon.js', 'table.js') : Page::foot('stage.js', 'table.js');
+<?php $game === 'poker' ? Page::foot('stage.js', 'table.js') : Page::foot('stage.js', 'sevens.js', "$game.js", 'table.js');

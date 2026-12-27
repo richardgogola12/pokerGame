@@ -31,6 +31,43 @@ if (Page::game($user) === 'faraon') {
     Page::foot();
     exit;
 }
+if (Page::game($user) === 'sedma') {
+    $rounds = Db::all(
+        "SELECT r.*, p.won, p.gone, p.seat_no, t.name,
+                (SELECT GROUP_CONCAT(CONCAT(q.seat_no, ':', u.username) ORDER BY q.seat_no) FROM poker_game_sedma_players q JOIN poker_game_users u ON u.id=q.user_id WHERE q.round_id=r.id AND q.gone=0 AND q.user_id<>p.user_id) AS others
+         FROM poker_game_sedma_players p JOIN poker_game_sedma r ON r.id=p.round_id JOIN poker_game_tables t ON t.id=r.table_id
+         WHERE p.user_id=? AND r.stage='done' AND (?=0 OR r.id<?) ORDER BY r.id DESC LIMIT 30", [$user['id'], $before, $before]);
+    Page::head('Moje hry', $user, 'history');
+    echo '<main class="container"><div class="page-head"><h1>Moje hry</h1></div>';
+    Page::gameSwitch('history.php', 'sedma');
+    if (!$rounds) {
+        echo '<p class="muted">Krížovú sedmu ste zatiaľ nehrali. <a href="lobby.php?hra=sedma">Vybrať si stôl</a></p>';
+    }
+    foreach ($rounds as $r) {
+        $side = SedmaRules::side($r['seat_no']);
+        $team = [[], []];
+        foreach (array_filter(explode(',', (string)$r['others'])) as $o) {
+            [$no, $name] = explode(':', $o, 2);
+            if ((int)$no !== $r['seat_no']) {
+                $team[SedmaRules::side((int)$no)][] = $name;
+            }
+        }
+        $cancelled = $r['winner_side'] === null;
+        $won = !$r['gone'] && $r['winner_side'] === $side;
+        $net = $cancelled && !$r['gone'] ? 0 : $r['won'] - $r['stake'];
+        $score = $side ? "{$r['score_b']} : {$r['score_a']}" : "{$r['score_a']} : {$r['score_b']}";
+        echo '<div class="round"><span><b>' . ($r['gone'] ? 'Odchod počas hry' : ($cancelled ? 'Zrušená hra' : ($won ? 'Výhra ' : 'Prehra ') . $score)) . '</b>'
+            . '<small>' . e($r['name']) . ', hra ' . $r['round_no'] . ', ' . date('j. n. Y H:i', $r['started_at'])
+            . ($cancelled || $r['gone'] ? '' : '<br>S hráčom ' . e(implode('', $team[$side])) . ' proti ' . e(implode(' a ', $team[1 - $side]))) . '</small></span>'
+            . '<b class="hand-net ' . ($net > 0 ? 'plus' : ($net < 0 ? 'minus' : '')) . '">' . ($net > 0 ? '+' : '') . chips($net) . '</b></div>';
+    }
+    if (count($rounds) === 30) {
+        echo '<a class="btn btn-outline-light mt-3" href="history.php?hra=sedma&amp;pred=' . end($rounds)['id'] . '">Staršie hry</a>';
+    }
+    echo '</main>';
+    Page::foot();
+    exit;
+}
 $hands = Db::all(
     "SELECT h.*, p.hole_enc, p.seat_no AS my_seat, p.committed, p.won, p.folded, t.name, t.kind FROM poker_game_hand_players p
      JOIN poker_game_hands h ON h.id=p.hand_id JOIN poker_game_tables t ON t.id=h.table_id

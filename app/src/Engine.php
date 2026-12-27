@@ -62,7 +62,7 @@ final class Engine
     {
         $this->now = (int)floor(microtime(true) * 1000);
         $t = Db::one('SELECT * FROM poker_game_tables WHERE id=?' . ($lock ? ' FOR UPDATE' : ''), [$tableId]);
-        if (!$t || !$t['is_open'] || $t['kind'] === 'faraon') {
+        if (!$t || !$t['is_open'] || Tables::gameOf($t['kind']) !== 'poker') {
             throw new GameError('Tento stôl je už zatvorený.');
         }
         $this->t = $t;

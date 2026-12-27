@@ -10,9 +10,10 @@ final class Room
         ?>
   <main class="stage" id="stage">
     <div class="scene" aria-hidden="true"></div>
-    <?php self::dealer('d-behind', 'telo', 'hlava', 'viecka') ?>
+    <?php $croupier = $game !== 'sedma'; // v krížovej sedme rozdávajú hráči a oproti sedí spoluhráč
+    $croupier && self::dealer('d-behind', 'telo', 'hlava', 'viecka') ?>
     <div class="rail"><div class="felt"></div></div>
-    <?php self::dealer('d-front', 'ruka-l', 'ruka-r') ?>
+    <?php $croupier && self::dealer('d-front', 'ruka-l', 'ruka-r') ?>
     <?php if ($game === 'poker'): ?><div class="deck" id="deck" aria-hidden="true"><span class="card-p back"></span><span class="card-p back"></span><span class="card-p back"></span></div><?php endif ?>
     <div class="center">
       <div class="jackpot-line" id="jackpot" hidden></div>
@@ -23,12 +24,19 @@ final class Room
         <div class="pile" id="pile" aria-label="Kôpka"></div>
         <div class="suit-badge" id="suit" hidden></div>
       </div>
+      <?php elseif ($game === 'sedma'): ?>
+      <div class="cross" id="cross" aria-label="Štich"></div>
       <?php endif ?>
       <div class="board" id="board" aria-label="Spoločné karty"></div>
       <div class="board second" id="board2" aria-label="Druhé dohranie" hidden></div>
       <div class="message" id="message" aria-live="polite"></div>
       <ol class="podium" id="podium"></ol>
     </div>
+    <?php if ($game === 'sedma'): ?>
+    <div class="stock" id="deck" aria-label="Balíček"><span class="card-p back"></span><span class="card-p back"></span><b id="deck-count"></b></div>
+    <div class="pair ours" id="pair-0" hidden></div>
+    <div class="pair" id="pair-1" hidden></div>
+    <?php endif ?>
     <div id="bets"></div>
     <div id="seats"></div>
     <div id="fx" aria-hidden="true"></div>

@@ -5,6 +5,8 @@ defined('POKER') or exit;
 /** Zakladanie stolov, zoznam v lobby a prístup k súkromným stolom. */
 final class Tables
 {
+    /** Hry, z ktorých si hráč vyberá. */
+    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma'];
     public const BLINDS = [5, 10, 25, 50, 100, 500];
     public const ENTRIES = [0, 100, 500, 1000, 2500, 5000];
     public const LEVEL_MINUTES = [2, 3, 5, 10];
@@ -21,7 +23,7 @@ final class Tables
         if (mb_strlen($name) < 3 || mb_strlen($name) > 30) {
             throw new GameError('Názov stola musí mať 3 až 30 znakov.');
         }
-        $seats = (int)($in['seats'] ?? 0);
+        $seats = $kind === 'sedma' ? Sedma::SEATS : (int)($in['seats'] ?? 0);
         $turn = (int)($in['turn'] ?? 0);
         if (!in_array($turn, self::TURN_TIMES, true) || $seats < 2 || $seats > 9) {
             throw new GameError('Skontrolujte nastavenie stola.');
@@ -33,6 +35,14 @@ final class Tables
                 throw new GameError('Skontrolujte vklad a počet miest.');
             }
             return $row + ['entry' => $stake, 'red_seven' => empty($in['red']) ? 0 : 1, 'green_jack' => empty($in['green']) ? 0 : 1, 'auto_bots' => empty($in['bots']) ? 0 : 1];
+        }
+        if ($kind === 'sedma') {
+            $stake = (int)($in['stake'] ?? -1);
+            $goal = (int)($in['goal'] ?? 0);
+            if (!in_array($stake, Sedma::STAKES, true) || !in_array($goal, Sedma::GOALS, true)) {
+                throw new GameError('Skontrolujte vklad a dĺžku hry.');
+            }
+            return ['max_seats' => Sedma::SEATS, 'entry' => $stake, 'goal' => $goal, 'auto_bots' => empty($in['bots']) ? 0 : 1] + $row;
         }
         if ($tour) {
             $row['level_minutes'] = (int)($in['level'] ?? 0);
@@ -58,7 +68,8 @@ final class Tables
     {
         $tour = $t && $t['kind'] === 'sng';
         $faraon = $game === 'faraon';
-        $poker = !$faraon;
+        $sedma = $game === 'sedma';
+        $poker = $game === 'poker';
         $select = static function (string $id, string $label, array $options, int $value, string $cols): void {
             echo "<div class=\"$cols\"><label class=\"form-label\" for=\"f-$id\">$label</label><select class=\"form-select\" id=\"f-$id\" name=\"$id\">";
             foreach ($options as $v => $text) {
@@ -81,13 +92,17 @@ final class Tables
             $select('level', 'Blindy rastú každé', $map(self::LEVEL_MINUTES, static fn($m) => $m . ' min'), $t['level_minutes'] ?? 5, $t ? 'col-12' : 'col-6');
             echo '</div>';
         }
-        if ($faraon) {
+        if (!$poker) {
             echo '<div class="row g-3">';
             $select('stake', 'Vklad každého hráča na celú hru', $map(Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? 100, 'col-12');
             echo '</div>';
         }
         echo '<div class="row g-3">';
-        $select('seats', 'Miest', $map(range(2, $faraon ? Faraon::MAX_SEATS : 9), 'strval'), $t['max_seats'] ?? ($faraon ? 4 : 6), 'col-6');
+        if ($sedma) {
+            $select('goal', 'Hrá sa do', $map(Sedma::GOALS, static fn($n) => $n === 1 ? 'jedného rozdania' : "$n bodov hry"), $t['goal'] ?? 3, 'col-6');
+        } else {
+            $select('seats', 'Miest', $map(range(2, $faraon ? Faraon::MAX_SEATS : 9), 'strval'), $t['max_seats'] ?? ($faraon ? 4 : 6), 'col-6');
+        }
         $select('turn', 'Čas na ťah', $map(self::TURN_TIMES, static fn($s) => "$s s"), $t['turn_time'] ?? 30, 'col-6');
         echo '</div>';
         $switch = static function (string $id, string $column, string $label) use ($t, $poker): void {
@@ -98,6 +113,8 @@ final class Tables
             $switch('green', 'green_jack', 'Na zeleného dolníka môže ísť iba dolník alebo zelená karta. Keď je to vypnuté, ide naň hocičo');
             $switch('red', 'red_seven', 'Červená sedma vráti do hry toho, kto už nemá karty');
             $switch('bots', 'auto_bots', 'Dopĺňať botov, aby bolo obsadených aspoň 60 % miest');
+        } elseif ($sedma) {
+            $switch('bots', 'auto_bots', 'Chýbajúcich hráčov nahradiť botmi. Keď je to vypnuté, hra počká na štyroch ľudí');
         } elseif (!$tour) {
             echo '<div class="row g-3" data-only="cash">';
             $select('bomb', 'Bomb pot, všetci vložia a ide sa rovno na flop', $map(self::BOMB_EVERY, static fn($n) => $n ? "každú $n. hru" : 'vypnutý'), $t['bomb_every'] ?? 10, 'col-12');
@@ -126,11 +143,11 @@ final class Tables
 
     public static function create(array $user, array $in): string
     {
-        $kind = in_array($in['kind'] ?? '', ['sng', 'faraon'], true) ? $in['kind'] : 'cash';
+        $kind = in_array($in['kind'] ?? '', ['sng', 'faraon', 'sedma'], true) ? $in['kind'] : 'cash';
         $tour = $kind === 'sng';
         $row = self::settings($in, $kind);
-        if ($kind === 'faraon') {
-            $row += ['kind' => 'faraon', 'small_blind' => 0, 'big_blind' => 0, 'min_buyin' => 0, 'max_buyin' => 0];
+        if (self::gameOf($kind) !== 'poker') {
+            $row += ['kind' => $kind, 'small_blind' => 0, 'big_blind' => 0, 'min_buyin' => 0, 'max_buyin' => 0];
         }
         if ($tour) {
             $entry = (int)($in['entry'] ?? -1);
@@ -170,8 +187,8 @@ final class Tables
     /** @return array<string,array{tables:int,people:int}> koľko sa hrá v ktorej hre, bez súkromných stolov */
     public static function busy(): array
     {
-        $out = ['poker' => ['tables' => 0, 'people' => 0], 'faraon' => ['tables' => 0, 'people' => 0]];
-        foreach (Db::all("SELECT IF(t.kind='faraon','faraon','poker') AS game, COUNT(DISTINCT t.id) AS tables, COUNT(u.id) AS people
+        $out = array_map(static fn() => ['tables' => 0, 'people' => 0], self::GAMES);
+        foreach (Db::all("SELECT IF(t.kind IN ('cash','sng'),'poker',t.kind) AS game, COUNT(DISTINCT t.id) AS tables, COUNT(u.id) AS people
              FROM poker_game_tables t LEFT JOIN poker_game_seats s ON s.table_id=t.id AND s.last_seen_at>? LEFT JOIN poker_game_users u ON u.id=s.user_id AND u.is_bot=0
              WHERE t.is_open=1 AND t.finished_at=0 AND t.is_private=0 GROUP BY 1", [time() - 60]) as $r) {
             $out[$r['game']] = ['tables' => $r['tables'], 'people' => $r['people']];
@@ -179,10 +196,16 @@ final class Tables
         return $out;
     }
 
+    /** Hra, do ktorej druh stola patrí. */
+    public static function gameOf(string $kind): string
+    {
+        return isset(self::GAMES[$kind]) ? $kind : 'poker';
+    }
+
     /** Trieda, ktorá pri stole vedie hru. */
     public static function engine(array $t): string
     {
-        return $t['kind'] === 'faraon' ? Faraon::class : Engine::class;
+        return ['faraon' => Faraon::class, 'sedma' => Sedma::class][$t['kind']] ?? Engine::class;
     }
 
     public static function byCode(string $code): array
@@ -217,7 +240,7 @@ final class Tables
         return (bool)Db::value('SELECT 1 FROM poker_game_members WHERE table_id=? AND user_id=?', [$tableId, $userId]);
     }
 
-    /** @param string $game poker alebo faraon */
+    /** @param string $game kľúč z GAMES */
     public static function lobby(array $user, string $game): array
     {
         self::sweep();
@@ -225,10 +248,10 @@ final class Tables
             'SELECT t.id, t.code, t.name, t.is_private, t.max_seats, t.small_blind, t.big_blind, t.min_buyin, t.max_buyin, t.kind, t.entry, t.started_at,
                     t.owner_id, u.username AS owner
              FROM poker_game_tables t JOIN poker_game_users u ON u.id=t.owner_id
-             WHERE t.is_open=1 AND t.finished_at=0 AND t.kind' . ($game === 'faraon' ? '=' : '<>') . '\'faraon\' AND (t.is_private=0 OR t.owner_id=?
+             WHERE t.is_open=1 AND t.finished_at=0 AND IF(t.kind IN (\'cash\',\'sng\'),\'poker\',t.kind)=? AND (t.is_private=0 OR t.owner_id=?
                 OR EXISTS (SELECT 1 FROM poker_game_members m WHERE m.table_id=t.id AND m.user_id=?))
              ORDER BY t.active_at DESC LIMIT 60',
-            [$user['id'], $user['id']]
+            [$game, $user['id'], $user['id']]
         );
         $seats = [];
         if ($rows) {

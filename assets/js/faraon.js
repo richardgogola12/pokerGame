@@ -1,13 +1,10 @@
 /* Faraón pri hernom stole. Kreslí karty v ruke, kôpku a balíček, zvyšok stola je spoločný s pokrom. */
 'use strict';
 (() => {
-  const { h, num, chips, art, sevenCard, sevenName, suitName, loadSevens } = UI;
-  const deckArt = loadSevens(); // odkaz drží obrázky v pamäti
+  const { h, num, chips, art, sevenCard, sevenName, suitName } = UI;
+  const { cardsWord, cardsAcc, sort, flyBacks, RANKS, SUITS, FLIGHT } = Sevens;
   const { play, SOUND, tone, sweep, noise, calm, stage } = Stage;
   const $ = id => document.getElementById(id);
-  const RANKS = '789TDHKA', SUITS = 'czlg';
-  const cardsWord = n => `${n} ${n === 1 ? 'karta' : n > 1 && n < 5 ? 'karty' : 'kariet'}`;
-  const cardsAcc = n => `${n} ${n === 1 ? 'kartu' : n > 1 && n < 5 ? 'karty' : 'kariet'}`;
 
   Object.assign(SOUND, {
     shuffle: () => { for (let i = 0; i < 9; i++) noise(i * .045, .05, 2600 + i * 120, .2); },
@@ -20,34 +17,12 @@
   let S = null, seen = 0, round = 0, picked = [], choosing = false, from = new Map(), known = new Set(), logged = 0;
   const nameOf = no => S.seats.find(s => s.no === no)?.name || 'Hráč';
   const mine = () => S.seats.find(s => s.no === S.me.seat);
-  const sort = list => [...list].sort((a, b) => SUITS.indexOf(a[1]) - SUITS.indexOf(b[1]) || RANKS.indexOf(a[0]) - RANKS.indexOf(b[0]));
   const usable = c => !!S.legal && (S.legal.leads.includes(c) || (picked.length > 0 && c[0] === picked[0][0]));
   const ready = () => picked.some(c => S.legal && S.legal.leads.includes(c));
 
   /* ------------------------------------------------------------ ruka */
-  function layout(box, n) {
-    const W = Math.min(stage.clientWidth - 14, 760), w = parseFloat(getComputedStyle(box).getPropertyValue('--w')) || 64;
-    const rows = n > 1 && (W - w) / (n - 1) < 31 ? 2 : 1, per = Math.ceil(n / rows);
-    const step = per > 1 ? Math.min(w + 5, (W - w) / (per - 1)) : 0;
-    return { rows, per, step, w };
-  }
   function myHand(cards) {
-    const box = h('div', 'my-hand'), list = sort(cards);
-    // Rozmery sa čítajú zo stola, lebo ruka ešte nie je v stránke.
-    const { rows, per, step, w } = layout(stage.querySelector('.hand-size') || stage.appendChild(h('div', 'hand-size')), list.length);
-    for (let r = 0; r < rows; r++) {
-      const row = h('div', 'my-row');
-      list.slice(r * per, (r + 1) * per).forEach((c, i) => {
-        const b = h('button', 'my-card', sevenCard(c));
-        b.type = 'button';
-        b.dataset.code = c;
-        b.setAttribute('aria-label', sevenName(c));
-        if (i) b.style.marginLeft = step - w + 'px';
-        b.addEventListener('click', () => tap(c));
-        row.append(b);
-      });
-      box.append(row);
-    }
+    const box = Sevens.hand(sort(cards), tap);
     paint(box);
     return box;
   }
@@ -69,7 +44,7 @@
       if (!ready()) picked = [];
     } else if (picked.length && picked[0][0] === c[0]) picked.push(c);
     else if (S.legal.leads.includes(c)) picked = [c];
-    else { Stage.seat(S.me.seat)?.querySelector(`[data-code="${c}"]`)?.animate([{ translate: 0 }, { translate: '-5px' }, { translate: '5px' }, { translate: 0 }], { duration: 180 }); return; }
+    else { Sevens.refuse(c); return; }
     choosing = false;
     paint();
     refresh();
@@ -131,7 +106,6 @@
   }
 
   /* ------------------------------------------------------------ animácie a priebeh */
-  const FLIGHT = 380;
   function flyToPile(cards, no, delay) {
     const pile = $('pile');
     cards.forEach((c, i) => {
@@ -149,25 +123,6 @@
       ], { duration: FLIGHT, delay: at, easing: 'cubic-bezier(.3,.6,.35,1)', fill: 'backwards' });
       setTimeout(() => play('card'), at + FLIGHT - 90);
     });
-  }
-  function flyBacks(no, n, delay) {
-    const seat = Stage.seat(no)?.querySelector('.who');
-    if (!seat) return;
-    const box = stage.getBoundingClientRect(), a = $('deck').getBoundingClientRect(), b = seat.getBoundingClientRect();
-    for (let i = 0; i < Math.min(n, 6); i++) {
-      const el = sevenCard(null);
-      el.classList.add('fly');
-      el.style.setProperty('--w', a.width + 'px');
-      el.style.opacity = 0;
-      $('fx').append(el);
-      const x0 = a.left - box.left, y0 = a.top - box.top, x = b.left - box.left + b.width / 2 - a.width / 2, y = b.top - box.top;
-      el.animate([
-        { transform: `translate(${x0}px,${y0}px)`, opacity: 1 },
-        { transform: `translate(${x}px,${y}px) rotate(200deg) scale(.45)`, opacity: 1, offset: .92 },
-        { transform: `translate(${x}px,${y}px) rotate(200deg) scale(.4)`, opacity: 0 },
-      ], { duration: FLIGHT, delay: delay + i * 90, easing: 'cubic-bezier(.3,.6,.35,1)' }).onfinish = () => el.remove();
-      setTimeout(() => play('card'), delay + i * 90);
-    }
   }
   function event(e, delay, moving, sounds) {
     const sound = (name, d = 0) => { if (sounds) setTimeout(() => play(name), delay + d); };
@@ -218,6 +173,7 @@
   }
 
   const G = {
+    id: 'faraon', name: 'Faraón', what: 'faraóna',
     send: null,
     before(old, n) {
       // Odkiaľ vlastné karty odlietajú, treba zistiť skôr, než sa ruka prekreslí.
@@ -264,9 +220,7 @@
       if (!s.inHand || !s.count) return null;
       if (hero) return myHand(s.cards);
       if (s.cards) return h('div', 'hole fan open', ...sort(s.cards).slice(0, 9).map(sevenCard));
-      const n = Math.min(s.count, 6), box = h('div', 'hole fan', ...Array.from({ length: n }, () => sevenCard(null)));
-      [...box.children].forEach((c, i) => { c.style.rotate = (i - (n - 1) / 2) * 9 + 'deg'; });
-      return box;
+      return Sevens.fan(s.count);
     },
     key: s => [S.hand && S.hand.events.length && S.hand.events[S.hand.events.length - 1].n, s.no === S.me.seat && stage.clientWidth],
     title: () => `${S.table.stake ? `Vklad ${num(S.table.stake)}` : 'Bez žetónov'}${S.hand ? `, ${S.hand.round}. kolo` : ''}`,

@@ -38,7 +38,7 @@ $openTable = static function (string $code) use ($user): array {
 // ---------------------------------------------------------------- čítanie
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($do === 'lobby') {
-        reply(['tables' => Tables::lobby($user, query('hra') === 'faraon' ? 'faraon' : 'poker'), 'chips' => $user['chips'], 'invites' => Friends::invitesFor($uid), 'jackpot' => Jackpot::info()]);
+        reply(['tables' => Tables::lobby($user, isset(Tables::GAMES[query('hra')]) ? query('hra') : 'poker'), 'chips' => $user['chips'], 'invites' => Friends::invitesFor($uid), 'jackpot' => Jackpot::info()]);
     }
     if ($do === 'friends') {
         reply(['friends' => array_values(array_map(
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
     $idle = $seat ? time() - $seat['last_seen_at'] : 0;
     if ($idle > 25 || ($t['due_at'] > 0 && $t['due_at'] <= microtime(true) * 1000)) {
-        Tables::engine($t)::run($t['id'], static fn(Engine|Faraon $e) => $e->seen($uid, $visible));
+        Tables::engine($t)::run($t['id'], static fn(Engine|Faraon|Sedma $e) => $e->seen($uid, $visible));
         if ($idle > 25) {
             Db::run('UPDATE poker_game_tables SET version=version+1 WHERE id=?', [$t['id']]);
         }
@@ -148,16 +148,18 @@ if ($do === 'chat') {
     if ($do === 'throw') {
         Security::throttle("throw|$uid", 5, 10, 'Došli vám veci na hádzanie. Chvíľu počkajte.');
     }
-    $command = $game === Faraon::class ? match ($do) {
-        'act'    => static fn(Faraon $e) => $e->act($uid, (string)($in['cards'] ?? ''), (string)($in['suit'] ?? ''), (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0)),
-        'sit'    => static fn(Faraon $e) => $e->sit($uid, (int)($in['seat'] ?? 0)),
-        'unwait' => static fn(Faraon $e) => $e->stopWaiting($uid),
-        'sitout' => static fn(Faraon $e) => $e->sitOut($uid, !empty($in['out'])),
-        'throw'  => static fn(Faraon $e) => $e->throwAt($uid, (int)($in['seat'] ?? 0), (string)($in['item'] ?? '')),
-        'leave'  => static fn(Faraon $e) => $e->leave($uid),
-        'config' => static fn(Faraon $e) => $e->configure($user, $in),
-        'bot'    => static fn(Faraon $e) => $e->addBot($user),
-        'kick'   => static fn(Faraon $e) => $e->kick($user, (int)($in['seat'] ?? 0)),
+    $command = $game !== Engine::class ? match ($do) {
+        'act'    => static fn(Faraon|Sedma $e) => $e instanceof Faraon
+            ? $e->act($uid, (string)($in['cards'] ?? ''), (string)($in['suit'] ?? ''), (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0))
+            : $e->act($uid, (string)($in['card'] ?? ''), (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0)),
+        'sit'    => static fn(Faraon|Sedma $e) => $e->sit($uid, (int)($in['seat'] ?? 0)),
+        'unwait' => static fn(Faraon|Sedma $e) => $e->stopWaiting($uid),
+        'sitout' => static fn(Faraon|Sedma $e) => $e->sitOut($uid, !empty($in['out'])),
+        'throw'  => static fn(Faraon|Sedma $e) => $e->throwAt($uid, (int)($in['seat'] ?? 0), (string)($in['item'] ?? '')),
+        'leave'  => static fn(Faraon|Sedma $e) => $e->leave($uid),
+        'config' => static fn(Faraon|Sedma $e) => $e->configure($user, $in),
+        'bot'    => static fn(Faraon|Sedma $e) => $e->addBot($user),
+        'kick'   => static fn(Faraon|Sedma $e) => $e->kick($user, (int)($in['seat'] ?? 0)),
         default  => throw new GameError('Neznáma požiadavka.'),
     } : match ($do) {
         'act'    => static fn(Engine $e) => $e->act($uid, (string)($in['action'] ?? ''), $amount, (int)($in['hand'] ?? 0), (int)($in['seq'] ?? 0)),
@@ -175,7 +177,7 @@ if ($do === 'chat') {
         'kick'   => static fn(Engine $e) => $e->kick($user, (int)($in['seat'] ?? 0)),
         default  => throw new GameError('Neznáma požiadavka.'),
     };
-    $result = $game::run($t['id'], static function (Engine|Faraon $e) use ($command, $uid) {
+    $result = $game::run($t['id'], static function (Engine|Faraon|Sedma $e) use ($command, $uid) {
         $r = $command($e);
         $e->seen($uid);
         return $r;

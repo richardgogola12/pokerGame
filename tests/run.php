@@ -499,6 +499,7 @@ foreach (['https://evil.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.
 }
 
 require __DIR__ . '/faraon.php';
+require __DIR__ . '/sedma.php';
 
 echo $fail ? "\nNeúspešné testy: $fail\n" : "\nVšetko v poriadku.\n";
 exit($fail ? 1 : 0);

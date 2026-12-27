@@ -3,6 +3,49 @@ declare(strict_types=1);
 require __DIR__ . '/app/bootstrap.php';
 Security::start();
 $user = Auth::requireUser();
+if (Page::game($user) === 'sedma') {
+    Page::head('Pravidlá krížovej sedmy', $user, 'rules');
+    ?>
+<main class="container rules">
+  <h1>Ako sa hrá krížová sedma</h1>
+  <?php Page::gameSwitch('rules.php', 'sedma') ?>
+  <p>Hrajú vždy štyria a tí, čo sedia oproti sebe, sú dvojica. Spolu zbierajú štichy, v ktorých sú esá a desiatky. Hrá sa s 32 sedmovými kartami, každý má v ruke štyri a zvyšok je v balíčku.</p>
+  <h2>Štich</h2>
+  <ol>
+    <li>Prvý hráč vynesie ktorúkoľvek kartu. Ostatní po poradí pridajú po jednej, tiež ktorúkoľvek, farbu ani hodnotu priznať netreba.</li>
+    <li>Prebíja iba karta rovnakej hodnoty, akú má prvá karta štichu, alebo sedma. Kto prebil posledný, má štich.</li>
+    <li>Keď pridali všetci, ten, kto vynášal, môže pokračovať ďalšou kartou tej istej hodnoty alebo sedmou. Ostatní potom znova pridajú po jednej. Takto sa dá pokračovať, kým má čím, alebo štich nechá tak.</li>
+    <li>Všetci si doberú do štyroch kariet, prvý ten, kto štich vzal. On aj vynáša ďalší.</li>
+  </ol>
+  <p>Keď sa balíček minie, dohrajú sa karty z ruky. Ak sa štich začal sedmou, prebije ho iba ďalšia sedma.</p>
+  <h2>Body v rozdaní</h2>
+  <ul class="ranks"><?php foreach ([
+      ['Ac Az', 'Eso', '10 bodov pre dvojicu, ktorá ho má v štichu.'],
+      ['Tl Tg', 'Desiatka', '10 bodov, rovnako ako eso.'],
+      ['7c 7z', 'Sedma', 'Bez bodov, ale prebije každú kartu.'],
+  ] as [$c, $n, $d]): ?><li><div data-seven="<?= $c ?>"></div><div><b><?= $n ?></b><br><?= $d ?></div></li><?php endforeach ?></ul>
+  <p>Ďalších 10 bodov je za posledný štich, spolu je ich 90. Rozdanie vyhráva dvojica, ktorá ich má viac, teda aspoň 50.</p>
+  <h2>Body hry</h2>
+  <dl class="moves">
+    <dt>1 bod</dt><dd>Za vyhrané rozdanie.</dd>
+    <dt>2 body</dt><dd>Keď súperi nezískali ani jeden bod z 90.</dd>
+    <dt>3 body</dt><dd>Keď súperi nevzali ani jeden štich.</dd>
+  </dl>
+  <p>Hrá sa na viac rozdaní. Kto prvý dosiahne cieľ, ktorý určil zakladateľ stola, vyhráva hru a bank si dvojica rozdelí napoly.</p>
+  <h2>Dobré vedieť</h2>
+  <ul>
+    <li>Karty spoluhráča nevidíte. Koľko bodov dvojice majú, vidno hore pri stole.</li>
+    <li>Miesto si vyberáte sami. Ak chcete hrať s kamarátom, sadnite si oproti nemu, a ak proti nemu, sadnite si vedľa.</li>
+    <li>Chýbajúcich hráčov nahradia boti. Človek môže bota vystriedať, kým v rozdaní nepadol prvý štich, inak po rozdaní. Zaplatí vklad a prevezme jeho karty. Do dvojice, ktorá vedie, sa prisadnúť nedá.</li>
+    <li>Kto odíde uprostred hry, príde o vklad a jeho karty dohrá bot, aby spoluhráč neprišiel o hru.</li>
+    <li>Kto nestihne ťah, za toho kartu položí počítač. Po dvoch zmeškaných ťahoch dostane pauzu, kým sa nevráti.</li>
+    <li>Za dohrané rozdanie dostanete <?= Level::HAND ?> bodov do úrovne a za vyhrané ďalších <?= Level::WIN ?>. Úroveň aj žetóny sú spoločné so všetkými hrami.</li>
+  </ul>
+</main>
+    <?php
+    Page::foot();
+    exit;
+}
 if (Page::game($user) === 'faraon') {
     Page::head('Pravidlá faraóna', $user, 'rules');
     ?>

@@ -24,13 +24,13 @@ final class Page
     /** Hra, ktorej sa stránka týka: z adresy, inak posledná vybraná. */
     public static function game(array $user): string
     {
-        return in_array(query('hra'), ['poker', 'faraon'], true) ? query('hra') : $user['game'];
+        return isset(Tables::GAMES[query('hra')]) ? query('hra') : $user['game'];
     }
 
     public static function gameSwitch(string $page, string $game): void
     {
         echo '<nav class="game-switch" aria-label="Hra">';
-        foreach (['poker' => 'Poker', 'faraon' => 'Faraón'] as $id => $label) {
+        foreach (Tables::GAMES as $id => $label) {
             echo '<a href="' . $page . '?hra=' . $id . '"' . ($id === $game ? ' aria-current="page"' : '') . '>' . $label . '</a>';
         }
         echo '</nav>';
@@ -54,8 +54,8 @@ final class Page
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1<?= $cover ?>">
-  <title><?= e($title) ?> | <?= ($user['game'] ?? '') === 'faraon' ? 'Faraón' : 'Poker' ?> s kamarátmi</title>
-  <meta name="description" content="Poker a faraón o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
+  <title><?= e($title) ?> | <?= Tables::GAMES[$user['game'] ?? 'poker'] ?> s kamarátmi</title>
+  <meta name="description" content="Poker, faraón a krížová sedma o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
   <meta name="theme-color" content="#2a111b">
   <meta name="csrf" content="<?= $csrf ?>">
   <meta name="version" content="<?= e(VERSION) ?>">
@@ -79,7 +79,6 @@ final class Page
 
     private static function nav(array $user, string $active): void
     {
-        $faraon = $user['game'] === 'faraon';
         $links = ['lobby' => 'Stoly', 'friends' => 'Priatelia', 'history' => 'Moje hry', 'leaderboard' => 'Rebríček', 'rules' => 'Pravidlá', 'mode' => 'Zmeniť hru'];
         if ($user['role'] === 'admin') {
             $links['admin'] = 'Správa';
@@ -88,7 +87,7 @@ final class Page
         ?>
 <nav class="navbar navbar-expand-md topbar" aria-label="Hlavná navigácia">
   <div class="container">
-    <a class="navbar-brand" href="lobby.php"><?= $faraon ? self::suit('z', 'brand-mark') . ' Faraón' : self::icon('s-s', 'brand-mark') . ' Poker' ?></a>
+    <a class="navbar-brand" href="lobby.php"><?= ($user['game'] === 'poker' ? self::icon('s-s', 'brand-mark') : self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark')) . ' ' . Tables::GAMES[$user['game']] ?></a>
     <a class="wallet order-md-3" href="profile.php" title="Môj účet">
       <?= self::avatar($user['avatar']) ?>
       <span><span class="wallet-name"><?= e($user['username']) ?></span><b data-wallet><?= chips($user['chips']) ?></b></span>

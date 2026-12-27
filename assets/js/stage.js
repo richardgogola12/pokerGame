@@ -6,7 +6,7 @@ const Stage = (() => {
   const stage = $('stage');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const on = { sit: null, kick: null, person: null };   // akcie doplní živá hra
-  let game = null;         // iná hra než poker si karty a stred stola kreslí sama, pozri faraon.js
+  let game = null;         // iná hra než poker si karty a stred stola kreslí sama, pozri faraon.js a sedma.js
 
   let S = null;            // posledný vykreslený stav
   let deadline = 0;        // čas konca ťahu v performance.now()
@@ -23,8 +23,10 @@ const Stage = (() => {
 
   function spot(no) {
     const n = S.table.seats, base = S.me.seat || 1;
-    const slot = USE[n][(no - base + n) % n];
-    const map = stage.clientHeight > stage.clientWidth ? PORTRAIT : LAND;
+    const turn = (no - base + n) % n, tall = stage.clientHeight > stage.clientWidth;
+    if (game && game.spot) return game.spot(turn, tall);
+    const slot = USE[n][turn];
+    const map = tall ? PORTRAIT : LAND;
     return { slot, p: map[slot] };
   }
 
@@ -218,7 +220,7 @@ const Stage = (() => {
     const who = h('div', 'who', icon('a-' + s.avatar, 'avatar'), h('span', 'ring'));
     if (broken.has(s.name)) who.classList.add('broken');
     if (hd && hd.dealer === s.no) { const d = h('span', 'dealer', 'D'); d.title = 'Díler'; who.append(d); }
-    if (on.kick && S.table.owner && !hero && !s.gone && !s.cards && !(S.tour && S.tour.state !== 'wait')) {
+    if (on.kick && S.table.owner && !hero && !s.gone && !s.cards && !(game && game.fixed && game.fixed(s)) && !(S.tour && S.tour.state !== 'wait')) {
       const k = h('button', 'kick'); k.type = 'button';
       k.setAttribute('aria-label', `Odobrať od stola: ${s.name}`);
       k.addEventListener('click', () => { if (k.dataset.sure) on.kick(s.no); else { k.dataset.sure = '1'; toast(`Ťuknite ešte raz a ${s.name} odíde od stola.`); setTimeout(() => delete k.dataset.sure, 4000); } });

@@ -5,6 +5,7 @@ Texas Hold'em a slovenská kartová hra faraón pre viacerých hráčov v prehli
 ## Čo hra vie
 
 - výber hry po prihlásení, žetóny, priatelia a úroveň sú spoločné
+- krížová sedma pre štyroch vo dvojiciach s botmi a vlastným rebríčkom (`Sedma.php`, `SedmaRules.php`, `assets/js/sedma.js`), spoločný základ s faraónom je v `CardGame.php` a `assets/js/sevens.js`
 - faraón pre 2 až 5 hráčov so sedmovými kartami, botmi a vlastným rebríčkom (`Faraon.php`, `FaraonRules.php`, `assets/js/faraon.js`, obrázky kariet v `assets/img/karty`)
 - stoly pre 2 až 9 hráčov, verejné alebo súkromné s odkazom a voliteľným heslom
 - blindy, navyšovanie, all-in, hlavný a vedľajšie banky, delenie banku, časový limit na ťah

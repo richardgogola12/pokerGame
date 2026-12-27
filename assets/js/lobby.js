@@ -7,7 +7,7 @@
   let last = '';
 
   function tableCard(t) {
-    const wrap = h('div', 'mini-wrap', h('div', 'mini', h('b', '', t.game === 'faraon' ? (t.entry ? num(t.entry) : 'Voľná hra') : t.tour ? 'Turnaj' : `${num(t.sb)}/${num(t.bb)}`), h('span', '', t.running ? 'práve sa hrá' : `${t.players.length} z ${t.seats} miest`)));
+    const wrap = h('div', 'mini-wrap', h('div', 'mini', h('b', '', t.game !== 'poker' ? (t.entry ? num(t.entry) : 'Voľná hra') : t.tour ? 'Turnaj' : `${num(t.sb)}/${num(t.bb)}`), h('span', '', t.running ? 'práve sa hrá' : `${t.players.length} z ${t.seats} miest`)));
     for (let i = 0; i < t.seats; i++) {
       const p = t.players.find(x => x.no === i + 1);
       const a = Math.PI / 2 + i / t.seats * 2 * Math.PI;
@@ -18,7 +18,7 @@
       wrap.append(s);
     }
     const a = h('a', 'tcard', wrap, h('h2', '', t.name),
-      h('p', '', t.mine ? 'Tu sedíte, vrátiť sa k hre' : `${t.game === 'faraon' ? (t.entry ? 'Vklad na každú hru' : 'Bez žetónov') : t.tour ? (t.entry ? 'Vstup ' + num(t.entry) : 'Vstup zadarmo') : `Vklad ${num(t.min)} až ${num(t.max)}`}${t.private ? ', súkromný' : ''}`));
+      h('p', '', t.mine ? 'Tu sedíte, vrátiť sa k hre' : `${t.game !== 'poker' ? (t.entry ? 'Vklad na každú hru' : 'Bez žetónov') : t.tour ? (t.entry ? 'Vstup ' + num(t.entry) : 'Vstup zadarmo') : `Vklad ${num(t.min)} až ${num(t.max)}`}${t.private ? ', súkromný' : ''}`));
     a.href = 'table.php?t=' + encodeURIComponent(t.code);
     return a;
   }
@@ -27,7 +27,7 @@
     $inv.replaceChildren(...list.map(i => {
       const go = h('a', 'btn btn-sm btn-primary', 'Prisadnúť'), hide = h('button', 'btn btn-sm btn-outline-light', 'Skryť');
       go.href = 'table.php?t=' + encodeURIComponent(i.code);
-      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : i.kind === 'faraon' ? 'na faraóna,' : 'k stolu'} ${i.name}`), hide, go);
+      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : i.kind === 'faraon' ? 'na faraóna,' : i.kind === 'sedma' ? 'na krížovú sedmu,' : 'k stolu'} ${i.name}`), hide, go);
       hide.addEventListener('click', async () => { row.remove(); try { await api('hideinvite', { id: i.id }); } catch (e) { say(e); } });
       return row;
     }));
@@ -88,7 +88,7 @@
   priv.addEventListener('change', () => { document.getElementById('f-pass-box').hidden = !priv.checked; });
   function drawKind() {
     const kind = new FormData(form).get('kind');
-    if (kind === 'faraon') return;
+    if (kind === 'faraon' || kind === 'sedma') return;
     for (const el of form.querySelectorAll('[data-only]')) el.hidden = el.dataset.only !== kind;
     document.getElementById('kind-note').textContent = kind === 'sng' ? 'Rovnaký štart pre všetkých, blindy rastú a hrá sa do posledného hráča.' : 'Každý si prinesie vlastné žetóny a môže kedykoľvek odísť.';
   }
@@ -99,7 +99,7 @@
     const f = new FormData(form), btn = form.querySelector('.modal-footer .btn');
     btn.disabled = true;
     try {
-      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), red: !!f.get('red'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
+      const d = await api('create', { kind: f.get('kind'), entry: +f.get('entry'), level: +f.get('level'), name: f.get('name'), blind: +f.get('blind'), seats: +f.get('seats'), turn: +f.get('turn'), bots: !!f.get('bots'), bomb: +f.get('bomb'), seven: !!f.get('seven'), twice: !!f.get('twice'), stake: +f.get('stake'), goal: +f.get('goal'), red: !!f.get('red'), green: !!f.get('green'), private: priv.checked, password: priv.checked ? f.get('password') : '' });
       location.href = 'table.php?t=' + d.code;
     } catch (err) { say(err); btn.disabled = false; }
   });
