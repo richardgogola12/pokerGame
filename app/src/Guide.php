@@ -14,6 +14,7 @@ final class Guide
         'obesenec' => ['data-word="O_ES_N_C"', 'Každý má svoju šibenicu a povraz sa dá priviazať súperovi, 2 až 6 hráčov'],
         'kreslenie' => ['data-sketch="1"', 'Jeden kreslí prstom, ostatní píšu, čo to je, 2 až 8 ľudí'],
         'zolik' => ['data-cards="Qh Kh Ah"', 'Postupky a trojice na stôl, dlhšia pokojná hra, 2 až 4 hráči'],
+        'clovece' => ['data-emoji="🎲"', 'Hádžte, bežte do cieľa a vyhadzujte paradajkami, 2 až 4 hráči'],
     ];
 
     public static function tiles(array $busy): void
@@ -36,6 +37,7 @@ final class Guide
             'obesenec' => 'Všetci hádajú to isté slovo po písmenách, ale každý visí na vlastnej šibenici. Vyhráva ten, kto má po poslednom slove najviac bodov.',
             'kreslenie' => 'Hráči sa pri kreslení striedajú a ostatní píšu, čo na papieri vidia. Treba aspoň dvoch ľudí, boti kresliť nevedia.',
             'zolik' => 'Vykladajte postupky a skupiny, kým sa nezbavíte všetkých kariet. Za tie, čo ostanú v ruke, sú trestné body a vyhráva ten, kto ich má najmenej.',
+            'clovece' => 'Hádže sa kockou po poradí a vyhráva ten, kto má prvý všetky figúrky v cieli. Chýbajúcich hráčov nahradia boti.',
         ][$game] ?? '';
     }
 
@@ -154,6 +156,29 @@ final class Guide
   <p>Keď nestihnete ťah, hra za vás potiahne a odhodí. K hre bez žetónov sa dá pridať medzi rozdaniami, začnete s bodmi posledného hráča. Kto odíde počas hry o žetóny, príde o vklad.</p>
   <?php
         self::pranks('Dostane ho ten, kto má na konci hry najviac trestných bodov.', '');
+    }
+
+    private static function clovece(): void
+    {
+        ?>
+  <h1>Ako sa hrá Človeče, nehnevaj sa</h1>
+  <?php Page::gameSwitch('rules.php', 'clovece') ?>
+  <p>Hrajú 2 až 4 hráči, každý má 2, 3 alebo 4 figúrky svojej farby, podľa nastavenia stola. Figúrky obídu celú dráhu a vojdú do cieľa. Vyhráva ten, kto ich tam má prvý všetky, a berie bank.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Hoďte kockou a posuňte jednu figúrku o toľko políčok, koľko ste hodili. Keď je na výber viac figúrok, ťuknite na jednu z označených. Jedinú možnosť zahrá hra sama.</li>
+    <li>Figúrku z domu nasadíte na štart iba šestkou.</li>
+    <li>Po šestke hádžete znova.</li>
+    <li>Keď sa bez šestky nemáte čím pohnúť, máte až <?= Clovece::TRIES ?> pokusy, kým šestka nepadne.</li>
+  </ol>
+  <h2>Vyhadzovanie</h2>
+  <p>Keď figúrka zastane na políčku súpera, jeho figúrka sa vracia domov a letí po ňom paradajka. Vyhadzovať netreba, môžete ísť inou figúrkou. Na políčko s vlastnou figúrkou sa vstúpiť nedá, preskočiť ju môžete.</p>
+  <h2>Cieľ</h2>
+  <p>Do cieľa treba hodiť presne, ďalej ako na jeho posledné políčko sa zájsť nedá. V cieli už figúrku nikto nevyhodí a môžete ju tam ešte posúvať.</p>
+  <h2>Čas a odchod</h2>
+  <p>Keď nestihnete ťah, hra hodí alebo potiahne za vás. Kto odíde, tomu figúrky zmiznú z dráhy a príde o vklad. Ak ostane pri stole jediný hráč, vyhráva. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci figúrky najďalej od cieľa.', '');
     }
 
     public static function pranks(string $lose, string $ruin): void

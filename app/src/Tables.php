@@ -6,11 +6,11 @@ defined('POKER') or exit;
 final class Tables
 {
     /** Hry, z ktorých si hráč vyberá. */
-    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack', 'obesenec' => 'Obesenec', 'kreslenie' => 'Kreslenie a hádanie', 'zolik' => 'Žolík'];
+    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack', 'obesenec' => 'Obesenec', 'kreslenie' => 'Kreslenie a hádanie', 'zolik' => 'Žolík', 'clovece' => 'Človeče, nehnevaj sa'];
     /** Názov hry v 4. páde („zahrať si …“). */
-    public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack', 'obesenec' => 'obesenca', 'kreslenie' => 'kreslenie a hádanie', 'zolik' => 'žolíka'];
+    public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack', 'obesenec' => 'obesenca', 'kreslenie' => 'kreslenie a hádanie', 'zolik' => 'žolíka', 'clovece' => 'Človeče, nehnevaj sa'];
     /** Hry so spoločným základom RoomGame. */
-    public const ROOMS = ['blackjack' => Blackjack::class, 'obesenec' => Obesenec::class, 'kreslenie' => Kreslenie::class, 'zolik' => Zolik::class];
+    public const ROOMS = ['blackjack' => Blackjack::class, 'obesenec' => Obesenec::class, 'kreslenie' => Kreslenie::class, 'zolik' => Zolik::class, 'clovece' => Clovece::class];
     public const BLINDS = [5, 10, 25, 50, 100, 500];
     public const ENTRIES = [0, 100, 500, 1000, 2500, 5000];
     public const LEVEL_MINUTES = [2, 3, 5, 10];
@@ -76,7 +76,8 @@ final class Tables
     /** Časy na ťah, z ktorých sa pri hre vyberá. */
     private static function times(string $game): array
     {
-        return ['kreslenie' => Kreslenie::TIMES, 'zolik' => Zolik::TIMES][$game] ?? self::TURN_TIMES;
+        $room = self::ROOMS[$game] ?? null;
+        return $room && defined("$room::TIMES") ? $room::TIMES : self::TURN_TIMES;
     }
 
     /** Polia formulára pre nový stôl ($t = null) aj pre nastavenia existujúceho. */
@@ -121,18 +122,16 @@ final class Tables
             echo '</div>';
         }
         echo '<div class="row g-3">';
-        if ($game === 'kreslenie') {
-            $select('goal', 'Každý kreslí', [1 => 'raz', 2 => 'dvakrát', 3 => 'trikrát'], $t['goal'] ?? 2, 'col-12');
-        }
-        if ($game === 'zolik') {
-            $select('goal', 'Hrá sa na', [1 => 'jedno rozdanie', 3 => '3 rozdania', 5 => '5 rozdaní', 10 => '10 rozdaní'], $t['goal'] ?? 3, 'col-12');
+        // Novšie hry majú svoje voľby v konštante FORM: stĺpec => popis, možnosti, predvolená hodnota.
+        foreach ($room && defined("$room::FORM") ? $room::FORM : [] as $id => [$label, $options, $default]) {
+            $select($id, $label, $options, $t[$id] ?? $default, 'col-12');
         }
         if ($sedma) {
             $select('goal', 'Hrá sa do', $map(Sedma::GOALS, static fn($n) => $n === 1 ? 'jedného rozdania' : "$n bodov hry"), $t['goal'] ?? 3, 'col-6');
         } else {
-            $select('seats', 'Miest', $map(range($room ? $room::MIN_SEATS : 2, $room ? $room::MAX_SEATS : ($faraon ? Faraon::MAX_SEATS : 9)), 'strval'), $t['max_seats'] ?? ($game === 'kreslenie' ? 6 : ($faraon || $room ? 4 : 6)), 'col-6');
+            $select('seats', 'Miest', $map(range($room ? $room::MIN_SEATS : 2, $room ? $room::MAX_SEATS : ($faraon ? Faraon::MAX_SEATS : 9)), 'strval'), $t['max_seats'] ?? ($room && defined("$room::SEATS") ? $room::SEATS : ($faraon || $room ? 4 : 6)), 'col-6');
         }
-        $select('turn', $game === 'kreslenie' ? 'Čas na kresbu' : 'Čas na ťah', $map(self::times($game), static fn($s) => "$s s"), $t['turn_time'] ?? (['kreslenie' => 80, 'zolik' => 90][$game] ?? 30), 'col-6');
+        $select('turn', $room && defined("$room::TIME_LABEL") ? $room::TIME_LABEL : 'Čas na ťah', $map(self::times($game), static fn($s) => "$s s"), $t['turn_time'] ?? ($room && defined("$room::TIME") ? $room::TIME : 30), 'col-6');
         echo '</div>';
         $switch = static function (string $id, string $column, string $label) use ($t, $poker): void {
             echo '<div class="form-check form-switch mt-4"' . ($poker ? ' data-only="cash"' : '') . "><input class=\"form-check-input\" type=\"checkbox\" role=\"switch\" id=\"f-$id\" name=\"$id\"" . (!$t || $t[$column] ? ' checked' : '') . ">
@@ -144,7 +143,7 @@ final class Tables
             $switch('bots', 'auto_bots', 'Dopĺňať botov, aby bolo obsadených aspoň 60 % miest');
         } elseif ($sedma) {
             $switch('bots', 'auto_bots', 'Chýbajúcich hráčov nahradiť botmi. Keď je to vypnuté, hra počká na štyroch ľudí');
-        } elseif ($room && $game !== 'kreslenie') {
+        } elseif ($room && !defined("$room::BOTLESS")) {
             $switch('bots', 'auto_bots', 'Dopĺňať botov, aby bolo obsadených aspoň 60 % miest');
         } elseif ($poker && !$tour) {
             echo '<div class="row g-3" data-only="cash">';

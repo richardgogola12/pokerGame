@@ -146,6 +146,7 @@ const UI = (() => {
     el.classList.add('tile-sketch');
     el.append(s);
   }
+  for (const el of document.querySelectorAll('[data-emoji]')) { el.classList.add('tile-emoji'); el.textContent = el.dataset.emoji; }
   for (const el of document.querySelectorAll('[data-cards]')) {
     el.classList.add('cards');
     el.append(...el.dataset.cards.split(' ').filter(Boolean).map(card));

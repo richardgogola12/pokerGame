@@ -67,6 +67,7 @@ final class Page
   <link rel="apple-touch-icon" href="<?= self::asset('img/icon-180.png') ?>">
   <link rel="stylesheet" href="<?= self::asset('vendor/bootstrap.min.css') ?>">
   <link rel="stylesheet" href="<?= self::asset('css/app.css') ?>">
+  <?php if (str_starts_with($bodyClass, 'at-table') && is_file(ROOT . "/assets/css/{$user['game']}.css")): ?><link rel="stylesheet" href="<?= self::asset("css/{$user['game']}.css") ?>"><?php endif ?>
   <script src="<?= self::asset('vendor/bootstrap.bundle.min.js') ?>" defer></script>
   <script src="<?= self::asset('js/ui.js') ?>" defer></script>
 </head>
@@ -87,7 +88,7 @@ final class Page
         ?>
 <nav class="navbar navbar-expand-md topbar" aria-label="Hlavná navigácia">
   <div class="container">
-    <a class="navbar-brand" href="lobby.php"><?= (in_array($user['game'], ['faraon', 'sedma'], true) ? self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark') : self::icon('s-s', 'brand-mark')) . ' ' . ($user['game'] === 'kreslenie' ? 'Kreslenie' : Tables::GAMES[$user['game']]) ?></a>
+    <a class="navbar-brand" href="lobby.php"><?= (in_array($user['game'], ['faraon', 'sedma'], true) ? self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark') : self::icon('s-s', 'brand-mark')) . ' ' . (['kreslenie' => 'Kreslenie', 'clovece' => 'Človeče', 'futbal' => 'Futbal', 'mesto' => 'Meno, mesto'][$user['game']] ?? Tables::GAMES[$user['game']]) ?></a>
     <a class="wallet order-md-3" href="profile.php" title="Môj účet">
       <?= self::avatar($user['avatar']) ?>
       <span><span class="wallet-name"><?= e($user['username']) ?></span><b data-wallet><?= chips($user['chips']) ?></b></span>

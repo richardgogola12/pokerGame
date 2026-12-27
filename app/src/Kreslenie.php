@@ -16,6 +16,11 @@ final class Kreslenie
     public const MAX_SEATS = 8;
     public const STAKES = [0, 10, 50, 100, 500, 1000];
     public const GOALS = [1, 2, 3];
+    public const FORM = ['goal' => ['Každý kreslí', [1 => 'raz', 2 => 'dvakrát', 3 => 'trikrát'], 2]];
+    public const SEATS = 6;
+    public const TIME = 80;
+    public const TIME_LABEL = 'Čas na kresbu';
+    public const BOTLESS = true;
     public const TIMES = [60, 80, 100, 120];
     public const POINTS = [10, 8, 7, 6, 5, 4, 3];  // podľa poradia, v akom hráči uhádli
     public const HARD = [0, 2, 4];                 // body navyše za náročnejšie slovo

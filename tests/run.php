@@ -505,6 +505,7 @@ require __DIR__ . '/blackjack.php';
 require __DIR__ . '/obesenec.php';
 require __DIR__ . '/kreslenie.php';
 require __DIR__ . '/zolik.php';
+require __DIR__ . '/clovece.php';
 
 echo $fail ? "\nNeúspešné testy: $fail\n" : "\nVšetko v poriadku.\n";
 exit($fail ? 1 : 0);
