@@ -78,7 +78,7 @@
     }
     if (hd.stage === 'show') return !hd.shown.by ? 'Všetci visia, slovo ostalo tajomstvom.' : hd.shown.by === S.me.seat ? 'Slovo je vaše!' : `Slovo uhádol hráč ${nameOf(hd.shown.by)}.`;
     if (hd.stage === 'set') return hd.turn === S.me.seat ? 'Vymyslite slovo pre ostatných.' : `${nameOf(hd.turn)} vymýšľa slovo.`;
-    if (hd.stage === 'cut') return hd.turn === S.me.seat ? 'Trafili ste viac písmen naraz. Čo s povrazom?' : `${nameOf(hd.turn)} má v ruke nožnice.`;
+    if (hd.stage === 'cut') return hd.turn === S.me.seat ? 'Viac naraz! Čo s povrazom?' : `${nameOf(hd.turn)} má v ruke nožnice.`;
     if (hd.turn === S.me.seat) return hd.streak ? 'Trafené, hádajte ďalej.' : 'Ste na ťahu.';
     return hd.turn ? `Na ťahu je ${nameOf(hd.turn)}.` : '';
   }
