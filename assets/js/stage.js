@@ -33,8 +33,8 @@ const Stage = (() => {
 
   /* ------------------------------------------------------------ zvuk, vibrácie, displej */
   const pref = {
-    get sound() { return localStorage.getItem('poker-sound') !== '0'; },
-    get four() { return localStorage.getItem('poker-four') === '1'; },
+    get sound() { return UI.prefs.get('poker-sound') !== '0'; },
+    get four() { return UI.prefs.get('poker-four') === '1'; },
   };
   let audio = null;
   addEventListener('pointerdown', () => {

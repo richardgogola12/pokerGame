@@ -31,6 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Auth::logoutEverywhere($user['id']);
                 Auth::startSession($user['id']);
                 redirect('profile.php?m=3');
+            case 'delete':
+                Auth::deleteAccount($user, post('old'));
+                redirect('index.php?m=zmazane');
         }
     } catch (GameError $e) {
         $error = $e->getMessage();
@@ -82,6 +85,12 @@ Page::head('Môj účet', $user);
         <button class="btn btn-outline-light">Vytvoriť nový kód</button></form>
       <h2 class="mt-5">Prihlásené zariadenia: <?= $sessions ?></h2>
       <form method="post"><?= Security::csrfField() ?><input type="hidden" name="do" value="everywhere"><button class="btn btn-outline-light">Odhlásiť ostatné zariadenia</button></form>
+      <h2 class="mt-5" id="zmazat">Zmazať účet</h2>
+      <?php if ($user['role'] === 'admin'): ?><p class="muted">Účet správcu sa zmazať nedá, hra by ostala bez správy.</p><?php else: ?>
+      <p class="muted">Zmaže sa meno, heslo, žetóny, štatistiky, priatelia aj správy v chate. Odohrané hry ostanú ostatným hráčom bez vášho mena. Vrátiť sa to nedá.</p>
+      <form method="post"><?= Security::csrfField() ?><input type="hidden" name="do" value="delete">
+        <label class="form-label" for="o3">Súčasné heslo</label><input class="form-control" id="o3" name="old" type="password" autocomplete="current-password" required maxlength="72">
+        <button class="btn btn-outline-danger">Natrvalo zmazať účet</button></form><?php endif ?>
     </section>
   </div>
 </main>

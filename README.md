@@ -22,6 +22,8 @@ Texas Hold'em a slovenská kartová hra faraón pre viacerých hráčov v prehli
 - upozornenia na telefón (Web Push), keď ste na ťahu alebo vás niekto pozve
 - prehrávanie odohraných hier ťah po ťahu
 - boti, ktorí sami doplnia stôl na 60 % miest a ľuďom miesto uvoľnia
+- právne stránky a voľba cookies (`Legal.php`, `Consent.php`, `legal.php`), údaje prevádzkovateľa sa zadávajú v Správe a do repozitára nepatria
+- zmazanie účtu hráčom v časti Môj účet
 - chat, reakcie priamo pri stole, história hier, rebríček, pravidlá
 - ovládanie prispôsobené telefónu, inštalácia na plochu (PWA)
 - správa hráčov a stolov, aktualizácia z tohto repozitára jedným tlačidlom
@@ -49,6 +51,10 @@ Vydanie novej verzie: zvýšte číslo v `app/VERSION` (mení aj verziu cache v 
 - každý ťah beží v transakcii so zamknutým stolom a poradovým číslom, zopakovaný alebo súbežný ťah sa odmietne
 - heslá cez `password_hash`, v databáze sú iba odtlačky relácií, CSRF token, obmedzenie počtu pokusov, prísna Content-Security-Policy
 - zásahy správcu vyžadujú heslo a zapisujú sa do denníka
+
+## Osobné údaje
+
+Pri každej zmene, ktorá ukladá niečo nové o hráčovi alebo do prehliadača, upravte texty v `app/src/Legal.php` a `Auth::deleteAccount`. Nepovinné nastavenia v prehliadači ukladajte cez `UI.prefs`, ktoré rešpektuje odmietnutie. Nový účel znamená zvýšiť `Consent::TEXT`, aby sa lišta spýtala znova.
 
 ## Testy
 

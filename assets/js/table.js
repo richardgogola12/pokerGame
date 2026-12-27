@@ -404,8 +404,8 @@
   $('m-topup').addEventListener('click', () => openBuyin(0));
   $('m-sitout').addEventListener('click', () => { const me = S.seats.find(s => s.no === S.me.seat); send('sitout', { out: !me.sitOut }); });
   $('m-bot').addEventListener('click', () => send('bot'));
-  $('m-sound').addEventListener('click', () => { localStorage.setItem('poker-sound', pref.sound ? '0' : '1'); drawMenu(); });
-  $('m-four').addEventListener('click', () => { localStorage.setItem('poker-four', pref.four ? '0' : '1'); drawMenu(); });
+  $('m-sound').addEventListener('click', () => { UI.prefs.set('poker-sound', pref.sound ? '0' : '1'); drawMenu(); });
+  $('m-four').addEventListener('click', () => { UI.prefs.set('poker-four', pref.four ? '0' : '1'); drawMenu(); });
   let confirmLeave = false;
   $('m-leave').addEventListener('click', async () => {
     if (S.tour && S.tour.state === 'on' && !confirmLeave) { confirmLeave = true; setTimeout(() => { confirmLeave = false; }, 6000); toast('Naozaj vzdať turnaj? Zvoľte to v ponuke ešte raz.'); return; }

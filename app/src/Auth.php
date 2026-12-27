@@ -218,6 +218,40 @@ final class Auth
         Security::audit('password_change', '', (int)$user['id']);
     }
 
+    /** Osobné údaje zmiznú, riadok účtu ostane bez mena, lebo naň ukazujú odohrané hry ostatných hráčov. */
+    public static function deleteAccount(array $user, string $password): void
+    {
+        self::confirmPassword($user, $password);
+        $id = (int)$user['id'];
+        if ($user['role'] === 'admin') {
+            throw new GameError('Účet správcu sa zmazať nedá.');
+        }
+        $name = $user['username'];
+        Db::tx(static function () use ($id, $name): void {
+            Db::one('SELECT id FROM poker_game_users WHERE id=? FOR UPDATE', [$id]);
+            if (Db::value('SELECT 1 FROM poker_game_seats WHERE user_id=? LIMIT 1', [$id])) {
+                throw new GameError('Najprv odíďte od všetkých stolov, pri ktorých sedíte.');
+            }
+            foreach (['sessions', 'push', 'members', 'queue', 'chat', 'transactions', 'stats'] as $table) {
+                Db::run("DELETE FROM poker_game_$table WHERE user_id=?", [$id]);
+            }
+            // Pri hádzaní po hráčovi je jeho meno v správe toho, kto hodil.
+            Db::run("DELETE FROM poker_game_chat WHERE kind='throw' AND SUBSTRING_INDEX(message, ' ', -1)=?", [$name]);
+            Db::run('DELETE FROM poker_game_friends WHERE user_a=? OR user_b=?', [$id, $id]);
+            Db::run('DELETE FROM poker_game_invites WHERE from_id=? OR to_id=?', [$id, $id]);
+            Db::run("UPDATE poker_game_tables SET name='Stôl', version=version+1 WHERE owner_id=?", [$id]);
+            // Medzery v mene registrácia nedovolí, preto si takéto meno nikto iný nevytvorí.
+            Db::update('users', $id, [
+                'username' => "Zmazaný hráč $id", 'pass_hash' => '!', 'recovery_hash' => '!', 'is_banned' => 1, 'avatar' => self::AVATARS[0],
+                'chips' => 0, 'bonus_at' => 0, 'hands_played' => 0, 'hands_won' => 0, 'biggest_pot' => 0, 'net_chips' => 0, 'best_score' => 0, 'best_hand' => '',
+                'xp' => 0, 'faraon_played' => 0, 'faraon_won' => 0, 'faraon_net' => 0, 'sedma_played' => 0, 'sedma_won' => 0, 'sedma_net' => 0,
+                'created_at' => 0, 'last_seen_at' => 0,
+            ]);
+        });
+        Security::audit('account_delete', '', $id);
+        self::logout();
+    }
+
     /** Obnova hesla. Vracia nový záchranný kód, starý prestane platiť. */
     public static function recover(string $username, string $code, string $new): string
     {

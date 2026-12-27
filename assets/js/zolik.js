@@ -13,7 +13,7 @@
   });
 
   let S = null, logged = 0, game = 0, order = [], picked = new Set(), fresh = new Set(), handFor = 0, seen = new Set(), sending = false;
-  let sort = localStorage.getItem('zolik-sort') === 'rank' ? 'rank' : 'suit';
+  let sort = UI.prefs.get('zolik-sort') === 'rank' ? 'rank' : 'suit';
   const nameOf = no => S.seats.find(s => s.no === no)?.name || 'Hráč';
   const text = code => code === 'X' ? 'žolík' : (code[0] === 'T' ? '10' : code[0]) + (SIGN[code[1]] || '');
   const cardsWord = n => `${n} ${n === 1 ? 'karta' : n > 1 && n < 5 ? 'karty' : 'kariet'}`;
@@ -320,7 +320,7 @@
   const sorter = h('button', '', '');
   sorter.type = 'button';
   const label = () => { sorter.textContent = sort === 'suit' ? 'Podľa hodnôt' : 'Podľa farieb'; };
-  sorter.addEventListener('click', () => { sort = sort === 'suit' ? 'rank' : 'suit'; localStorage.setItem('zolik-sort', sort); label(); if (S && S.hand) { order = arrange(order); drawHand(); } });
+  sorter.addEventListener('click', () => { sort = sort === 'suit' ? 'rank' : 'suit'; UI.prefs.set('zolik-sort', sort); label(); if (S && S.hand) { order = arrange(order); drawHand(); } });
   label();
   $('deck').parentElement.append(h('div', 'sorts', sorter));
   addEventListener('resize', () => { if (S) { drawHand(); size(); Stage.redraw(); } });

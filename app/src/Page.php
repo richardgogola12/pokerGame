@@ -5,6 +5,8 @@ defined('POKER') or exit;
 /** Spoločná hlavička a pätička stránok. */
 final class Page
 {
+    private static bool $atTable = false;
+
     public static function asset(string $path): string
     {
         return 'assets/' . $path . '?v=' . rawurlencode(VERSION);
@@ -45,6 +47,8 @@ final class Page
     {
         // Token môže nastavovať cookie, preto musí vzniknúť skôr, než odíde prvý znak stránky.
         $csrf = Security::csrf();
+        self::$atTable = str_starts_with($bodyClass, 'at-table');
+        $allowed = Consent::allowed();
         header('Content-Type: text/html; charset=utf-8');
         // Na Androide by stránka cez celý displej zasahovala pod systémové tlačidlá, okraje tam nechávame na prehliadač.
         $cover = str_contains((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'Android') ? '' : ', viewport-fit=cover';
@@ -70,9 +74,9 @@ final class Page
   <script src="<?= self::asset('vendor/bootstrap.bundle.min.js') ?>" defer></script>
   <script src="<?= self::asset('js/ui.js') ?>" defer></script>
 </head>
-<body class="<?= e(trim($bodyClass . ' ' . ($user ? Looks::classes($user) : ''))) ?>"<?= $user ? ' data-user="' . e($user['username']) . '"' : '' ?>>
+<body class="<?= e(trim($bodyClass . ' ' . ($user ? Looks::classes($user) : ''))) ?>"<?= $user ? ' data-user="' . e($user['username']) . '"' : '' ?><?= $allowed === null ? '' : ' data-prefs="' . (int)$allowed . '"' ?>>
         <?php
-        if ($user && !str_starts_with($bodyClass, 'at-table')) {
+        if ($user && !self::$atTable) {
             self::nav($user, $active);
         }
     }
@@ -85,10 +89,10 @@ final class Page
         }
         $pending = Friends::pending($user['id']);
         ?>
-<nav class="navbar navbar-expand-md topbar" aria-label="Hlavná navigácia">
+<nav class="navbar navbar-expand-lg topbar" aria-label="Hlavná navigácia">
   <div class="container">
     <a class="navbar-brand" href="lobby.php"><?= (in_array($user['game'], ['faraon', 'sedma'], true) ? self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark') : self::icon('s-s', 'brand-mark')) . ' ' . ($user['game'] === 'kreslenie' ? 'Kreslenie' : Tables::GAMES[$user['game']]) ?></a>
-    <a class="wallet order-md-3" href="profile.php" title="Môj účet">
+    <a class="wallet order-lg-3" href="profile.php" title="Môj účet">
       <?= self::avatar($user['avatar']) ?>
       <span><span class="wallet-name"><?= e($user['username']) ?></span><b data-wallet><?= chips($user['chips']) ?></b></span>
     </a>
@@ -98,6 +102,10 @@ final class Page
         <?php foreach ($links as $key => $label): ?>
         <li class="nav-item"><a class="nav-link<?= $key === $active ? ' active" aria-current="page' : '' ?>" href="<?= ['lobby' => 'lobby.php?hra=' . $user['game'], 'mode' => 'lobby.php'][$key] ?? "$key.php" ?>"><?= $label ?><?php if ($key === 'friends' && $pending): ?> <span class="count"><?= $pending ?></span><?php endif ?></a></li>
         <?php endforeach ?>
+        <li class="nav-item dropdown">
+          <button class="nav-link dropdown-toggle<?= $active === 'legal' ? ' active' : '' ?>" type="button" data-bs-toggle="dropdown" aria-expanded="false">Právne info</button>
+          <ul class="dropdown-menu"><?php foreach (Legal::PAGES as $id => $label): ?><li><a class="dropdown-item" href="legal.php?p=<?= $id ?>"><?= $label ?></a></li><?php endforeach ?></ul>
+        </li>
       </ul>
     </div>
   </div>
@@ -107,6 +115,17 @@ final class Page
 
     public static function foot(string ...$scripts): void
     {
+        // Pri stole by pätička aj lišta prekryli ovládanie. Kým voľba nepadne, nič nepovinné sa neukladá.
+        if (!self::$atTable) {
+            echo '<footer class="site-foot"><div class="container">';
+            foreach (Legal::PAGES as $id => $label) {
+                echo '<a href="legal.php?p=' . $id . '">' . $label . '</a>';
+            }
+            echo '</div></footer>';
+            if (Consent::allowed() === null && basename((string)$_SERVER['SCRIPT_NAME']) !== 'install.php') {
+                Consent::bar();
+            }
+        }
         foreach ($scripts as $s) {
             echo '<script src="' . self::asset("js/$s") . '" defer></script>';
         }

@@ -46,7 +46,7 @@ Page::head($invited ? 'Pozvánka k stolu' : 'Prihlásenie', null, '', 'landing')
   <section class="landing-form">
     <h1><?= $invited ? 'Kamarát vás čaká pri stole' : 'Poker a faraón s kamarátmi' ?></h1>
     <p class="lead"><?= $invited ? '' : 'Texas Hold\'em aj sedmové karty o hracie žetóny. ' ?><?= $invited ? 'Prihláste sa a rovno si k nemu prisadnete.' : 'Založte stôl, pošlite odkaz a hrajte.' ?></p>
-    <?php Page::alert($error, query('m') === 'heslo' ? 'Heslo je zmenené. Prihláste sa.' : '') ?>
+    <?php Page::alert($error, ['heslo' => 'Heslo je zmenené. Prihláste sa.', 'zmazane' => 'Účet je zmazaný.'][query('m')] ?? '') ?>
     <ul class="nav nav-pills nav-fill mb-3" role="tablist">
       <li class="nav-item" role="presentation"><button class="nav-link<?= $tab === 'login' ? ' active' : '' ?>" id="t1" data-bs-toggle="pill" data-bs-target="#p1" type="button" role="tab" aria-controls="p1" aria-selected="<?= $tab === 'login' ? 'true' : 'false' ?>">Prihlásiť sa</button></li>
       <li class="nav-item" role="presentation"><button class="nav-link<?= $tab === 'register' ? ' active' : '' ?>" id="t2" data-bs-toggle="pill" data-bs-target="#p2" type="button" role="tab" aria-controls="p2" aria-selected="<?= $tab === 'register' ? 'true' : 'false' ?>">Vytvoriť účet</button></li>
@@ -72,6 +72,7 @@ Page::head($invited ? 'Pozvánka k stolu' : 'Prihlásenie', null, '', 'landing')
         <label class="form-label" for="h3">Heslo ešte raz</label>
         <input class="form-control" id="h3" name="password2" type="password" autocomplete="new-password" required minlength="4" maxlength="72">
         <button class="btn btn-primary btn-lg w-100">Vytvoriť účet a dostať <?= chips(Auth::START_CHIPS) ?> žetónov</button>
+        <p class="fine">Vytvorením účtu súhlasíte s <a href="legal.php?p=podmienky" target="_blank">podmienkami používania</a>. Ako narábame s údajmi, opisuje <a href="legal.php?p=sukromie" target="_blank">ochrana osobných údajov</a>. Ak máte menej ako 16 rokov, potrebujete súhlas rodiča.</p>
       </form>
     </div>
     <p class="fine">Hrá sa iba o hracie žetóny. Nedajú sa kúpiť ani vymeniť za peniaze.</p>
