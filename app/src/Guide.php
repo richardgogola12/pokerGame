@@ -17,6 +17,7 @@ final class Guide
         'clovece' => ['data-emoji="🎲"', 'Hádžte, bežte do cieľa a vyhadzujte paradajkami', '2 až 4 hráči'],
         'futbal' => ['data-emoji="💣"', 'Slovo na posledné písmeno, kým bomba nevybuchne', '2 až 8 hráčov'],
         'spion' => ['data-emoji="🕵️"', 'Jeden nevie, kde ste, a blafuje', '3 až 8 ľudí'],
+        'mesto' => ['data-emoji="✏️"', 'Padne písmeno a všetci píšu naraz', '2 až 8 ľudí'],
     ];
 
     public static function art(string $game): string
@@ -47,6 +48,7 @@ final class Guide
             'clovece' => 'Hádže sa kockou po poradí a vyhráva ten, kto má prvý všetky figúrky v cieli. Chýbajúcich hráčov nahradia boti.',
             'futbal' => 'Kto má bombu, píše slovo na posledné písmeno predošlého a bomba letí ďalej. Komu vybuchne v ruke, príde o život. Posledný živý berie bank.',
             'spion' => 'Všetci poznajú tajné miesto, iba špión nie. Otázkami ho odhaľte skôr, než miesto uhádne. Treba aspoň troch ľudí, boti blafovať nevedia.',
+            'mesto' => 'Padne písmeno a všetci naraz vypĺňajú okienka. Kto je hotový prvý, ostatných popoháňa. O sporných odpovediach sa hlasuje. Treba aspoň dvoch ľudí.',
         ][$game] ?? '';
     }
 
@@ -218,6 +220,33 @@ final class Guide
   <p>Hrá sa 3, 5 alebo 8 kôl, špión sa v každom losuje znova. Kto má najviac bodov, berie bank, pri rovnosti sa bank delí.</p>
   <h2>Odchod</h2>
   <p>Kto odíde počas hry, príde o vklad. Keď odíde špión, kolo sa končí a ostatní majú po bode. Ak ostanú menej ako traja, hra sa vyhodnotí. Pri hre bez žetónov sa nový hráč pridá v ďalšom kole.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci hry najmenej bodov.', '');
+    }
+
+    private static function mesto(): void
+    {
+        ?>
+  <h1>Ako sa hrá Meno, mesto, zviera, vec</h1>
+  <?php Page::gameSwitch('rules.php', 'mesto') ?>
+  <p>Hrá 2 až 8 ľudí. Padne písmeno a všetci naraz píšu meno, mesto, zviera a vec, ktoré sa ním začínajú. Zakladateľ stola môže pridať aj rastlinu, jedlo a povolanie. Hrá sa na 3, 5 alebo 8 písmen a žiadne sa neopakuje. Písmená Q, W, X a Y nepadnú.</p>
+  <h2>Písanie</h2>
+  <ol>
+    <li>Na písmeno máte 60, 90 alebo 120 sekúnd, podľa nastavenia stola. Čo píšete, sa ukladá priebežne.</li>
+    <li>Kto má vyplnené všetko, ťukne na Hotovo. Od prvého hotového majú ostatní už najviac <?= Mesto::LAST ?> sekúnd.</li>
+    <li>Na dĺžňoch, mäkčeňoch a veľkých písmenách nezáleží. Slová na CH sa rátajú k písmenu C.</li>
+  </ol>
+  <h2>Kontrola</h2>
+  <p>Potom všetci vidia všetky odpovede. Prázdne okienko a zlé začiatočné písmeno neplatia nikdy. Proti inej odpovedi môžete namietnuť ťuknutím na ňu. Odpoveď neplatí, keď namieta viac ako polovica ostatných hráčov. Vo dvojici teda stačí námietka súpera, tak hrajte férovo. Na kontrolu je <?= Mesto::CHECK ?> sekúnd, skončí sa skôr, keď všetci ťuknú na Súhlasím.</p>
+  <h2>Body</h2>
+  <ul>
+    <li>Odpoveď, ktorú nemá nikto iný: <?= Mesto::POINTS[1] ?> bodov.</li>
+    <li>Rovnaká odpoveď ako niekto iný: <?= Mesto::POINTS[0] ?> bodov.</li>
+    <li>Jediná platná odpoveď v okienku: <?= Mesto::POINTS[2] ?> bodov.</li>
+  </ul>
+  <p>Kto má na konci najviac bodov, berie bank, pri rovnosti sa bank delí.</p>
+  <h2>Odchod</h2>
+  <p>Kto odíde počas hry, príde o vklad. Ak ostane jediný hráč, vyhráva. Pri hre bez žetónov sa nový hráč pridá pri ďalšom písmene.</p>
   <?php
         self::pranks('Dostane ho ten, kto má na konci hry najmenej bodov.', '');
     }

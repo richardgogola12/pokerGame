@@ -37,6 +37,9 @@ final class Room
       <?php elseif ($game === 'futbal'): ?>
       <div class="chain" id="chain" aria-hidden="true"></div>
       <div class="ball-word" id="word" aria-live="polite"></div>
+      <?php elseif ($game === 'mesto'): ?>
+      <div class="letter" id="letter"></div>
+      <div class="sheet" id="sheet" tabindex="0" aria-label="Odpovede"></div>
       <?php elseif ($game === 'spion'): ?>
       <div class="dossier" id="dossier"></div>
       <div class="feed" id="feed" aria-live="polite" tabindex="0" aria-label="Otázky a odpovede"></div>

@@ -4,6 +4,7 @@
 .at-spion .stage{--av:clamp(30px,9.5vw,44px);--miny:44px}
 .at-spion .center{inset:96px 8px 6px;transform:none;width:auto;max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:.45rem;z-index:1}
 .at-spion .message{order:3;margin:0;max-width:none;min-height:1.4em;padding-left:58px;padding-right:58px}
+.dossier,.feed{pointer-events:auto}
 .dossier{display:flex;gap:.5rem;align-items:stretch}
 .file{flex:1;min-width:0;display:flex;align-items:center;gap:.6rem;text-align:left;border:0;border-radius:.3rem .9rem .5rem .5rem;padding:.4rem .7rem;background:linear-gradient(160deg,#ecd29a,#d6b06a);color:#2e1c08;box-shadow:0 5px 12px rgba(0,0,0,.4),inset 0 0 0 1px rgba(90,55,10,.35)}
 .file.spy{background:linear-gradient(160deg,#c43a35,#8a1b22);color:#fff}

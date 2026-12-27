@@ -131,3 +131,6 @@ Spion::run($t, function (Spion $e) use ($u): void {
 });
 $e = $spTick($t);
 ok($e->r['stage'] === 'done', 'keď majú všetci pauzu, hra sa skončí');
+[$t, $u] = spion(3);
+Spion::close($t);
+ok($purse($u[1]) === 10000 && $purse($u[3]) === 10000, 'zatvorenie stola vráti vklady');
