@@ -1,0 +1,110 @@
+/* Stránky okolo hier: modrotlačový obrus a na ňom škatule s hrami. Herné stoly tento súbor nenačítavajú. */
+body.site{
+  --room:#1b2559;--room-2:#253172;--room-3:#35439a;--line:#5463b4;--dim:#c0c9ee;--cream:#f8f6ef;--field:#121a44;
+  --cloth:#1f2c78;
+  --bs-body-bg:var(--room);--bs-border-color:var(--line);--bs-tertiary-bg:var(--room-2);--bs-secondary-bg:var(--room-3);
+}
+.site .topbar{background:var(--cloth);position:relative;margin-bottom:22px}
+.site .topbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:22px;background:url(../img/bordura.svg) 50% 0/40px 22px repeat-x var(--cloth)}
+.site .brand-mark{width:38px;height:38px}
+.site .btn-outline-light{--bs-btn-border-color:#7383d2}
+
+/* Farby škatúľ. --g je veko, --g2 jeho bočná hrana. */
+.game,.game-head{--g:#137a71;--g2:#0a4844}
+:is(.game,.game-head).poker{--g:#12796f;--g2:#07443f}
+:is(.game,.game-head).faraon{--g:#b8402a;--g2:#6f1f13}
+:is(.game,.game-head).sedma{--g:#44762a;--g2:#234114}
+:is(.game,.game-head).blackjack{--g:#2b2f3d;--g2:#0f111a}
+:is(.game,.game-head).obesenec{--g:#70479c;--g2:#3d2360}
+:is(.game,.game-head).kreslenie{--g:#b0621a;--g2:#6a3708}
+:is(.game,.game-head).zolik{--g:#a92f61;--g2:#641634}
+:is(.game,.game-head).clovece{--g:#86671a;--g2:#4d390a}
+
+/* výber hry */
+.choose h1{margin-bottom:1.1rem}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem .8rem;margin-bottom:2rem}
+.game{position:relative;display:grid;grid-template-rows:7.2rem 1fr;background:var(--g);color:#fff;text-decoration:none;border-radius:.45rem;box-shadow:0 8px 0 var(--g2),0 14px 18px rgba(6,10,36,.5);transition:transform .12s,box-shadow .12s}
+.game:hover{color:#fff;transform:translateY(-3px);box-shadow:0 11px 0 var(--g2),0 20px 22px rgba(6,10,36,.5)}
+.game:active{transform:translateY(5px);box-shadow:0 3px 0 var(--g2),0 6px 8px rgba(6,10,36,.5)}
+.game-text{display:grid;grid-template-rows:auto 1fr auto;gap:.3rem;padding:.2rem .85rem .8rem;line-height:1.25;font-size:.95rem}
+.game-text b{font:800 1.85rem/.95 var(--cond);text-wrap:balance}
+.game-text small{font-size:.95rem;font-weight:700}
+.game-open{position:absolute;right:-.3rem;top:-.55rem;background:var(--mustard);color:var(--ink);font-weight:700;font-size:.88rem;padding:.15rem .55rem;border-radius:.35rem}
+.game-cards{--w:54px;display:flex;align-items:center;justify-content:center}
+.game-cards.cards{gap:0}
+.game-cards .card-p+.card-p{margin-left:calc(var(--w)*-.5)}
+.game-cards .card-p:nth-child(1){transform:rotate(-12deg) translateY(4px)}
+.game-cards .card-p:nth-child(2){z-index:1;transform:translateY(-2px)}
+.game-cards .card-p:nth-child(2):last-child{transform:rotate(9deg)}
+.game-cards .card-p:nth-child(3){z-index:2;transform:rotate(12deg) translateY(5px)}
+.game:nth-child(odd):last-child{grid-column:1/-1;grid-template:1fr/42% 1fr;min-height:8.5rem}
+.game:nth-child(odd):last-child .game-text{padding:1rem .85rem .8rem 0}
+@media(min-width:700px){
+  .games{grid-template-columns:repeat(3,1fr);gap:1.8rem 1.3rem}
+  .game,.game:nth-child(odd):last-child{grid-column:auto;grid-template:10.5rem 1fr/1fr}
+  .game .game-text,.game:nth-child(odd):last-child .game-text{padding:.2rem 1.2rem 1.1rem;font-size:1.05rem}
+  .game-text b{font-size:2.3rem}
+  .game-cards{--w:78px}
+}
+@media(min-width:1100px){.games{grid-template-columns:repeat(4,1fr)}}
+
+.tile-word{display:grid;grid-template-columns:repeat(4,auto);place-content:center;gap:3px}
+.tile-word span{width:calc(var(--w)*.46);height:calc(var(--w)*.6);border-radius:4px;display:grid;place-items:center;background:#fffdf6;color:var(--ink);font:800 calc(var(--w)*.44)/1 var(--cond)}
+.tile-word span.no{background:rgba(0,0,0,.3);box-shadow:inset 0 -3px 0 #f4b731}
+.tile-sketch svg{width:calc(var(--w)*1.6);height:calc(var(--w)*1.6);background:#fffdf7;border-radius:.3rem;transform:rotate(-5deg);box-shadow:0 4px 10px rgba(0,0,0,.35);fill:none;stroke-linecap:round;stroke-linejoin:round;padding:6px}
+
+.tile-emoji{font-size:calc(var(--w)*1.35);line-height:1;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
+
+/* Stoly jednej hry: hlavička je veko tej istej škatule. */
+.game-head{background:var(--g);box-shadow:0 7px 0 var(--g2);border-radius:.45rem;padding:.9rem 1rem 1rem;margin-bottom:1.9rem;color:#fff}
+.game-head .game-cards{--w:42px;min-width:92px}
+.game-head h1{flex:1 1 9rem}
+.game-head .btn-outline-light{--bs-btn-border-color:rgba(255,255,255,.65);--bs-btn-color:#fff;--bs-btn-hover-bg:var(--g2);--bs-btn-hover-color:#fff;--bs-btn-hover-border-color:#fff;--bs-btn-active-bg:var(--g2);--bs-btn-disabled-color:#fff;--bs-btn-disabled-border-color:rgba(255,255,255,.4)}
+@media(max-width:575px){.game-head .page-actions{width:100%;gap:.5rem}.game-head .btn{flex:1 1 auto;--bs-btn-padding-x:.7rem}}
+.site .jackpot-box{background:var(--room-2);border-color:var(--mustard);box-shadow:none}
+.site .level progress{background:var(--field)}
+.site .level progress::-webkit-progress-bar{background:var(--field)}
+
+/* prepínač hier na pravidlách, histórii a rebríčku */
+.game-switch{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.6rem}
+.game-switch a{padding:.5rem .9rem;border-radius:.45rem;border:1px solid var(--line);color:var(--cream);text-decoration:none;font-weight:650;white-space:nowrap}
+.game-switch a:hover{background:var(--room-2)}
+.game-switch a[aria-current]{background:var(--cream);border-color:var(--cream);color:var(--ink)}
+@media(max-width:767px){.game-switch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-.75rem;padding:4px .75rem}.game-switch::-webkit-scrollbar{display:none}}
+
+/* prihlásenie: hry rozložené na obruse */
+.landing-show{background:url(../img/modrotlac.svg) 50% 50%/84px var(--cloth);overflow:hidden}
+.landing .lead{color:var(--dim);max-width:44ch;font-size:1.15rem;font-weight:400}
+.landing-grid{padding-top:0!important}
+.spread{--w:58px;position:relative;width:340px;height:200px;margin:auto}
+.spread>*{position:absolute}
+.spread .card-p+.card-p{margin-left:calc(var(--w)*-.52)}
+.spread .card-p:nth-child(1){transform:rotate(-13deg) translateY(4px)}
+.spread .card-p:nth-child(2){z-index:1}
+.spread .card-p:nth-child(3){z-index:2;transform:rotate(13deg) translateY(5px)}
+.spread .cards{gap:0}
+.spread-poker{left:2%;top:7%;transform:rotate(-8deg)}
+.spread-seven{right:3%;top:3%;transform:rotate(7deg)}
+.spread-word{--w:62px;left:5%;bottom:7%;transform:rotate(3deg);grid-template-columns:repeat(5,auto)}
+.spread-word span{box-shadow:0 3px 0 #c9bfae,0 6px 8px rgba(6,10,36,.45)}
+.spread-word span.no{background:#121a44;box-shadow:inset 0 -3px 0 #f4b731}
+.spread-sketch{--w:48px;right:4%;bottom:4%;transform:rotate(9deg)}
+.spread-chips{--c:30px;left:47%;top:40%}
+@media(max-width:899px){.spread-chips{display:none}.landing-show{margin-inline:calc(50% - 50vw);padding-top:env(safe-area-inset-top)}.landing-form{padding-top:1.4rem}}
+@media(max-width:899px) and (max-height:700px){.spread{--w:46px;height:150px;width:310px}.spread-word{--w:52px}.spread-sketch{--w:36px}}
+@media(min-width:900px){
+  .landing-grid{display:grid;grid-template-columns:1fr minmax(24rem,30rem);gap:4rem;align-items:center;min-height:100dvh;padding-bottom:0!important;max-width:none;padding-right:max(3rem,6vw);padding-left:0}
+  .landing-show{align-self:stretch;display:grid;place-items:center;background-size:112px}
+  .landing-form{padding-block:2rem}
+  .landing h1{font-size:4.6rem}
+  .spread{--w:clamp(84px,8.5vw,124px);width:min(100%,42rem);height:32rem}
+  .spread-poker{left:6%;top:4%}.spread-seven{right:6%;top:12%}
+  .spread-word{--w:clamp(88px,9vw,124px);left:7%;bottom:14%}
+  .spread-sketch{--w:clamp(72px,7.5vw,104px);right:7%;bottom:3%}
+  .spread-chips{--c:52px;left:43%;top:47%}
+}
+@media(prefers-reduced-motion:reduce){.game{transition:none}}
+.site a:not([class]){color:var(--mustard-2)}
+.site .game-switch a{color:var(--cream)}.site .game-switch a[aria-current]{color:var(--ink)}
+.site .site-foot a{color:var(--dim)}.site .site-foot a:hover{color:var(--cream)}
+.site .mini-seat{border-color:var(--line);background:var(--room-2)}

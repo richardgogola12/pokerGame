@@ -180,6 +180,8 @@ const UI = (() => {
     el.classList.add('cards');
     el.append(...el.dataset.cards.split(' ').filter(Boolean).map(card));
   }
+  // Prepínač hier sa na telefóne posúva do strán, vybraná hra má byť vždy vidieť.
+  for (const el of document.querySelectorAll('.game-switch [aria-current]')) el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft - (el.parentElement.clientWidth - el.offsetWidth) / 2;
   for (const el of document.querySelectorAll('[data-chips]')) el.append(chips(+el.dataset.chips, 4));
   for (const el of document.querySelectorAll('[data-copy]')) el.addEventListener('click', () => {
     const src = document.querySelector(el.dataset.copy);
