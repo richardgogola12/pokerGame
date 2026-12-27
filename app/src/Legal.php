@@ -99,7 +99,7 @@ final class Legal
     <li>Účet môžete kedykoľvek zmazať v časti <a href="profile.php#zmazat">Môj účet</a>.</li>
   </ul>
   <h2>Ako sa správať</h2>
-  <p>V mene, názve stola, chate ani kresbách nesmie byť obsah, ktorý:</p>
+  <p>V mene, názve stola, chate, odpovediach v hrách ani kresbách nesmie byť obsah, ktorý:</p>
   <ul>
     <li>je nezákonný, vyhráža sa, uráža alebo podnecuje k nenávisti,</li>
     <li>je sexuálny alebo inak nevhodný pre deti,</li>
@@ -128,6 +128,7 @@ final class Legal
     <tr><td>Prihlasovacie meno, odtlačok hesla a záchranného kódu, postavička, vzhľad stola, čas vytvorenia a poslednej návštevy</td><td>Vedenie účtu a prihlásenie</td><td>Plnenie zmluvy, teda podmienok používania</td><td>Do zmazania účtu</td></tr>
     <tr><td>Odohrané hry a ťahy, žetóny a ich pohyby, štatistiky, úroveň, výsledky, stoly, ktoré ste založili alebo navštívili</td><td>Hra, história, prehrávanie, rebríček</td><td>Plnenie zmluvy</td><td>Do zmazania účtu. Odohrané hry potom ostanú bez vášho mena, aby ich nestratili ostatní.</td></tr>
     <tr><td>Správy, reakcie a tipy pri stole</td><td>Rozhovor hráčov</td><td>Plnenie zmluvy</td><td>Do zmazania účtu</td></tr>
+    <tr><td>Čo v hrách napíšete alebo zvolíte: slová, otázky, odpovede, hlasy a tipy, napríklad v hrách Slovný futbal, Kto je špión alebo Meno, mesto, zviera, vec</td><td>Priebeh a vyhodnotenie hry</td><td>Plnenie zmluvy</td><td>Zašifrované do začiatku ďalšej hry pri tom stole alebo do jeho zatvorenia. Krátky výsledok, napríklad najdlhšie slovo, do zmazania účtu.</td></tr>
     <tr><td>Kresby v hre Kreslenie</td><td>Priebeh kola</td><td>Plnenie zmluvy</td><td>Iba počas hry, zvyšky sa zmažú pri ďalšej hre</td></tr>
     <tr><td>Priatelia, žiadosti a pozvánky</td><td>Hra s kamarátmi</td><td>Plnenie zmluvy</td><td>Do odstránenia alebo do zmazania účtu</td></tr>
     <tr><td>Prihlásené zariadenia: odtlačok prihlásenia, odtlačok IP adresy, názov prehliadača a čas</td><td>Udržanie prihlásenia a jeho ochrana</td><td>Plnenie zmluvy a oprávnený záujem na bezpečnosti</td><td>Do odhlásenia, najviac 180 dní od poslednej návštevy</td></tr>
@@ -139,7 +140,7 @@ final class Legal
   <p>Heslo a IP adresu neukladáme v čitateľnej podobe, v databáze sú iba ich odtlačky. Staré záznamy sa mažú priebežne pri ďalších prihláseniach a návštevách, takže výmaz sa môže o niečo oneskoriť. Bez mena a hesla účet vytvoriť nemožno, všetko ostatné vzniká až tým, že hráte. O vás nerozhoduje automat s právnymi následkami ani vás neprofilujeme.</p>
   <h2>Kto údaje uvidí</h2>
   <ul>
-    <li><b>Ostatní hráči:</b> meno, postavičku, úroveň, výsledky v rebríčku, hru pri spoločnom stole a správy v chate. Priatelia vidia aj to, či ste práve online.</li>
+    <li><b>Ostatní hráči:</b> meno, postavičku, úroveň, výsledky v rebríčku, hru pri spoločnom stole vrátane toho, čo v nej napíšete alebo nakreslíte, a správy v chate. Priatelia vidia aj to, či ste práve online.</li>
     <li><b>Prevádzkovateľ a správca hry:</b> údaje potrebné na správu účtov, stolov a bezpečnosti.</li>
     <li><b>Poskytovateľ webhostingu<?= $host !== '' ? ' ' . e($host) : '' ?>:</b> hra a databáza bežia na jeho serveroch. Môže viesť vlastné záznamy o prístupoch vrátane IP adresy.</li>
     <li><b>Služba upozornení vášho prehliadača</b> (Google, Mozilla, Apple alebo Microsoft): iba ak si upozornenia zapnete. Text upozornenia je zašifrovaný a služba ho neprečíta, vidí však adresu odberu a čas.</li>
