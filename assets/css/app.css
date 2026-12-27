@@ -868,3 +868,26 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 @media(orientation:portrait) and (min-width:600px){.at-zolik .stage{--top:122px}.at-zolik .react{top:130px}}
 .piles[hidden]{visibility:hidden}@media(orientation:landscape) and (min-width:500px){.piles[hidden]{display:none}}.at-zolik .score span{text-align:left}
 .zcard .card-p.joker b,.rest .card-p.joker b{position:absolute;left:5%;top:24%;font-size:calc(var(--w)*.56)}
+
+/* právne stránky a cookies */
+body{padding-bottom:calc(var(--under) + var(--cookie,0px))}
+.site-foot{border-top:1px solid var(--line);padding:1rem 0 1.5rem}
+.site-foot .container{display:flex;flex-wrap:wrap;gap:0 1.4rem}
+.site-foot a{color:var(--dim);font-size:.95rem;padding:.6rem 0;text-decoration:none}
+.site-foot a:hover{color:var(--cream);text-decoration:underline}
+.cookie-bar{position:fixed;inset:auto 0 0;z-index:1030;background:var(--room-3);border-top:1px solid var(--line);padding:.9rem 0 calc(.9rem + var(--under))}
+.cookie-bar .container{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.5rem}
+.cookie-bar p{flex:1 1 26rem;margin:0;font-size:1rem;line-height:1.35}
+[data-consent]{display:flex;gap:.6rem}
+[data-consent] .btn{flex:1 1 0;min-width:8.5rem;margin:0!important}
+.legal [data-consent]{max-width:22rem}
+.legal .game-switch{margin-top:.4rem;flex-wrap:wrap!important}
+.legal-table{font-size:.98rem}
+.legal-table td:first-child{white-space:normal}
+.blank{background:var(--mustard);color:var(--ink);padding:.05em .35em;border-radius:.25rem}
+.navbar .dropdown-menu{--bs-dropdown-bg:var(--room-3);--bs-dropdown-border-color:var(--line);--bs-dropdown-link-color:var(--cream);--bs-dropdown-link-hover-bg:var(--room-2);--bs-dropdown-link-hover-color:var(--cream);--bs-dropdown-link-active-bg:var(--room-2);--bs-dropdown-font-size:1.0625rem;--bs-dropdown-item-padding-y:.6rem}
+@media(max-width:600px){
+  .legal-table thead{display:none}.legal-table tr{display:block;padding:.7rem 0;border-bottom:1px solid var(--line)}.legal-table td{display:block;border:0;padding:.15rem 0}
+  .legal-table td:first-child{font-weight:650}
+  .cookie-bar form{width:100%}
+}

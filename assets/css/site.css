@@ -108,4 +108,6 @@ body.site{
 }
 @media(prefers-reduced-motion:reduce){.game{transition:none}}
 .site a:not([class]){color:var(--mustard-2)}
+.site .game-switch a{color:var(--cream)}.site .game-switch a[aria-current]{color:var(--ink)}
+.site .site-foot a{color:var(--dim)}.site .site-foot a:hover{color:var(--cream)}
 .site .mini-seat{border-color:var(--line);background:var(--room-2)}

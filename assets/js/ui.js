@@ -126,6 +126,35 @@ const UI = (() => {
     toast('Skopírované.');
   }
 
+  /* Nastavenia zariadenia sa do prehliadača ukladajú iba so súhlasom, inak platia do obnovenia stránky. */
+  const PREFS = ['poker-sound', 'poker-four', 'zolik-sort'], chosen = {};
+  const mayStore = () => document.body.dataset.prefs === '1';
+  const prefs = {
+    get: k => chosen[k] ?? (mayStore() ? localStorage.getItem(k) : null),
+    set(k, v) { chosen[k] = v; if (mayStore()) localStorage.setItem(k, v); },
+  };
+  const forget = () => { if (document.body.dataset.prefs === '0') for (const k of PREFS) localStorage.removeItem(k); };
+  forget();
+  const bar = document.getElementById('cookie-bar');
+  if (bar) {
+    // Stránka sa predĺži o výšku lišty, aby sa dalo dorolovať aj na to, čo je pod ňou.
+    new ResizeObserver(() => document.body.style.setProperty('--cookie', `${bar.offsetHeight}px`)).observe(bar);
+    bar.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const allow = e.submitter.value, data = new FormData(e.target);
+      data.set('allow', allow);
+      try {
+        const res = await fetch(e.target.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
+        if (!res.ok) throw new Error('net');
+      } catch { toast('Voľbu sa nepodarilo uložiť. Skúste to znova.', true); return; }
+      document.body.dataset.prefs = allow;
+      forget();
+      if (document.querySelector('main.legal')) { location.reload(); return; }
+      bar.remove();
+      document.body.style.removeProperty('--cookie');
+    });
+  }
+
   // Statické karty a žetóny v stránkach z PHP
   for (const el of document.querySelectorAll('[data-seven]')) {
     el.classList.add('cards');
@@ -251,5 +280,5 @@ const UI = (() => {
     pad();
   }
 
-  return { h, icon, num, short, card, chips, toast, api, say, copy, art, sevenCard, sevenName, suitName, loadSevens };
+  return { prefs, h, icon, num, short, card, chips, toast, api, say, copy, art, sevenCard, sevenName, suitName, loadSevens };
 })();

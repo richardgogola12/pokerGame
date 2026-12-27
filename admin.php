@@ -19,6 +19,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Updater::install(post('sha'), $user['id']);
             redirect('admin.php?m=update');
         }
+        if ($do === 'operator') {
+            Legal::saveOperator($_POST);
+            Security::audit('operator', '', $user['id']);
+            redirect('admin.php?m=operator');
+        }
         // Zásahy do účtov a stolov si vyžiadajú heslo, ukradnutá relácia na ne nestačí.
         Auth::confirmPassword($user, post('confirm'));
         if ($do === 'close') {
@@ -67,13 +72,13 @@ $tables = Db::all('SELECT t.id, t.name, t.kind, t.entry, t.small_blind, t.big_bl
 $users = Db::all('SELECT username, chips, hands_played, is_banned, role, created_at, last_seen_at FROM poker_game_users WHERE is_bot=0 ORDER BY last_seen_at DESC LIMIT 100');
 $audit = Db::all('SELECT a.*, u.username FROM poker_game_audit a LEFT JOIN poker_game_users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 40');
 $events = ['login_fail' => 'Neúspešné prihlásenie', 'password_change' => 'Zmena hesla', 'password_recover' => 'Obnova hesla kódom', 'update' => 'Aktualizácia', 'install' => 'Inštalácia',
-    'table_close' => 'Zatvorenie stola', 'admin_ban' => 'Zablokovanie alebo odblokovanie', 'admin_chips' => 'Úprava žetónov', 'admin_reset' => 'Nové heslo hráčovi'];
+    'table_close' => 'Zatvorenie stola', 'admin_ban' => 'Zablokovanie alebo odblokovanie', 'admin_chips' => 'Úprava žetónov', 'admin_reset' => 'Nové heslo hráčovi', 'account_delete' => 'Zmazanie účtu', 'operator' => 'Zmena údajov prevádzkovateľa'];
 Page::head('Správa', $user, 'admin');
 $confirm = static fn(string $id) => '<label class="form-label" for="' . $id . '">Vaše heslo správcu</label><input class="form-control" id="' . $id . '" name="confirm" type="password" autocomplete="current-password" required maxlength="72">';
 ?>
 <main class="container">
   <div class="page-head"><h1>Správa hry</h1></div>
-  <?php Page::alert($error, ['update' => 'Hra je aktualizovaná na verziu ' . VERSION . '.', 'close' => 'Stôl je zatvorený a žetóny sú vrátené.', 'user' => 'Zmena je uložená.'][query('m')] ?? '') ?>
+  <?php Page::alert($error, ['update' => 'Hra je aktualizovaná na verziu ' . VERSION . '.', 'close' => 'Stôl je zatvorený a žetóny sú vrátené.', 'user' => 'Zmena je uložená.', 'operator' => 'Údaje prevádzkovateľa sú uložené a zobrazujú sa v právnych stránkach.'][query('m')] ?? '') ?>
   <?php if (isset($newPassword)): ?><div class="alert alert-success">Dočasné heslo pre hráča <?= e($target['username']) ?>: <b class="user-select-all"><?= e($newPassword) ?></b>. Po prihlásení si ho má zmeniť.</div><?php endif ?>
   <div class="row g-4">
     <section class="col-lg-6">
@@ -99,6 +104,12 @@ $confirm = static fn(string $id) => '<label class="form-label" for="' . $id . '"
         <?= $confirm('c-us') ?>
         <div class="btn-row"><button class="btn btn-primary" name="do" value="chips">Pridať alebo ubrať žetóny</button><button class="btn btn-outline-light" name="do" value="reset">Nastaviť dočasné heslo</button><button class="btn btn-outline-danger" name="do" value="ban">Zablokovať / odblokovať</button></div></form>
     </section>
+    <section class="col-12" id="prevadzkovatel"><h2>Prevádzkovateľ webu</h2>
+      <?php if (!Legal::complete()): ?><div class="alert alert-warning">V právnych stránkach chýba meno, adresa alebo e-mail prevádzkovateľa. Doplňte ich tu, dovtedy je na ich mieste označené prázdne miesto.</div><?php endif ?>
+      <p class="muted">Údaje uvidí každý návštevník na stránkach <a href="legal.php?p=prevadzkovatel">Prevádzkovateľ</a>, Podmienky používania a Ochrana osobných údajov.</p>
+      <form method="post"><?= Security::csrfField() ?><input type="hidden" name="do" value="operator">
+        <div class="row gx-3"><?php $op = Legal::operator(); foreach (Legal::FIELDS as $key => $label): ?><div class="col-md-6"><label class="form-label" for="op-<?= $key ?>"><?= $label ?></label><input class="form-control" id="op-<?= $key ?>" name="op_<?= $key ?>" type="<?= $key === 'email' ? 'email' : 'text' ?>" maxlength="200" value="<?= e(post("op_$key") ?: $op[$key]) ?>"></div><?php endforeach ?></div>
+        <button class="btn btn-primary">Uložiť údaje</button></form></section>
     <section class="col-12"><h2>Otvorené stoly</h2>
       <?php if (!$tables): ?><p class="muted">Nikto práve nehrá.</p><?php else: ?>
       <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Stôl</th><th>Založil</th><th class="num">Blindy</th><th class="num">Hráči</th><th class="num">Hry</th><th>Zatvoriť</th></tr></thead><tbody>
