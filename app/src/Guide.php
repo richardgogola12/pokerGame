@@ -15,6 +15,7 @@ final class Guide
         'kreslenie' => ['data-sketch="1"', 'Jeden kreslí prstom, ostatní píšu, čo to je', '2 až 8 ľudí'],
         'zolik' => ['data-cards="Qh Kh Ah"', 'Postupky a trojice, dlhšia pokojná hra', '2 až 4 hráči'],
         'clovece' => ['data-emoji="🎲"', 'Hádžte, bežte do cieľa a vyhadzujte paradajkami', '2 až 4 hráči'],
+        'futbal' => ['data-emoji="💣"', 'Slovo na posledné písmeno, kým bomba nevybuchne', '2 až 8 hráčov'],
     ];
 
     public static function art(string $game): string
@@ -43,6 +44,7 @@ final class Guide
             'kreslenie' => 'Hráči sa pri kreslení striedajú a ostatní píšu, čo na papieri vidia. Treba aspoň dvoch ľudí, boti kresliť nevedia.',
             'zolik' => 'Vykladajte postupky a skupiny, kým sa nezbavíte všetkých kariet. Za tie, čo ostanú v ruke, sú trestné body a vyhráva ten, kto ich má najmenej.',
             'clovece' => 'Hádže sa kockou po poradí a vyhráva ten, kto má prvý všetky figúrky v cieli. Chýbajúcich hráčov nahradia boti.',
+            'futbal' => 'Kto má bombu, píše slovo na posledné písmeno predošlého a bomba letí ďalej. Komu vybuchne v ruke, príde o život. Posledný živý berie bank.',
         ][$game] ?? '';
     }
 
@@ -161,6 +163,29 @@ final class Guide
   <p>Keď nestihnete ťah, hra za vás potiahne a odhodí. K hre bez žetónov sa dá pridať medzi rozdaniami, začnete s bodmi posledného hráča. Kto odíde počas hry o žetóny, príde o vklad.</p>
   <?php
         self::pranks('Dostane ho ten, kto má na konci hry najviac trestných bodov.', '');
+    }
+
+    private static function futbal(): void
+    {
+        ?>
+  <h1>Ako sa hrá slovný futbal s bombou</h1>
+  <?php Page::gameSwitch('rules.php', 'futbal') ?>
+  <p>Hrajú 2 až 8 hráčov, chýbajúcich nahradia boti. Bomba koluje pri stole a zbaviť sa jej viete iba slovom. Kto príde o všetky životy, vypadáva. Posledný živý vyhráva a berie bank.</p>
+  <h2>Kto má bombu</h2>
+  <ol>
+    <li>Napíšte slovo, ktoré sa začína posledným písmenom predošlého slova. Bomba hneď letí k ďalšiemu hráčovi.</li>
+    <li>Slovo má aspoň <?= Slova::MIN ?> písmená, je v slovníku a v tejto hre ešte nepadlo. Píšte základný tvar, teda „hrad“, nie „hradom“. Mená osôb a miest neplatia.</li>
+    <li>Dĺžne a mäkčene písať netreba a nerozlišujú sa ani pri nadväzovaní: po slove „kôš“ môže nasledovať „sova“ aj „šiška“.</li>
+    <li>Y sa ráta ako I. Po slove na CH sa pokračuje na CH alebo na H.</li>
+  </ol>
+  <h2>Bomba</h2>
+  <p>Kedy vybuchne, nevie nikto. Nastavenie stola určuje iba najdlhší čas, skutočný je náhodný, najmenej tretina z neho. Kto bombu práve chytil, má vždy aspoň <?= intdiv(Futbal::GRACE, 1000) ?> sekundy. Komu vybuchne v ruke, príde o život, zapáli sa nová a začína od nového slova.</p>
+  <h2>Životy</h2>
+  <p>Podľa nastavenia stola má každý 1, 2, 3 alebo 5 životov. Slovo, ktoré má <?= Futbal::LONG ?> a viac písmen, vráti jeden stratený život.</p>
+  <h2>Pauza a odchod</h2>
+  <p>Kto má pauzu, tomu bomba vybuchne hneď. Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto živého bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto vypadol prvý.', '');
     }
 
     private static function clovece(): void

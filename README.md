@@ -8,6 +8,7 @@ Poker, faraón, krížová sedma, blackjack, žolík, obesenec a kreslenie pre v
 - blackjack celého stola proti krupiérovi (`Blackjack.php`, `BlackjackRules.php`, `assets/js/blackjack.js`), novšie hry stoja na spoločnom základe `RoomGame.php` a ich zoznam je v `Tables::ROOMS`
 - obesenec pre viacerých, každý má vlastnú šibenicu (`Obesenec.php`, `Words.php`, `assets/js/obesenec.js`)
 - Človeče, nehnevaj sa (`Clovece.php`, `assets/js/clovece.js`, `assets/css/clovece.css`)
+- Slovný futbal s bombou (`Futbal.php`, `Slova.php`, slovník v `assets/slova`, `assets/js/futbal.js`, `assets/css/futbal.css`)
 - vykladaný žolík (`Zolik.php`, `ZolikRules.php`, `assets/js/zolik.js`)
 - kreslenie a hádanie, jeden kreslí prstom a ostatní píšu, čo to je (`Kreslenie.php`, `Sketch.php`, `assets/js/kreslenie.js`)
 - krížová sedma pre štyroch vo dvojiciach s botmi a vlastným rebríčkom (`Sedma.php`, `SedmaRules.php`, `assets/js/sedma.js`), spoločný základ s faraónom je v `CardGame.php` a `assets/js/sevens.js`

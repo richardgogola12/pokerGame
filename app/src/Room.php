@@ -34,6 +34,9 @@ final class Room
       <div class="word" id="word" role="img"></div>
       <?php elseif ($game === 'clovece'): ?>
       <div class="ludo" id="ludo" aria-label="Hracia plocha"></div>
+      <?php elseif ($game === 'futbal'): ?>
+      <div class="chain" id="chain" aria-hidden="true"></div>
+      <div class="ball-word" id="word" aria-live="polite"></div>
       <?php elseif ($game === 'zolik'): ?>
       <div class="piles">
         <button class="zstock" id="deck" type="button" aria-label="Balíček, potiahnuť si"><span class="card-p back"></span><span class="card-p back"></span><b id="deck-count"></b></button>

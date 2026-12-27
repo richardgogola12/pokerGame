@@ -1,0 +1,4 @@
+Slova v tomto priecinku su odvodene zo slovenskeho slovnika projektu sk-spell (http://sk-spell.sk.cx),
+ktory je vydany pod licenciami GPL 2, LGPL 2.1 a MPL 1.1. Boli z neho vybrate slova s 3 az 20 pismenami
+malymi pismenami, bez dlznov, makcenov a gramatickych znaciek. Subory v tomto priecinku su dostupne za
+rovnakych podmienok.

@@ -74,7 +74,7 @@
       const d = await api(action, { t: code, chat: chatId, ...body });
       apply(d);
       return d;
-    } catch (e) { say2(e); poll(); return null; }
+    } catch (e) { if (!(e.status === 400 && game && game.fault && game.fault(e))) say2(e); poll(); return null; }
     finally { busy = false; drawControls(); }
   }
   if (game) { game.send = send; game.redraw = () => drawControls(); }

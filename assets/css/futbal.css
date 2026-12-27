@@ -1,0 +1,35 @@
+/* Slovný futbal s bombou: slovo na tabuli a bomba, ktorá lieta medzi hráčmi. */
+.at-futbal .rail{inset:0;border-radius:0;padding:0;box-shadow:none}.at-futbal .felt{border-radius:0}
+.at-futbal .deck,.at-futbal .pots,.at-futbal .board,.at-futbal .podium{display:none}
+.at-futbal .stage{--av:clamp(30px,9.5vw,44px);--miny:44px}
+.at-futbal .center{inset:176px 10px 8px;transform:none;width:auto;max-width:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;z-index:1}
+.at-futbal .message{order:3;margin:0;max-width:100%;min-height:1.4em}
+.chain{display:flex;flex-direction:column;align-items:center;gap:.1rem;color:var(--cream);font:600 1.15rem/1.25 "Sofia Sans",sans-serif;min-height:4.4em;justify-content:flex-end}
+.chain span{opacity:.75}.chain span:nth-last-child(2){opacity:.5}.chain span:nth-last-child(3){opacity:.3}
+.ball-word{font:800 min(3.4rem,calc(150vw / var(--len,7)))/1.1 "Sofia Sans",sans-serif;color:var(--cream);text-shadow:0 2px 6px rgba(0,0,0,.6);white-space:nowrap;min-height:1.1em}
+.ball-word .cur{display:inline-block}.ball-word b{color:var(--mustard);font-weight:900;text-decoration:underline;text-decoration-thickness:.09em;text-underline-offset:.12em;text-decoration-skip-ink:none}
+.at-futbal .stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 70px 12px rgba(230,50,20,.75);opacity:0;transition:opacity .2s}
+.at-futbal .stage.hot::after{opacity:1;animation:heat .7s ease-in-out infinite alternate}
+@keyframes heat{to{opacity:.35}}
+.bomb{--b:46px;position:absolute;width:var(--b);height:calc(var(--b)*1.2);margin:calc(var(--b)*-.6) calc(var(--b)*-.5);z-index:20;pointer-events:none;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55))}
+.bomb.mine{--b:60px}
+.bomb svg{width:100%;height:100%;overflow:visible;display:block}.bomb .ball{fill:#23212b;stroke:#0b0a10;stroke-width:3}.bomb .cap{fill:#5a5666;stroke:#0b0a10;stroke-width:3}.bomb .fuse{fill:none;stroke:#d9b277;stroke-width:6;stroke-linecap:round}.bomb .shine{fill:none;stroke:rgba(255,255,255,.55);stroke-width:7;stroke-linecap:round}
+.bomb b{position:absolute;left:0;right:0;top:63%;transform:translateY(-50%);text-align:center;color:#ffd257;font:900 calc(var(--b)*.46)/1 "Sofia Sans",sans-serif}
+.spark-end{position:absolute;left:83%;top:9%;width:calc(var(--b)*.3);height:calc(var(--b)*.3);margin:calc(var(--b)*-.15);border-radius:50%;background:radial-gradient(circle,#fff 15%,#ffd257 40%,#ff6a1a 65%,transparent 72%);box-shadow:0 0 12px 4px rgba(255,140,30,.8);animation:fizz .13s linear infinite alternate}
+@keyframes fizz{to{transform:scale(1.5) rotate(40deg)}}
+.blast{position:absolute;width:0;height:0}.blast span{position:absolute;font-size:120px;line-height:1;translate:-50% -50%;animation:blast .9s ease-out both}
+.blast i{position:absolute;width:60px;height:60px;margin:-30px;border-radius:50%;border:10px solid #ffb13b;animation:ring .7s ease-out both}.blast i+i{border-color:#ff5a2a;animation-delay:.1s}
+@keyframes blast{0%{scale:.2;opacity:1}30%{scale:1.4}100%{scale:1.7;opacity:0}}
+@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(6);opacity:0}}
+.heart-up{position:absolute;font-size:30px;translate:-50% -50%;margin:-15px}
+.at-futbal .seat.dead{filter:grayscale(1);opacity:.5}
+.at-futbal .typing{align-items:stretch;border-radius:.7rem}
+.at-futbal .first{flex:none;min-width:2.6rem;padding:0 .4rem;border-radius:.6rem;background:var(--room-3);color:var(--mustard);display:grid;place-items:center;font:900 1.7rem/1 "Sofia Sans",sans-serif}
+.at-futbal .typing.hot .first{background:var(--mustard);color:var(--ink)}
+.at-futbal .typing.hot .form-control{box-shadow:0 0 0 3px var(--mustard)}
+.squeezed.at-futbal .stage{--av:30px;--miny:36px}.squeezed.at-futbal .center{inset:128px 8px 4px;gap:.15rem}.squeezed.at-futbal .chain{display:none}.squeezed.at-futbal .controls{min-height:0;padding-block:.35rem}
+.at-futbal .react{bottom:.5rem}
+@media(orientation:landscape) and (min-width:500px){.at-futbal .center{inset:8px 120px}.at-futbal .stage{--av:44px;--sw:92px}.ball-word{font-size:min(3.2rem,calc(70vw / var(--len,7)))}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.at-futbal .stage{--av:28px;--sw:66px;--miny:30px}.at-futbal .center,.squeezed.at-futbal .center{inset:3px 100px}.ball-word{font-size:min(2rem,calc(44vw / var(--len,7)))}.chain{font-size:.95rem}.at-futbal .typing{flex-wrap:wrap}.at-futbal .typing .form-control{flex:1 0 60%}.at-futbal .typing .mv{flex:1 0 100%}}
+@media(min-width:800px) and (min-height:600px){.at-futbal .stage{--av:60px;--sw:112px}.at-futbal .center{inset:12px 190px}.ball-word{font-size:4.4rem}.chain{font-size:1.4rem}.bomb{--b:64px}.bomb.mine{--b:80px}.at-futbal .typing{max-width:640px;margin:auto}}
+@media(prefers-reduced-motion:reduce){.at-futbal .stage.hot::after,.spark-end{animation:none}}
