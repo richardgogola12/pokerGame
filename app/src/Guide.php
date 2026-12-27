@@ -16,6 +16,7 @@ final class Guide
         'zolik' => ['data-cards="Qh Kh Ah"', 'Postupky a trojice, dlhšia pokojná hra', '2 až 4 hráči'],
         'clovece' => ['data-emoji="🎲"', 'Hádžte, bežte do cieľa a vyhadzujte paradajkami', '2 až 4 hráči'],
         'futbal' => ['data-emoji="💣"', 'Slovo na posledné písmeno, kým bomba nevybuchne', '2 až 8 hráčov'],
+        'spion' => ['data-emoji="🕵️"', 'Jeden nevie, kde ste, a blafuje', '3 až 8 ľudí'],
     ];
 
     public static function art(string $game): string
@@ -45,6 +46,7 @@ final class Guide
             'zolik' => 'Vykladajte postupky a skupiny, kým sa nezbavíte všetkých kariet. Za tie, čo ostanú v ruke, sú trestné body a vyhráva ten, kto ich má najmenej.',
             'clovece' => 'Hádže sa kockou po poradí a vyhráva ten, kto má prvý všetky figúrky v cieli. Chýbajúcich hráčov nahradia boti.',
             'futbal' => 'Kto má bombu, píše slovo na posledné písmeno predošlého a bomba letí ďalej. Komu vybuchne v ruke, príde o život. Posledný živý berie bank.',
+            'spion' => 'Všetci poznajú tajné miesto, iba špión nie. Otázkami ho odhaľte skôr, než miesto uhádne. Treba aspoň troch ľudí, boti blafovať nevedia.',
         ][$game] ?? '';
     }
 
@@ -186,6 +188,38 @@ final class Guide
   <p>Kto má pauzu, tomu bomba vybuchne hneď. Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto živého bota prevziať aj počas hry.</p>
   <?php
         self::pranks('Dostane ho ten, kto vypadol prvý.', '');
+    }
+
+    private static function spion(): void
+    {
+        ?>
+  <h1>Ako sa hrá Kto je špión</h1>
+  <?php Page::gameSwitch('rules.php', 'spion') ?>
+  <p>Hrá 3 až 8 ľudí. V každom kole ste všetci na jednom tajnom mieste, napríklad v zoo alebo v ponorke, a každý tam má svoju rolu. Iba špión nevie, kde je. Ostatní ho majú odhaliť, on má zistiť miesto a neprezradiť sa.</p>
+  <h2>Kolo</h2>
+  <ol>
+    <li>Kto je na rade, vyberie si hráča a položí mu otázku, napríklad „Čo máte dnes na sebe?“. Na otázku aj na odpoveď je <?= Spion::ASK ?> sekúnd.</li>
+    <li>Kto odpovedal, pýta sa ďalej. Keď hrajú viac ako traja, nesmie sa vrátiť k tomu, kto sa práve pýtal jeho.</li>
+    <li>Pýtajte sa tak, aby ste ukázali, že miesto poznáte, a špiónovi pritom nič neprezradili.</li>
+  </ol>
+  <p>Zoznam <?= Spion::PLACES ?> možných miest vidia všetci. Ak sedíte spolu v jednej izbe, zakladateľ môže v nastaveniach stola vybrať hru naživo: rozprávate sa sami a stôl stráži čas a hlasovania.</p>
+  <h2>Obvinenie</h2>
+  <p>Každý môže raz za kolo niekoho obviniť. Čas kola sa zastaví a hlasujú všetci okrem obvineného. Keď súhlasia všetci, kolo sa končí a obvinený ukáže, kto je. Stačí jeden nesúhlas a hrá sa ďalej. Na hlas je <?= Spion::VOTE ?> sekúnd, kto ich premešká, nesúhlasí.</p>
+  <h2>Hádanie miesta</h2>
+  <p>Špión môže kedykoľvek počas otázok uhádnuť miesto, má jediný pokus. Počas hlasovania hádať nemôže.</p>
+  <h2>Koniec času</h2>
+  <p>Keď sa čas kola minie, všetci naraz ukážu na podozrivého. Odsúdený je ten, na koho ukáže viac ako polovica hráčov.</p>
+  <h2>Body</h2>
+  <ul>
+    <li>Špión je odhalený alebo zle uhádne miesto: každý ostatný má 1 bod. Bod navyše má ten, kto ho úspešne obvinil, a pri hlasovaní na konci času každý, kto naňho ukázal.</li>
+    <li>Špión uhádne miesto alebo je odsúdený niekto nevinný: špión má 4 body.</li>
+    <li>Nikto nie je odsúdený: špión má 2 body.</li>
+  </ul>
+  <p>Hrá sa 3, 5 alebo 8 kôl, špión sa v každom losuje znova. Kto má najviac bodov, berie bank, pri rovnosti sa bank delí.</p>
+  <h2>Odchod</h2>
+  <p>Kto odíde počas hry, príde o vklad. Keď odíde špión, kolo sa končí a ostatní majú po bode. Ak ostanú menej ako traja, hra sa vyhodnotí. Pri hre bez žetónov sa nový hráč pridá v ďalšom kole.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci hry najmenej bodov.', '');
     }
 
     private static function clovece(): void

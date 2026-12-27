@@ -1,0 +1,38 @@
+/* Kto je špión: tajný spis, výsluch a hlasovania. */
+.at-spion .rail{inset:0;border-radius:0;padding:0;box-shadow:none}.at-spion .felt{border-radius:0}
+.at-spion .deck,.at-spion .pots,.at-spion .board,.at-spion .podium{display:none}
+.at-spion .stage{--av:clamp(30px,9.5vw,44px);--miny:44px}
+.at-spion .center{inset:96px 8px 6px;transform:none;width:auto;max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:.45rem;z-index:1}
+.at-spion .message{order:3;margin:0;max-width:none;min-height:1.4em;padding-left:58px;padding-right:58px}
+.dossier{display:flex;gap:.5rem;align-items:stretch}
+.file{flex:1;min-width:0;display:flex;align-items:center;gap:.6rem;text-align:left;border:0;border-radius:.3rem .9rem .5rem .5rem;padding:.4rem .7rem;background:linear-gradient(160deg,#ecd29a,#d6b06a);color:#2e1c08;box-shadow:0 5px 12px rgba(0,0,0,.4),inset 0 0 0 1px rgba(90,55,10,.35)}
+.file.spy{background:linear-gradient(160deg,#c43a35,#8a1b22);color:#fff}
+.file .emo{font-size:2rem;line-height:1;flex:none}.file b{display:block;font:800 1.3rem/1.1 "Sofia Sans",sans-serif}.file small{display:block;font-size:.95rem;line-height:1.2}
+.spy-clock{flex:none;min-width:4.4rem;display:grid;place-items:center;border-radius:.6rem;background:rgba(20,8,16,.62);color:var(--cream);font:800 1.5rem/1 var(--cond);font-variant-numeric:tabular-nums}.spy-clock.hot{color:#ff9d7d}
+.feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.35rem;padding:.3rem .1rem;text-align:left}
+.feed[hidden]{display:none}.feed>:first-child{margin-top:auto}
+.feed .q,.feed .a{max-width:86%;padding:.35rem .7rem .4rem;border-radius:.9rem;font-size:1.05rem;line-height:1.25;color:#2a111b;background:#fdf3e2;align-self:flex-start;overflow-wrap:anywhere}
+.feed .a{background:#cfe9dd}.feed .me{align-self:flex-end}.feed .q small,.feed .a small{display:block;opacity:.72;font-size:.85rem}
+.feed .sys{margin:0;text-align:center;color:var(--cream);opacity:.85;font-size:.95rem}.feed .sys.hot{opacity:1;color:var(--mustard);font-weight:750}
+.dossier.open{flex:1;min-height:0;display:grid;place-items:center;overflow-y:auto}
+.reveal{width:min(100%,25rem);background:linear-gradient(170deg,#f3deb0,#dcb878);color:#2e1c08;border-radius:.4rem 1.2rem .6rem .6rem;padding:.9rem 1rem;box-shadow:0 10px 26px rgba(0,0,0,.5);text-align:center}
+.reveal .emo{font-size:3.4rem;line-height:1;display:block}.reveal .where{font:800 1.9rem/1.1 "Sofia Sans",sans-serif}.reveal p{margin:.35rem 0 .6rem;line-height:1.3}
+.culprit{display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:1.15rem;padding:.35rem;border-block:2px dashed rgba(90,55,10,.4)}.culprit .avatar{width:42px;height:42px}
+.casts{list-style:none;margin:.55rem 0 0;padding:0;text-align:left;font-size:.98rem;line-height:1.35}
+.badge-emo{position:absolute;right:-8px;bottom:-2px;z-index:4;font-size:20px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.at-spion .controls{min-height:calc(132px + var(--under))}
+.spy-box{display:grid;gap:.45rem;max-width:720px;margin:auto;width:100%}
+.spy-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.45rem}.spy-row .mv{min-height:50px}
+.panel-note{margin:0;text-align:center;line-height:1.3;color:var(--cream)}
+.suspects{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
+.suspect{display:flex;align-items:center;gap:.35rem;min-height:44px;padding:.2rem .7rem .2rem .3rem;border:0;border-radius:1.4rem;background:var(--room-3);color:var(--cream);font-weight:650;font-size:.98rem}.suspect .avatar{width:34px;height:34px}
+.suspect[aria-pressed=true]{background:var(--mustard);color:var(--ink)}
+.places{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;max-height:46vh;overflow-y:auto}
+.place{min-height:56px;padding:.2rem .1rem;border:0;border-radius:.5rem;background:var(--room-3);color:var(--cream);line-height:1.05;display:grid;justify-items:center;align-content:center;gap:.1rem}.place span{font-size:1.35rem;line-height:1}.place em{font-style:normal;font-size:.82rem;overflow-wrap:anywhere}
+.place.off{opacity:.35;text-decoration:line-through}.place.armed{background:var(--mustard);color:var(--ink);font-weight:700}
+.at-spion .react{bottom:.4rem}
+.squeezed.at-spion .stage{--miny:0px}.squeezed.at-spion #seats,.squeezed.at-spion .message{display:none}.squeezed.at-spion .center{inset:4px 8px}.squeezed.at-spion .controls{min-height:0;padding-block:.35rem}.squeezed .spy-row{display:none}.squeezed .suspects{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}.squeezed .suspect{flex:none;min-height:38px}.squeezed .file .emo{font-size:1.4rem}
+@media(orientation:landscape) and (min-width:500px){.at-spion .center{inset:8px 120px}.at-spion .stage{--av:44px;--sw:92px}.at-spion .message{padding:0}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.at-spion .stage{--av:28px;--sw:66px;--miny:30px}.at-spion .center,.squeezed.at-spion .center{inset:3px 80px;gap:.2rem}.file{padding:.15rem .5rem}.file .emo{font-size:1.3rem}.file b{font-size:1.05rem}.file small{font-size:.8rem}.spy-clock{min-width:3.4rem;font-size:1.15rem}.reveal{padding:.4rem .7rem}.reveal .emo{font-size:1.6rem;display:inline}.reveal .where{font-size:1.2rem}.reveal p{margin:.1rem 0 .3rem;font-size:.9rem}.casts{font-size:.85rem}.places{grid-template-columns:repeat(3,1fr);max-height:58vh}.at-spion .typing{flex-wrap:wrap}.at-spion .typing .mv{flex:1}.at-spion .typing .form-control{flex:1 0 100%}.panel-note{font-size:.9rem}.suspect .avatar{width:26px;height:26px}.suspect{min-height:38px;font-size:.88rem}}
+@media(min-width:800px) and (min-height:600px){.at-spion .stage{--av:60px;--sw:112px}.at-spion .center{inset:14px 170px}.places{grid-template-columns:repeat(7,1fr)}}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.suspects{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}.suspect{flex:none}}
