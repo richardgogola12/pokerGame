@@ -13,6 +13,7 @@ final class Guide
         'blackjack' => ['data-cards="As Jh"', 'Celý stôl spolu proti krupiérovi, 1 až 6 hráčov'],
         'obesenec' => ['data-word="O_ES_N_C"', 'Každý má svoju šibenicu a povraz sa dá priviazať súperovi, 2 až 6 hráčov'],
         'kreslenie' => ['data-sketch="1"', 'Jeden kreslí prstom, ostatní píšu, čo to je, 2 až 8 ľudí'],
+        'zolik' => ['data-cards="Qh Kh Ah"', 'Postupky a trojice na stôl, dlhšia pokojná hra, 2 až 4 hráči'],
     ];
 
     public static function tiles(array $busy): void
@@ -34,6 +35,7 @@ final class Guide
             'blackjack' => 'Hráte proti krupiérovi, nie proti sebe. Pred každým kolom si vyberiete stávku a vyhráva ten, kto je bližšie k číslu 21.',
             'obesenec' => 'Všetci hádajú to isté slovo po písmenách, ale každý visí na vlastnej šibenici. Vyhráva ten, kto má po poslednom slove najviac bodov.',
             'kreslenie' => 'Hráči sa pri kreslení striedajú a ostatní píšu, čo na papieri vidia. Treba aspoň dvoch ľudí, boti kresliť nevedia.',
+            'zolik' => 'Vykladajte postupky a skupiny, kým sa nezbavíte všetkých kariet. Za tie, čo ostanú v ruke, sú trestné body a vyhráva ten, kto ich má najmenej.',
         ][$game] ?? '';
     }
 
@@ -121,6 +123,37 @@ final class Guide
   <p>K hre bez žetónov sa dá pridať pri ďalšej kresbe, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. Kto odíde skôr, príde o vklad.</p>
   <?php
         self::pranks('Dostane ho ten, kto skončí v hre posledný.', '');
+    }
+
+    private static function zolik(): void
+    {
+        ?>
+  <h1>Ako sa hrá žolík</h1>
+  <?php Page::gameSwitch('rules.php', 'zolik') ?>
+  <p>Hrajú 2 až 4 hráči s dvoma balíčkami po 52 kariet a so štyrmi žolíkmi. Každý dostane <?= Zolik::CARDS ?> kariet, kto začína, má o jednu viac a hneď odhadzuje. Cieľom je zbaviť sa všetkých kariet.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Potiahnite si kartu z balíčka, alebo vezmite vrchnú odhodenú. Odhodenú kartu musíte v tom istom ťahu vyložiť alebo priložiť.</li>
+    <li>Ťuknutím vyberte karty a vyložte ich. Keď už máte vyložené, môžete prikladať aj k cudzím kombináciám na stole.</li>
+    <li>Ťah ukončíte odhodením jednej karty. Dovtedy sa dá všetko vyložené vziať späť.</li>
+  </ol>
+  <h2>Čo sa vykladá</h2>
+  <dl>
+    <dt>Postupka</dt><dd>Tri a viac kariet jednej farby za sebou. Eso môže byť pred dvojkou alebo za kráľom, nie uprostred.</dd>
+    <dt>Skupina</dt><dd>Tri alebo štyri rovnaké karty, každá inej farby.</dd>
+    <dt>Čistá postupka</dt><dd>Postupka bez žolíka.</dd>
+  </dl>
+  <h2>Prvé vyloženie</h2>
+  <p>Prvýkrát musíte v jednom ťahu vyložiť aspoň <?= ZolikRules::OPEN ?> bodov a medzi kombináciami musí byť čistá postupka. Karty od dvojky po desiatku majú svoju hodnotu, J, Q a K majú 10, eso 11, v postupke pred dvojkou 1. Žolík má hodnotu karty, ktorú nahrádza.</p>
+  <h2>Žolík</h2>
+  <p>Nahradí ktorúkoľvek kartu, v kombinácii však musia byť aspoň dve skutočné. Kto už má vyložené a drží kartu, ktorú žolík na stole nahrádza, môže ich vymeniť. Žolíka potom musí v tom istom ťahu použiť.</p>
+  <h2>Koniec rozdania</h2>
+  <p>Rozdanie zatvorí ten, kto odhodí poslednú kartu. Ostatní dostanú trestné body za karty v ruke, žolík je za <?= ZolikRules::JOKER ?>. Kto predtým nič nevyložil a všetko vyloží naraz, zatvára z ruky a ostatným sa body zdvojnásobia.</p>
+  <p>Keď sa balíček minie, zamiešajú sa odhodené karty. Po poslednom rozdaní vyhráva hráč s najmenším počtom bodov a berie bank.</p>
+  <h2>Čas, pridanie a odchod</h2>
+  <p>Keď nestihnete ťah, hra za vás potiahne a odhodí. K hre bez žetónov sa dá pridať medzi rozdaniami, začnete s bodmi posledného hráča. Kto odíde počas hry o žetóny, príde o vklad.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci hry najviac trestných bodov.', '');
     }
 
     public static function pranks(string $lose, string $ruin): void

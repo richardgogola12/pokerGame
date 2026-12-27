@@ -27,7 +27,7 @@
     $inv.replaceChildren(...list.map(i => {
       const go = h('a', 'btn btn-sm btn-primary', 'Prisadnúť'), hide = h('button', 'btn btn-sm btn-outline-light', 'Skryť');
       go.href = 'table.php?t=' + encodeURIComponent(i.code);
-      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : { faraon: 'na faraóna,', sedma: 'na krížovú sedmu,', blackjack: 'na blackjack,', obesenec: 'na obesenca,', kreslenie: 'na kreslenie a hádanie,' }[i.kind] || 'k stolu'} ${i.name}`), hide, go);
+      const row = h('div', 'install-hint', icon('a-' + i.avatar, 'avatar'), h('span', 'grow', h('b', '', i.sender), ` vás pozýva ${i.kind === 'sng' ? 'na turnaj' : { faraon: 'na faraóna,', sedma: 'na krížovú sedmu,', blackjack: 'na blackjack,', obesenec: 'na obesenca,', kreslenie: 'na kreslenie a hádanie,', zolik: 'na žolíka,' }[i.kind] || 'k stolu'} ${i.name}`), hide, go);
       hide.addEventListener('click', async () => { row.remove(); try { await api('hideinvite', { id: i.id }); } catch (e) { say(e); } });
       return row;
     }));

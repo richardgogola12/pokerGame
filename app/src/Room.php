@@ -32,6 +32,13 @@ final class Room
       <?php elseif ($game === 'kreslenie'): ?>
       <div class="easel"><canvas id="canvas" width="900" height="900" role="img" aria-label="Kresba"></canvas></div>
       <div class="word" id="word" role="img"></div>
+      <?php elseif ($game === 'zolik'): ?>
+      <div class="piles">
+        <button class="zstock" id="deck" type="button" aria-label="Balíček, potiahnuť si"><span class="card-p back"></span><span class="card-p back"></span><b id="deck-count"></b></button>
+        <button class="zpile" id="pile" type="button" aria-label="Odhodené karty"></button>
+      </div>
+      <div class="melds" id="melds"></div>
+      <div class="zhand" id="hand"></div>
       <?php elseif ($game === 'sedma'): ?>
       <div class="cross" id="cross" aria-label="Štich"></div>
       <?php endif ?>
