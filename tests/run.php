@@ -523,6 +523,7 @@ require __DIR__ . '/clovece.php';
 require __DIR__ . '/futbal.php';
 require __DIR__ . '/spion.php';
 require __DIR__ . '/mesto.php';
+require __DIR__ . '/live.php';
 
 echo $fail ? "\nNeúspešné testy: $fail\n" : "\nVšetko v poriadku.\n";
 exit($fail ? 1 : 0);

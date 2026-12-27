@@ -21,6 +21,7 @@ final class Security
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: same-origin');
         header('Cross-Origin-Opener-Policy: same-origin');
+        header('Cross-Origin-Resource-Policy: same-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
         header('Cache-Control: no-store');
 
@@ -109,11 +110,6 @@ final class Security
         return (string)($_SERVER['REMOTE_ADDR'] ?? 'cli');
     }
 
-    public static function ipHash(): string
-    {
-        return self::mac('ip', self::ip());
-    }
-
     /** Vyhodí chybu, ak kľúč prekročí limit pokusov v okne. */
     public static function throttle(string $key, int $max, int $seconds, string $message = 'Priveľa pokusov. Chvíľu počkajte a skúste to znova.'): void
     {
@@ -139,7 +135,7 @@ final class Security
     {
         Db::insert('audit', [
             'user_id' => $userId, 'event' => $event, 'detail' => mb_substr($detail, 0, 255),
-            'ip_hash' => self::ipHash(), 'created_at' => time(),
+            'created_at' => time(),
         ]);
     }
 }

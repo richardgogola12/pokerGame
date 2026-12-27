@@ -97,7 +97,7 @@ const UI = (() => {
     setTimeout(() => el.remove(), 4200);
   }
 
-  async function api(action, body, params = {}) {
+  async function api(action, body, params = {}, stop = null) {
     const url = 'api.php?' + new URLSearchParams({ do: action, ...params });
     const opt = { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } };
     if (body) {
@@ -106,7 +106,8 @@ const UI = (() => {
       opt.headers['X-CSRF-Token'] = csrf;
       opt.body = JSON.stringify(body);
     }
-    if (AbortSignal.timeout) opt.signal = AbortSignal.timeout(12000);
+    if (stop) opt.signal = stop;
+    else if (AbortSignal.timeout) opt.signal = AbortSignal.timeout(12000);
     const res = await fetch(url, opt);
     let data;
     try { data = await res.json(); } catch { throw new Error('net'); }
