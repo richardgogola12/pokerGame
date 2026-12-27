@@ -5,6 +5,17 @@ defined('POKER') or exit;
 /** Spoločná hlavička a pätička stránok. */
 final class Page
 {
+    public const SITE = 'Hry s kamarátmi';
+
+    /** Názvy všetkých hier vo vete: Poker, faraón, … a žolík. */
+    public static function gamesList(): string
+    {
+        $names = array_map(static fn($g) => mb_strtolower($g), array_values(Tables::GAMES));
+        $last = array_pop($names);
+        $text = implode(', ', $names) . ' a ' . $last;
+        return mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1);
+    }
+
     public static function asset(string $path): string
     {
         return 'assets/' . $path . '?v=' . rawurlencode(VERSION);
@@ -48,47 +59,49 @@ final class Page
         header('Content-Type: text/html; charset=utf-8');
         // Na Androide by stránka cez celý displej zasahovala pod systémové tlačidlá, okraje tam nechávame na prehliadač.
         $cover = str_contains((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'Android') ? '' : ', viewport-fit=cover';
+        $table = str_starts_with($bodyClass, 'at-table');
         ?>
 <!doctype html>
 <html lang="sk" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1<?= $cover ?>">
-  <title><?= e($title) ?> | <?= Tables::GAMES[$user['game'] ?? 'poker'] ?> s kamarátmi</title>
-  <meta name="description" content="Poker, faraón, krížová sedma, blackjack a ďalšie hry o hracie žetóny. Založte stôl a pošlite kamarátom odkaz.">
-  <meta name="theme-color" content="#2a111b">
+  <title><?= e($title) ?> | <?= self::SITE ?></title>
+  <meta name="description" content="<?= e(self::gamesList()) ?>. Založte stôl a pošlite kamarátom odkaz.">
+  <meta name="theme-color" content="<?= $table ? '#2a111b' : '#1f2c78' ?>">
   <meta name="csrf" content="<?= $csrf ?>">
   <meta name="version" content="<?= e(VERSION) ?>">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Poker">
+  <meta name="apple-mobile-web-app-title" content="Hry">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="<?= self::asset('img/icon-192.png') ?>">
   <link rel="apple-touch-icon" href="<?= self::asset('img/icon-180.png') ?>">
   <link rel="stylesheet" href="<?= self::asset('vendor/bootstrap.min.css') ?>">
   <link rel="stylesheet" href="<?= self::asset('css/app.css') ?>">
+  <?php if (!$table): ?><link rel="stylesheet" href="<?= self::asset('css/site.css') ?>"><?php endif ?>
   <script src="<?= self::asset('vendor/bootstrap.bundle.min.js') ?>" defer></script>
   <script src="<?= self::asset('js/ui.js') ?>" defer></script>
 </head>
-<body class="<?= e(trim($bodyClass . ' ' . ($user ? Looks::classes($user) : ''))) ?>"<?= $user ? ' data-user="' . e($user['username']) . '"' : '' ?>>
+<body class="<?= e(trim(($table ? '' : 'site ') . $bodyClass . ' ' . ($user ? Looks::classes($user) : ''))) ?>"<?= $user ? ' data-user="' . e($user['username']) . '"' : '' ?>>
         <?php
-        if ($user && !str_starts_with($bodyClass, 'at-table')) {
+        if ($user && !$table) {
             self::nav($user, $active);
         }
     }
 
     private static function nav(array $user, string $active): void
     {
-        $links = ['lobby' => 'Stoly', 'friends' => 'Priatelia', 'history' => 'Moje hry', 'leaderboard' => 'Rebríček', 'rules' => 'Pravidlá', 'mode' => 'Zmeniť hru'];
+        $links = ['mode' => 'Všetky hry', 'lobby' => 'Stoly na ' . Tables::WHAT[$user['game']], 'friends' => 'Priatelia', 'history' => 'Moje hry', 'leaderboard' => 'Rebríček', 'rules' => 'Pravidlá'];
         if ($user['role'] === 'admin') {
             $links['admin'] = 'Správa';
         }
         $pending = Friends::pending($user['id']);
         ?>
-<nav class="navbar navbar-expand-md topbar" aria-label="Hlavná navigácia">
+<nav class="navbar navbar-expand-lg topbar" aria-label="Hlavná navigácia">
   <div class="container">
-    <a class="navbar-brand" href="lobby.php"><?= (in_array($user['game'], ['faraon', 'sedma'], true) ? self::suit($user['game'] === 'faraon' ? 'z' : 'c', 'brand-mark') : self::icon('s-s', 'brand-mark')) . ' ' . ($user['game'] === 'kreslenie' ? 'Kreslenie' : Tables::GAMES[$user['game']]) ?></a>
-    <a class="wallet order-md-3" href="profile.php" title="Môj účet">
+    <a class="navbar-brand" href="lobby.php" aria-label="Všetky hry"><img class="brand-mark" src="<?= self::asset('img/znak.svg') ?>" alt="">Hry</a>
+    <a class="wallet order-lg-3" href="profile.php" title="Môj účet">
       <?= self::avatar($user['avatar']) ?>
       <span><span class="wallet-name"><?= e($user['username']) ?></span><b data-wallet><?= chips($user['chips']) ?></b></span>
     </a>

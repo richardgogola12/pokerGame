@@ -5,24 +5,29 @@ defined('POKER') or exit;
 /** Texty o hrách: výber hry, zakladanie stola a pravidlá novších hier. */
 final class Guide
 {
-    /** Dlaždice na výbere hry: trieda a obsah obrázka, veta pod názvom. */
+    /** Škatule na výbere hry: obrázok, veta pod názvom a počet hráčov. Farba škatule je v assets/css/site.css. */
     private const TILES = [
-        'poker' => ['data-cards="Ks Qh As"', 'Texas Hold\'em o žetóny alebo turnaj, 2 až 9 hráčov'],
-        'faraon' => ['data-seven="7c Hg Dz"', 'Sedmové karty, kto prehrá kolo, má o kartu menej, 2 až 5 hráčov'],
-        'sedma' => ['data-seven="Ac 7z Tg"', 'Štyria hráči v dvojiciach, spoluhráč sedí oproti'],
-        'blackjack' => ['data-cards="As Jh"', 'Celý stôl spolu proti krupiérovi, 1 až 6 hráčov'],
-        'obesenec' => ['data-word="O_ES_N_C"', 'Každý má svoju šibenicu a povraz sa dá priviazať súperovi, 2 až 6 hráčov'],
-        'kreslenie' => ['data-sketch="1"', 'Jeden kreslí prstom, ostatní píšu, čo to je, 2 až 8 ľudí'],
-        'zolik' => ['data-cards="Qh Kh Ah"', 'Postupky a trojice na stôl, dlhšia pokojná hra, 2 až 4 hráči'],
+        'poker' => ['data-cards="Ks Qh As"', 'Texas Hold\'em o žetóny alebo turnaj', '2 až 9 hráčov'],
+        'faraon' => ['data-seven="7c Hg Dz"', 'Sedmové karty, kto prehrá kolo, má o kartu menej', '2 až 5 hráčov'],
+        'sedma' => ['data-seven="Ac 7z Tg"', 'Dvaja proti dvom, spoluhráč sedí oproti', '4 hráči'],
+        'blackjack' => ['data-cards="As Jh"', 'Celý stôl spolu proti krupiérovi', '1 až 6 hráčov'],
+        'obesenec' => ['data-word="O_ES_N_C"', 'Každý má svoju šibenicu a povraz pre súpera', '2 až 6 hráčov'],
+        'kreslenie' => ['data-sketch="1"', 'Jeden kreslí prstom, ostatní píšu, čo to je', '2 až 8 ľudí'],
+        'zolik' => ['data-cards="Qh Kh Ah"', 'Postupky a trojice, dlhšia pokojná hra', '2 až 4 hráči'],
     ];
+
+    public static function art(string $game): string
+    {
+        return '<span class="game-cards" ' . self::TILES[$game][0] . ' aria-hidden="true"></span>';
+    }
 
     public static function tiles(array $busy): void
     {
-        foreach (self::TILES as $id => [$art, $text]) {
+        foreach (self::TILES as $id => $tile) {
             $b = $busy[$id];
-            $now = $b['tables'] ? 'Otvorené stoly: ' . $b['tables'] . ($b['people'] ? ', hráči: ' . $b['people'] : '') : 'Zatiaľ bez verejného stola';
-            echo '<a class="game ' . $id . '" href="lobby.php?hra=' . $id . '"><span class="game-cards" ' . $art . ' aria-hidden="true"></span>'
-                . '<span class="game-text"><b>' . Tables::GAMES[$id] . '</b><span>' . $text . "</span><small>$now</small></span></a>";
+            echo '<a class="game ' . $id . '" href="lobby.php?hra=' . $id . '">' . self::art($id)
+                . '<span class="game-text"><b>' . Tables::GAMES[$id] . '</b><span>' . $tile[1] . '</span><small>' . ($tile[2] ?? '') . '</small></span>'
+                . ($b['tables'] ? '<span class="game-open">' . ($b['people'] ? 'Pri stoloch: ' . $b['people'] : 'Otvorené stoly: ' . $b['tables']) . '</span>' : '') . '</a>';
         }
     }
 

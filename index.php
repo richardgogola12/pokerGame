@@ -36,16 +36,17 @@ Page::head($invited ? 'Pozvánka k stolu' : 'Prihlásenie', null, '', 'landing')
 ?>
 <main class="container landing-grid">
   <section class="landing-show" aria-hidden="true">
-    <div class="demo-felt">
-      <div class="demo-hand demo-top" data-cards="Kh Kd"></div>
-      <div class="demo-board" data-cards="Ks 9h 4c Th Jh"></div>
-      <div class="demo-pot" data-chips="7685"></div>
-      <div class="demo-hand demo-bottom" data-cards="Qh Ah"></div>
+    <div class="spread">
+      <div class="spread-poker" data-cards="Ks Qh As"></div>
+      <div class="spread-seven" data-seven="7c Hg Dz"></div>
+      <div class="spread-word" data-word="HR_ME"></div>
+      <div class="spread-sketch" data-sketch="1"></div>
+      <div class="spread-chips" data-chips="7685"></div>
     </div>
   </section>
   <section class="landing-form">
-    <h1><?= $invited ? 'Kamarát vás čaká pri stole' : 'Poker a faraón s kamarátmi' ?></h1>
-    <p class="lead"><?= $invited ? '' : 'Texas Hold\'em aj sedmové karty o hracie žetóny. ' ?><?= $invited ? 'Prihláste sa a rovno si k nemu prisadnete.' : 'Založte stôl, pošlite odkaz a hrajte.' ?></p>
+    <h1><?= $invited ? 'Kamarát vás čaká pri stole' : 'Hry s kamarátmi' ?></h1>
+    <p class="lead"><?= $invited ? 'Prihláste sa a rovno si k nemu prisadnete.' : e(Page::gamesList()) . '. Založte stôl, pošlite odkaz a hrajte.' ?></p>
     <?php Page::alert($error, query('m') === 'heslo' ? 'Heslo je zmenené. Prihláste sa.' : '') ?>
     <ul class="nav nav-pills nav-fill mb-3" role="tablist">
       <li class="nav-item" role="presentation"><button class="nav-link<?= $tab === 'login' ? ' active' : '' ?>" id="t1" data-bs-toggle="pill" data-bs-target="#p1" type="button" role="tab" aria-controls="p1" aria-selected="<?= $tab === 'login' ? 'true' : 'false' ?>">Prihlásiť sa</button></li>

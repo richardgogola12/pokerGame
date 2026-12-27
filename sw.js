@@ -1,7 +1,7 @@
 /* Ukladá iba statické súbory. Stránky ani údaje hry sa do cache nikdy nedostanú. */
 'use strict';
 const CACHE = 'poker-' + new URL(self.location).searchParams.get('v');
-const OFFLINE = ['offline.html', 'assets/css/app.css', 'assets/fonts/sofia-sans-latin.woff2', 'assets/fonts/sofia-sans-latin-ext.woff2', 'assets/fonts/sofia-sans-extra-condensed-latin.woff2'];
+const OFFLINE = ['offline.html', 'assets/css/app.css', 'assets/css/site.css', 'assets/fonts/sofia-sans-latin.woff2', 'assets/fonts/sofia-sans-latin-ext.woff2', 'assets/fonts/sofia-sans-extra-condensed-latin.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(OFFLINE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch { /* prázdna správa */ }
-  e.waitUntil(self.registration.showNotification(d.title || 'Poker', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Hry s kamarátmi', {
     body: d.body || '', tag: d.tag, renotify: !!d.tag, icon: 'assets/img/icon-192.png', badge: 'assets/img/badge.png',
     vibrate: [120, 70, 120], data: { url: d.url },
   }));
