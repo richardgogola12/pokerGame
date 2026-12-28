@@ -1,0 +1,6 @@
+/* Postreh: veľké tlačidlo cez celú plochu. */
+.reflex{flex:1;width:100%;min-height:0;border:0;border-radius:1.4rem;display:grid;place-items:center;align-content:center;gap:.4rem;padding:1rem;color:#fff;background:#8c2626;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;box-shadow:inset 0 0 0 5px rgba(255,255,255,.2),0 8px 22px rgba(0,0,0,.45)}
+.reflex b{font:900 clamp(2rem,13cqw,4.6rem)/1 "Sofia Sans",sans-serif}.reflex span{font-size:1.15rem;font-weight:650}
+.reflex.go{background:#14a03c}.reflex.y{background:#c98f00}.reflex.bl{background:#1f66c4}.reflex.done{background:#3b1a27}.reflex.early{background:#5a1010}
+.at-postreh .controls{min-height:calc(66px + var(--under))}
+.times .party-table{margin:auto}.times{width:100%;display:grid;gap:.5rem;justify-items:center}

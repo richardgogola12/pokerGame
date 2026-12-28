@@ -1,0 +1,14 @@
+/* Lodičky */
+.sea-tabs{display:flex;gap:.3rem;justify-content:center;flex-wrap:wrap}.sea-tabs button{min-height:38px;padding:.15rem .8rem;border:0;border-radius:1.2rem;background:rgba(20,8,16,.55);color:var(--cream);font-weight:700;font-size:.96rem}.sea-tabs button[aria-pressed=true]{background:var(--mustard);color:var(--ink)}.sea-tabs .out{text-decoration:line-through;opacity:.55}
+.sea{--s:min(100cqw,calc(100cqh - 48px));position:relative;flex:none;display:grid;grid-template:repeat(10,1fr)/repeat(10,1fr);width:var(--s);height:var(--s);border-radius:.5rem;overflow:hidden;background:radial-gradient(circle at 30% 20%,#3c94c9,#16598f 75%);box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:manipulation}
+.sea.alone{--s:min(100cqw,100cqh)}
+.sea button{border:0;padding:0;min-width:0;min-height:0;background:none;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.28);position:relative;color:#fff;touch-action:manipulation}
+.sea.aim button:not(.shot):hover{background:rgba(255,255,255,.22)}
+.sea .miss::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(255,255,255,.75)}
+.sea .hit::after{content:"";position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle,#ffd257 18%,#e8452a 50%,rgba(140,20,10,.85) 72%)}
+.sea .last{box-shadow:inset 0 0 0 3px var(--mustard)}
+.boat{position:relative;margin:9%;border-radius:40%;background:linear-gradient(160deg,#cfd4da,#7d8791);box-shadow:inset 0 0 0 2px #49525c,0 2px 5px rgba(0,0,0,.45);pointer-events:none;z-index:1;border-radius:999px;margin:3px}.boat.sunk{background:linear-gradient(160deg,#7a3a35,#3f1a18);box-shadow:inset 0 0 0 2px #2a0f0d}.boat.on{box-shadow:inset 0 0 0 3px var(--mustard),0 0 12px 3px rgba(244,183,49,.8)}
+.sea .hit,.sea .miss{z-index:2}
+.fleet{display:flex;gap:.45rem;justify-content:center;flex-wrap:wrap}
+.at-lodicky .controls{min-height:calc(74px + var(--under))}
+.at-lodicky.placing .controls{min-height:calc(130px + var(--under))}

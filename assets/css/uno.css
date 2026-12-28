@@ -1,0 +1,20 @@
+/* Posledná karta: jednofarebné karty s veľkým znakom, farba na rade svieti okolo kôpky. */
+.uc{--c:#777;display:inline-grid;place-items:center;position:relative;width:var(--uw,56px);height:calc(var(--uw,56px)*1.48);border:0;border-radius:calc(var(--uw,56px)*.13);padding:0;background:linear-gradient(155deg,rgba(255,255,255,.28),transparent 42%,rgba(0,0,0,.16)),var(--c);box-shadow:inset 0 0 0 calc(var(--uw,56px)*.055) #fff,0 2px 5px rgba(0,0,0,.45);color:#fff;font:900 calc(var(--uw,56px)*.72)/1 "Sofia Sans",sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.28);user-select:none;-webkit-user-select:none}
+.uc small{position:absolute;left:11%;top:8%;font-size:.3em;font-weight:800;line-height:1}
+.uc.r{--c:#d5322d}.uc.y{--c:#e2a400}.uc.g{--c:#2c8f3e}.uc.b{--c:#1f66c4}.uc.w{--c:#221c26}
+.uc.word{font-size:calc(var(--uw,56px)*.36)}.uc.w::before{content:"";position:absolute;left:18%;right:18%;top:20%;bottom:20%;border-radius:10%;background:conic-gradient(#d5322d 25%,#1f66c4 0 50%,#2c8f3e 0 75%,#e2a400 0);opacity:.95}.uc.w>span{position:relative;font-size:1.15em;text-shadow:0 0 6px #000,0 2px 0 #000}
+.uc.zero span{text-decoration:underline;text-decoration-thickness:.09em;text-underline-offset:.08em}
+.uno-mid{display:flex;align-items:center;justify-content:center;gap:clamp(1rem,8cqw,2.6rem)}
+.uno-pile{position:relative;--uw:min(26cqw,30cqh,128px);width:var(--uw);height:calc(var(--uw)*1.48);border-radius:16%;transition:box-shadow .3s}
+.uno-pile .uc{position:absolute;inset:0}.uno-pile .uc:nth-last-child(2){rotate:-9deg}.uno-pile .uc:nth-last-child(3){rotate:7deg}
+.uno-pile.r{box-shadow:0 0 0 7px #d5322d,0 0 34px 10px #d5322d}.uno-pile.y{box-shadow:0 0 0 7px #e2a400,0 0 34px 10px #e2a400}.uno-pile.g{box-shadow:0 0 0 7px #3fae54,0 0 34px 10px #3fae54}.uno-pile.b{box-shadow:0 0 0 7px #3f86e6,0 0 34px 10px #3f86e6}
+.uno-deck{--uw:min(18cqw,22cqh,84px);position:relative;border:0;background:none;padding:0;color:var(--cream);touch-action:manipulation}.uno-deck .uc{--c:#5b1f2c;box-shadow:inset 0 0 0 3px #f1d9a0,3px 3px 0 #3d1420,6px 6px 0 #2c0e17}.uno-deck b{display:block;margin-top:.5rem;font-size:.95rem;font-weight:700}
+.uno-info{display:flex;gap:.5rem;align-items:center;min-height:2rem}.uno-info b{padding:.25rem .8rem;border-radius:1rem;background:rgba(20,8,16,.6);color:var(--cream);font-size:1rem}.uno-info b.hot{background:#b3201a}
+.uno-hand .uc{--uw:54px;margin-left:var(--lap,-8px);cursor:pointer;transition:translate .14s;touch-action:manipulation}.uno-hand .uc:first-child{margin-left:0}
+.uno-hand .uc.can{translate:0 -8px}.uno-hand.on .uc:not(.can){filter:brightness(.55) saturate(.7)}
+.colors{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem}.colors button{min-height:64px;border:0;border-radius:.8rem;color:#fff;font-weight:800;font-size:1.05rem;box-shadow:inset 0 0 0 3px rgba(255,255,255,.75)}
+.colors .r{background:#d5322d}.colors .y{background:#c98f00}.colors .g{background:#2c8f3e}.colors .b{background:#1f66c4}
+.at-uno .controls{min-height:calc(190px + var(--under))}
+.at-uno .seat .badge-emo,.at-prezident .seat .badge-emo{right:-12px}
+.cardcount{position:absolute;right:-11px;top:-4px;z-index:4;min-width:1.35rem;padding:0 .25rem;border-radius:.3rem;background:#fff;color:#2a111b;font:800 .95rem/1.35rem var(--cond);text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.6)}.cardcount.one{background:#e8302a;color:#fff}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.uno-hand .uc{--uw:40px;margin:0 2px 4px 0!important}.at-uno .controls{min-height:0}.colors{grid-template-columns:1fr 1fr}.colors button{min-height:48px}}

@@ -1,0 +1,9 @@
+/* Piškvorky */
+.gomoku{--s:min(100cqw,100cqh);position:relative;width:var(--s);height:var(--s);border-radius:.5rem;background-color:#f7efdc;background-image:linear-gradient(#b9c9d8 1px,transparent 1px),linear-gradient(90deg,#b9c9d8 1px,transparent 1px);background-size:calc(var(--s)/15) calc(var(--s)/15);box-shadow:inset 0 0 0 1px #b9c9d8,0 6px 18px rgba(0,0,0,.4);touch-action:manipulation;cursor:pointer}
+.gomoku svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.gomoku path,.gomoku circle{fill:none;stroke-width:.13;stroke-linecap:round;stroke-linejoin:round}
+.gomoku .m0{stroke:#c42f2a}.gomoku .m1{stroke:#1f5fb8}.gomoku .m2{stroke:#23803a}.gomoku .m3{stroke:#8a3fa8}
+.gomoku .ghost{opacity:.55;stroke-dasharray:.16 .16}.gomoku .cellmark{fill:rgba(244,183,49,.42);stroke:none}.gomoku .aim{fill:none;stroke:#f4b731;stroke-width:.1}
+.gomoku .strike{stroke:#e39b00;stroke-width:.2;opacity:.9}
+.mark-badge{position:absolute;right:-11px;top:-4px;z-index:4;width:20px;height:20px;border-radius:5px;background:#f7efdc;box-shadow:0 1px 3px rgba(0,0,0,.6)}.mark-badge svg{width:100%;height:100%;display:block}.mark-badge path,.mark-badge circle{fill:none;stroke-width:.16;stroke-linecap:round;stroke-linejoin:round}.mark-badge .m0{stroke:#c42f2a}.mark-badge .m1{stroke:#1f5fb8}.mark-badge .m2{stroke:#23803a}.mark-badge .m3{stroke:#8a3fa8}
+.at-piskvorky .controls{min-height:calc(74px + var(--under))}

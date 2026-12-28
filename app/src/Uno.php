@@ -322,7 +322,7 @@ final class Uno
 
     private function badge(int $no): array
     {
-        return ['cards' => count($this->g['hands'][$no] ?? []), 'one' => in_array($no, $this->g['said'], true)];
+        return ['held' => count($this->g['hands'][$no] ?? []), 'one' => in_array($no, $this->g['said'], true)];
     }
 
     private function show(?int $me): array

@@ -1,0 +1,10 @@
+/* Kocky: päť kociek a výsledková listina. */
+.dice5{display:flex;justify-content:center;gap:clamp(.4rem,2.4cqw,1rem);min-height:clamp(46px,13cqh,72px)}.dice5 button{border:0;background:none;padding:0;border-radius:22%;touch-action:manipulation}
+.dice5 .ldie{--k:clamp(42px,min(14cqw,13cqh),70px)}.dice5 .kept .ldie{box-shadow:0 0 0 4px var(--mustard),0 3px 0 #a8957b;translate:0 -5px}.dice5 .blank .ldie{opacity:.35}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:.25rem .4rem;width:min(100%,33rem)}
+.score button,.score .sum{display:flex;align-items:center;gap:.3rem;min-height:min(44px,calc((100cqh - 92px)/7 - 4px));padding:0 .55rem;border:0;border-radius:.45rem;background:#fdf3e2;color:#2a111b;font-size:.98rem;font-weight:600;text-align:left;line-height:1;touch-action:manipulation}
+.score button span,.score .sum span{flex:1;min-width:0}.score b{font:800 1.2rem/1 var(--cond);min-width:1.5em;text-align:right}
+.score button.done{background:rgba(253,243,226,.55)}.score button.can{background:#fff;box-shadow:inset 0 0 0 2px var(--mustard)}.score button.can b{color:#a35b00}.score button.zero b{color:#b04a3a}.score button.armed{background:var(--mustard)}.score button.new{box-shadow:inset 0 0 0 3px #2c8f3e}.score .sum{background:rgba(20,8,16,.55);color:var(--cream)}
+.score-who{margin:0;color:var(--cream);font-weight:700}
+@container (max-height:330px){.score{gap:.12rem .3rem}.score button,.score .sum{font-size:.86rem}.score b{font-size:1rem}.score-who{display:none}.dice5{min-height:44px}.score button,.score .sum{min-height:calc((100cqh - 58px)/7 - 3px)}}
+.at-kocky .controls{min-height:calc(86px + var(--under))}

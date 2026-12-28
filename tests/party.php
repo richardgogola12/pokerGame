@@ -496,7 +496,7 @@ foreach (Tables::PARTY as $kind) {
             $trouble = get_class($x) . ' ' . $x->getMessage() . ' ' . basename($x->getFile()) . ':' . $x->getLine();
         }
         $c::close($t);
-        $sum = partyChips($u) - (int)Db::value("SELECT COALESCE(SUM(amount),0) FROM poker_game_ledger WHERE kind='level' AND user_id IN (" . implode(',', $u) . ')');
+        $sum = partyChips($u) - (int)Db::value("SELECT COALESCE(SUM(amount),0) FROM poker_game_transactions WHERE kind='level' AND user_id IN (" . implode(',', $u) . ')');
         if ($sum !== 10000 * count($u) && $try % 2) {
             $trouble = "žetóny $sum";
         } elseif ($sum > 10000 * count($u)) {

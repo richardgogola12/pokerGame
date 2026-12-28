@@ -1,0 +1,9 @@
+/* Pexeso */
+.pex{--g:clamp(3px,1cqw,8px);display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:var(--g);width:min(100cqw,calc(100cqh*var(--cols)/var(--rows)));aspect-ratio:var(--cols)/var(--rows)}
+.pex button{position:relative;border:0;padding:0;background:none;perspective:500px;touch-action:manipulation;min-width:0;min-height:0}
+.pex .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .32s}.pex .up .flip{transform:rotateY(180deg)}
+.pex .flip>*{position:absolute;inset:0;border-radius:16%;display:grid;place-items:center;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.pex .bk{background:repeating-linear-gradient(45deg,#8f2a4a 0 6px,#a5365a 6px 12px);box-shadow:inset 0 0 0 2px #f1d9a0,0 2px 4px rgba(0,0,0,.4)}.pex .fr{background:#fffaf0;transform:rotateY(180deg);font-size:calc(min(100cqw/var(--cols),100cqh/var(--rows))*.6);line-height:1;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.pex .won .fr{background:#cfe9dd;opacity:.62}.pex .won.me .fr{background:#ffe19a}.pex .live .bk:hover{filter:brightness(1.15)}
+.at-pexeso .controls{min-height:calc(74px + var(--under))}
+@media(prefers-reduced-motion:reduce){.pex .flip{transition:none}}

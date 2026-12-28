@@ -5,14 +5,18 @@ const Party = (() => {
   const { play, calm, stage } = Stage;
   const $ = id => document.getElementById(id);
   const flat = matchMedia('(orientation:landscape) and (min-width:500px)');
-  let S = null, G = null, logged = 0, game = 0, drawn = '', panel = '', drafts = {}, draftFor = 0, field = null;
+  let S = null, G = null, logged = 0, game = 0, drawn = '', panel = '', drafts = {}, draftFor = 0, field = null, O = null;
 
   const seat = no => S.seats.find(s => s.no === no), name = no => seat(no)?.name || 'Hráč';
   const me = () => S.me.seat, mine = () => !!S.hand && S.hand.turn === S.me.seat && !!S.legal;
   const others = () => S.seats.filter(s => s.inHand && s.no !== S.me.seat);
   const act = (action, more = {}) => G.send('act', { action, hand: S.hand.id, seq: S.hand.seq, ...more });
+  /** Príkaz, ktorý platí celé kolo, aj keď sa medzitým zmenil ťah. */
+  const quick = (action, more = {}) => act(action, { seq: null, ...more });
   /** Prekreslí ovládanie, napríklad po otvorení podponuky. */
   const redraw = (p = panel) => { panel = p; drawn = ''; G.redraw(); };
+  /** Prekreslí plochu a hlásenie po zmene, ktorá sa stala iba v prehliadači. */
+  const repaint = () => { if (S && S.hand && O) { O.board($('party'), S, null, false); if (!S.hand.result) $('message').textContent = O.message(S); } };
   /** Skloňovanie pri číslach: plural(3, 'bod', 'body', 'bodov'). */
   const plural = (n, one, few, many) => `${num(n)} ${n === 1 ? one : n > 1 && n < 5 ? few : many}`;
   const points = n => plural(n, 'bod', 'body', 'bodov');
@@ -64,6 +68,7 @@ const Party = (() => {
   function game_(o) {
     Object.assign(Stage.SOUND, o.sounds || {});
     const box = $('party');
+    O = o;
     G = {
       id: o.id, name: o.name, what: o.what, botless: !!o.botless, squeeze: !!o.squeeze, croupier: true, waiting: 'Prisadnete si hneď po skončení tejto hry.', send: null, redraw: null,
       spot(turn) {
@@ -83,7 +88,7 @@ const Party = (() => {
       draw(old, n, { moving, sounds }) {
         $('pots').replaceChildren();
         box.classList.toggle('empty', !n.hand);
-        if (n.hand) o.board(box, S, moving ? old : null, moving); else box.replaceChildren();
+        if (n.hand) o.board(box, S, moving ? old : null, moving); else { box.replaceChildren(); box.dataset.k = ''; }
         const m = $('message'), r = n.hand && n.hand.result;
         const t = !n.hand ? (n.me.seat ? `Hra sa začne, keď ${{ 2: 'budú pri stole aspoň dvaja', 3: 'budú pri stole aspoň traja', 4: 'budú pri stole aspoň štyria' }[o.min || 2]}.` : 'Vyberte si voľné miesto pri stole.')
           : r ? (r.cancelled ? 'Hra sa zrušila.' : `${r.win.length > 1 ? 'Vyhrávajú' : 'Vyhráva'} ${r.win.map(name).join(' a ')}.`) : o.message(S);
@@ -165,7 +170,18 @@ const Party = (() => {
   const pop = (el, delay = 0) => { if (!calm.matches && el) el.animate([{ scale: .6, opacity: 0 }, { scale: 1.08, opacity: 1, offset: .7 }, { scale: 1 }], { duration: 260, delay, fill: 'backwards' }); };
   /** Zatrasie prvkom a zavibruje, keď niečo nejde. */
   function no(el, text) { if (text) toast(text, true); if (el && !calm.matches) el.animate([{ translate: '0' }, { translate: '-7px' }, { translate: '6px' }, { translate: '-3px' }, { translate: '0' }], { duration: 240 }); }
+  /** Karty v ruke: pri veľkom počte idú do dvoch radov, aby sa dali pohodlne ťuknúť. */
+  function fan(cls, w, cards) {
+    const n = cards.length, wide = Math.min(innerWidth - 28, 700), rows = !flat.matches && n * w * .72 > wide ? 2 : 1, per = Math.ceil(n / rows);
+    const lap = per > 1 ? Math.min(4, Math.max(w * -.62, (wide - w * per) / (per - 1) - .5)) : 0;
+    const line = list => { const r = h('div', `handrow ${cls}` + (w * per + lap * (per - 1) > wide + 2 ? ' many' : ''), ...list); r.style.setProperty('--lap', lap + 'px'); return r; };
+    return rows === 1 ? line(cards) : h('div', 'hands', line(cards.slice(0, per)), line(cards.slice(per)));
+  }
+  /** Hracia kocka. */
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const die = v => { const d = h('span', 'ldie', ...Array.from({ length: 9 }, (_, i) => h('i', (PIPS[v] || []).includes(i) ? 'on' : ''))); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `Kocka ${v || ''}`); return d; };
+  Object.assign(Stage.SOUND, { dice: () => { for (let i = 0; i < 6; i++) Stage.noise(i * .07 + Math.random() * .03, .04, 1500 + Math.random() * 1500, .5); Stage.noise(.5, .06, 700, .8); }, good: () => [784, 1175].forEach((f, i) => Stage.tone(f, i * .08, .16, .12, 'triangle')), bad: () => [240, 180].forEach((f, i) => Stage.tone(f, i * .12, .18, .1, 'square')) });
   /** Poradie hráčov podľa bodov. */
   const table = (gain = null) => h('ol', 'party-table', ...S.seats.filter(s => s.inHand).sort((a, b) => b.pts - a.pts).map(s => h('li', s.no === me() ? 'me' : '', UI.icon('a-' + s.avatar, 'avatar'), h('span', '', s.name), gain ? h('i', gain[s.no] > 0 ? 'plus' : '', gain[s.no] > 0 ? '+' + num(gain[s.no]) : gain[s.no] < 0 ? '−' + num(-gain[s.no]) : '') : null, h('b', '', num(s.pts)))));
-  return { game: game_, button, row, note, people, entry, writer, once, pop, no, table, act, redraw, seat, name, me, mine, others, plural, points, flat, get S() { return S; }, get panel() { return panel; }, draft: (id, v) => { if (v !== undefined) drafts[id] = v; return drafts[id] || ''; } };
+  return { game: game_, button, row, note, people, entry, writer, once, pop, no, fan, die, table, act, quick, redraw, repaint, seat, name, me, mine, others, plural, points, flat, get S() { return S; }, get panel() { return panel; }, draft: (id, v) => { if (v !== undefined) drafts[id] = v; return drafts[id] || ''; } };
 })();

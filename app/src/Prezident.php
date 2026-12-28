@@ -315,7 +315,7 @@ final class Prezident
     {
         $g = $this->g;
         $place = array_search($no, $g['order'], true);
-        return ['cards' => count($g['hands'][$no] ?? []), 'pass' => in_array($no, $g['out'], true), 'place' => $place === false ? null : $place + 1, 'role' => $g['roles'][$no] ?? null];
+        return ['held' => count($g['hands'][$no] ?? []), 'pass' => in_array($no, $g['out'], true), 'place' => $place === false ? null : $place + 1, 'role' => $g['roles'][$no] ?? null];
     }
 
     private function show(?int $me): array
