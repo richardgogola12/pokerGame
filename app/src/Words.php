@@ -62,6 +62,14 @@ final class Words
         return mb_strlen($word) <= $max && mb_strlen(self::plain($word)) === mb_strlen($word) && $letters >= 3 && preg_match('/^[A-Z ]+$/', self::plain($word)) ? $word : null;
     }
 
+    /** Či je v nápovede priamo hádané slovo alebo niektoré z jeho slov. */
+    public static function reveals(string $hint, string $word): bool
+    {
+        $parts = static fn($s) => array_filter(preg_split('/[^A-Z]+/', self::plain($s)), static fn($w) => strlen($w) > 2);
+        $whole = str_replace(' ', '', self::plain($word));
+        return array_intersect($parts($hint), $parts($word)) || (strlen($whole) > 4 && str_contains((string)preg_replace('/[^A-Z]/', '', self::plain($hint)), $whole));
+    }
+
     /** Rovnaké slovo bez ohľadu na diakritiku, veľkosť písmen a medzery. */
     public static function same(string $a, string $b): bool
     {

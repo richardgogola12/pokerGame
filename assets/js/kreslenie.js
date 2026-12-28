@@ -39,11 +39,12 @@
     }
     ctx.stroke();
   }
-  function tail(l) { const p = l.p, n = p.length; if (n < 4) return; ctx.beginPath(); ctx.moveTo((p[n - 4] + p[n - 2]) / 2 * K, (p[n - 3] + p[n - 1]) / 2 * K); ctx.lineTo(p[n - 2] * K, p[n - 1] * K); ctx.stroke(); }
-  function repaint() { ctx.clearRect(0, 0, SIZE, SIZE); for (const l of lines) { stroke(l); tail(l); } }
+  /** Koniec ťahu: posledný polúsek až po miesto, kde sa prst zdvihol. */
+  function tail(l) { const p = l.p, n = p.length; if (n < 4) return; l.closed = true; ctx.beginPath(); ctx.moveTo((p[n - 4] + p[n - 2]) / 2 * K, (p[n - 3] + p[n - 1]) / 2 * K); ctx.lineTo(p[n - 2] * K, p[n - 1] * K); ctx.stroke(); }
+  function repaint(goes) { ctx.clearRect(0, 0, SIZE, SIZE); lines.forEach((l, i) => { if (l.p.length) stroke(l); if (!goes || i < lines.length - 1) tail(l); }); }
   /** Jeden príkaz zo servera alebo z vlastného ťahu, body pribúdajú po jednom. */
-  function begin(c, w) { lines.push({ c, w, p: [] }); }
-  function point(x, y) { const l = lines[lines.length - 1]; if (!l) return; l.p.push(x, y); stroke(l, l.p.length - 2); }
+  function begin(c, w) { const l = lines[lines.length - 1]; if (l && !l.closed) tail(l); lines.push({ c, w, p: [] }); }
+  function point(x, y) { const l = lines[lines.length - 1]; if (!l) return; if (l.closed) { l.closed = false; repaint(true); } l.p.push(x, y); stroke(l, l.p.length - 2); }
   function undo() { const l = lines.pop(); if (l) repaint(); }
   function wipe() { lines = []; ctx.clearRect(0, 0, SIZE, SIZE); }
 
@@ -62,11 +63,11 @@
     if (now || calm.matches || document.hidden) { queue.forEach(f => f()); queue = []; repaint(); return; }
     if (!ticking && queue.length) { ticking = true; requestAnimationFrame(tick); }
   }
-  let share = 1;
+  let share = 1, rest = 0;
   function tick() {
     share = Math.max(share * .9, queue.length / 34);
     for (const f of queue.splice(0, Math.max(1, Math.ceil(share)))) f();
-    if (queue.length) requestAnimationFrame(tick); else { ticking = false; share = 1; }
+    if (queue.length) requestAnimationFrame(tick); else { ticking = false; share = 1; clearTimeout(rest); rest = setTimeout(() => { const l = lines[lines.length - 1]; if (!ticking && l && !l.closed) tail(l); }, 450); }
   }
   function newSheet(id, empty) {
     sheet = id; last = 0; loaded = empty; queue = []; out = []; open = null; wipe();
@@ -88,13 +89,22 @@
     while (out.length && data.length + out[0].length < 5000) data += ';' + out.shift();
     sending = true;
     const id = sheet;
-    api('ink', { t: code, hand: id, data }).catch(e => { if (id === sheet && drawing()) say(e); }).finally(() => { sending = false; if (id === sheet && out.length) flush(); });
+    const post = left => api('ink', { t: code, hand: id, data }).catch(e => {
+      // Výpadok siete na chvíľu nesmie z kresby vynechať kus čiary.
+      if (!e.game && left && id === sheet) return new Promise(r => setTimeout(r, 700)).then(() => post(left - 1));
+      if (id === sheet && drawing()) say(e);
+    });
+    post(4).finally(() => { sending = false; if (id === sheet && out.length) flush(); });
   }
   const soon = () => { if (!late) late = setTimeout(flush, 280); };
   canvas.addEventListener('pointerdown', e => {
-    if (!drawing() || open || (e.pointerType === 'mouse' && e.button)) return;
+    if (!drawing() || !loaded || (e.pointerType === 'mouse' && e.button)) return;
+    if (open) {
+      if (!e.isPrimary) return;   // druhý prst alebo dlaň
+      end();                       // koniec predošlého ťahu sa stratil, napríklad pri hovore
+    }
     e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* ťah funguje aj bez toho */ }
     const p = at(e);
     open = { id: e.pointerId, c: color, w: width, fresh: [...p], sent: false, last: p };
     begin(color, width); point(...p);
@@ -102,7 +112,8 @@
   });
   canvas.addEventListener('pointermove', e => {
     if (!open || e.pointerId !== open.id) return;
-    for (const x of e.getCoalescedEvents ? e.getCoalescedEvents() : [e]) {
+    const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    for (const x of all.length ? all : [e]) {
       const p = at(x);
       if (Math.hypot(p[0] - open.last[0], p[1] - open.last[1]) < 5) continue;
       open.last = p; open.fresh.push(...p); point(...p);
@@ -110,9 +121,16 @@
     }
     if (open.fresh.length) soon();
   });
-  const lift = e => { if (!open || e.pointerId !== open.id) return; const l = lines[lines.length - 1]; if (l) tail(l); flush(); open = null; };
+  function end() { const l = lines[lines.length - 1]; if (l) tail(l); flush(); open = null; }
+  const lift = e => { if (open && e.pointerId === open.id) end(); };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
+  canvas.addEventListener('lostpointercapture', lift);
+  // Safari pri podržaní prsta ukazuje lupu, pri okraji sa vracia na predošlú stránku a dvoma prstami zväčšuje. Pri kreslení nič z toho.
+  for (const t of ['touchstart', 'touchmove']) canvas.addEventListener(t, e => { if (drawing() && e.cancelable) e.preventDefault(); }, { passive: false });
+  addEventListener('gesturestart', e => { if (drawing()) e.preventDefault(); }, { passive: false });
+  // Na pozadí môže telefón obsah plátna zahodiť.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (open) end(); } else repaint(); });
   function order(cmd, run) { if (open) return; run(); out.push(cmd); soon(); }
 
   function tools(button) {
@@ -197,7 +215,7 @@
   /* ------------------------------------------------------------ hádanie */
   function guessBox() {
     const box = h('form', 'typing'), i = h('input', 'form-control'), b = h('button', 'mv r', 'Hádať');
-    i.maxLength = 40; i.autocomplete = 'off'; i.placeholder = 'Čo to je?'; i.setAttribute('aria-label', 'Váš tip'); i.enterKeyHint = 'send'; i.spellcheck = false; i.value = draft;
+    i.maxLength = 40; i.autocomplete = 'off'; i.setAttribute('autocorrect', 'off'); i.placeholder = 'Čo to je?'; i.setAttribute('aria-label', 'Váš tip'); i.enterKeyHint = 'send'; i.spellcheck = false; i.value = draft;
     i.addEventListener('input', () => { draft = i.value; });
     box.append(i, b);
     let busy = false;
@@ -241,7 +259,7 @@
       const left = Math.ceil(n / 2), side = turn < left, i = side ? turn : turn - left, k = side ? left : n - left, rows = Math.max(k, 3);
       return { slot, p: [side ? 8 : 92, (i + .5) / rows * (stage.clientHeight < 400 ? 82 : 88) + 3, side ? 20 : 80, 50] };
     },
-    query: () => S && S.hand && ['draw', 'show', 'done'].includes(S.hand.stage) && !(drawing() && loaded) ? { ink: last, hand: sheet } : {},
+    query: () => S && S.hand && ['draw', 'show', 'done'].includes(S.hand.stage) && !(drawing() && loaded) ? { ink: last, hand: sheet, ...(loaded ? {} : { w: 0 }) } : {},
     pace: () => S.hand.stage === 'draw' ? (drawing() ? 1000 : 600) : 900,
     data(d) {
       if (!d.ink || d.ink.hand !== sheet) return;
@@ -255,7 +273,7 @@
       S = n;
       Room.clock(n.hand);
       const id = n.hand ? n.hand.id : 0;
-      if (id !== sheet) newSheet(id, !!old && !!n.hand && n.hand.stage === 'pick');
+      if (id !== sheet) newSheet(id, !!n.hand && n.hand.stage === 'pick'); // pri výbere slova je papier určite prázdny
     },
     draw(old, n, { moving, sounds }) {
       $('pots').replaceChildren();

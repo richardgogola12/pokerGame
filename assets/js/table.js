@@ -16,21 +16,32 @@
   const view = window.visualViewport;
   function fit() {
     const typing = document.activeElement && document.activeElement.matches('input:not([type=range]):not([type=checkbox]),textarea');
+    // Safari pri písaní posúva celú stránku, stôl sa preto posunie do časti, ktorú naozaj vidno.
     const keep = typing && game && game.squeeze && document.activeElement.closest('.typing');
     if (typing && !keep) return; // otvorená klávesnica
     const seen = Math.round(view.height * view.scale);
     // Pri kreslení sa plátno zmenší, aby bolo pri písaní vidno celé.
     document.body.classList.toggle('squeezed', !!keep && seen < window.screen.height * .72);
-    if (keep) { window.scrollTo(0, 0); document.body.style.height = seen + 'px'; return; }
+    if (keep) { window.scrollTo(0, 0); document.body.style.height = seen + 'px'; slide(); return; }
+    if (window.scrollY) window.scrollTo(0, 0);
+    document.body.style.top = '';
     document.body.style.height = seen < window.innerHeight + 1 && seen > 200 ? seen + 'px' : '';
   }
+  function slide() { document.body.style.top = view.offsetTop > 1 ? Math.round(view.offsetTop) + 'px' : ''; }
   if (view) {
     view.addEventListener('resize', fit);
+    view.addEventListener('scroll', () => { if (document.body.classList.contains('squeezed')) slide(); });
     addEventListener('resize', fit);
     addEventListener('focusin', () => setTimeout(fit, 300));
     addEventListener('focusout', () => setTimeout(fit, 300));
     fit();
   }
+
+  // Ťuknutie na tlačidlo pri políčku nesmie zavrieť klávesnicu, Safari by ju potom samo neotvorilo.
+  addEventListener('mousedown', e => {
+    const b = e.target.closest('.typing button'), on = document.activeElement;
+    if (b && on && on.matches('input') && b.closest('.typing').contains(on)) e.preventDefault();
+  });
 
   let lock = null;
   async function keepAwake() {

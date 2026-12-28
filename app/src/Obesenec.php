@@ -22,7 +22,8 @@ final class Obesenec
     public const SETTER = 3;               // body za obeseného pre toho, kto slovo vymyslel
     private const LOG = 60;
     public const MAX_MISSED = 2;
-    public const SET_TIME = 45000;
+    public const SET_TIME = 60000;
+    public const HINT = 60;                // najdlhšia nápoveda k vlastnému slovu
     private const CUT_TIME = 12000;
 
     private const LINES = [
@@ -119,7 +120,7 @@ final class Obesenec
     {
         $g = &$this->g;
         $zero = array_fill_keys(array_keys($g['players']), 0);
-        $g = ['gain' => $zero, 'parts' => $zero, 'dead' => [], 'cat' => '', 'word' => '', 'used' => [], 'streak' => 0, 'shown' => null, 'turn' => null, 'setter' => null] + $g;
+        $g = ['gain' => $zero, 'parts' => $zero, 'dead' => [], 'cat' => '', 'hint' => '', 'word' => '', 'used' => [], 'streak' => 0, 'shown' => null, 'turn' => null, 'setter' => null] + $g;
         $this->prankDeal();
         $this->changed = true;
         // Zmena nastavení platí až od ďalšej hry. Hry začaté pred verziou 2.8.0 kľúč own ešte nemajú.
@@ -138,15 +139,16 @@ final class Obesenec
     }
 
     /** @param string|null $word slovo od hráča, inak ho vyberie hra */
-    private function setWord(?string $word): void
+    private function setWord(?string $word, string $hint = ''): void
     {
         $g = &$this->g;
+        $g['hint'] = $hint;
         [$g['cat'], $g['word']] = $word === null ? Words::pick($g['words']) : ['Slovo od hráča ' . $this->seats[$g['setter']]['username'], $word];
         if ($word === null && $g['setter'] !== null && !$this->seats[$g['setter']]['is_bot']) {
             $this->mark($g['setter']);
         }
         $g['words'][] = $g['word'];
-        $this->log(0, 'word', ['cat' => $g['cat']]);
+        $this->log(0, 'word', ['cat' => $g['cat']] + ($hint === '' ? [] : ['hint' => $hint]));
         $this->r['stage'] = 'play';
         $g['turn'] = null;
         $this->pass($g['setter'] ?? $g['first'] - 1, 1200);
@@ -471,7 +473,11 @@ final class Obesenec
             if (in_array($word, $this->g['words'], true)) {
                 throw new GameError('Toto slovo už v hre bolo.');
             }
-            $this->setWord($word);
+            $hint = mb_substr(trim((string)preg_replace('/[\p{C}\s]+/u', ' ', is_string($in['hint'] ?? null) ? $in['hint'] : '')), 0, self::HINT);
+            if (Words::reveals($hint, $word)) {
+                throw new GameError('Nápoveda nesmie prezradiť samotné slovo.');
+            }
+            $this->setWord($word, $hint);
         } elseif ($what === 'letter') {
             if (!preg_match('/^[A-Z]$/', $text) || isset($this->g['used'][$text])) {
                 throw new GameError('Toto písmeno už bolo.');
@@ -517,7 +523,7 @@ final class Obesenec
                 }
             }
             $hand = [
-                'id' => $this->handId(), 'no' => $r['round_no'], 'stage' => $r['stage'], 'word' => $mask, 'cat' => $g['cat'], 'used' => (object)$g['used'], 'round' => $g['round'], 'of' => $g['total'],
+                'id' => $this->handId(), 'no' => $r['round_no'], 'stage' => $r['stage'], 'word' => $mask, 'cat' => $g['cat'], 'hint' => $g['hint'] ?? '', 'used' => (object)$g['used'], 'round' => $g['round'], 'of' => $g['total'],
                 'turn' => $turn, 'seq' => $g['seq'], 'streak' => $g['streak'], 'pot' => $r['pot'], 'setter' => $g['setter'],
                 'left' => $turn !== null && !($this->seats[$turn]['is_bot'] ?? true) ? max(0, $r['act_at'] - $this->now) : null,
                 'span' => ['set' => self::SET_TIME, 'cut' => self::CUT_TIME][$r['stage']] ?? $this->t['turn_time'] * 1000,

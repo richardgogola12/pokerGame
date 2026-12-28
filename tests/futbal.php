@@ -60,10 +60,12 @@ $left = Futbal::run($t, function (Futbal $e): int {
 $e = Futbal::run($t, fn($e) => $e);
 ok($left >= Futbal::GRACE - 50 && $left < Futbal::GRACE + 500, 'kto bombu chytí na poslednú chvíľu, má ešte čas');
 ok($e->g['lives'][3] === 2 && $e->g['turn'] === 1, 'dlhé slovo vráti život');
-$view = json_encode(Futbal::view($t, Db::one('SELECT * FROM poker_game_users WHERE id=?', [$u[1]]), 0));
-ok(!str_contains($view, 'bomb"') && !str_contains($view, 'act_at') && !str_contains($view, '"lit":') && str_contains($view, '"left":null'), 'prehliadač nevie, kedy bomba vybuchne');
+$view = array_map(fn($no) => Futbal::view($t, Db::one('SELECT * FROM poker_game_users WHERE id=?', [$u[$no]]), 0)['hand'], [1, 2]);
+$real = $e->g['bomb'] - (int)(microtime(true) * 1000);
+ok(abs($view[0]['left'] - $real) < 300 && abs($view[1]['left'] - $real) < 300 && $view[0]['span'] > 0, 'všetci vidia, koľko ešte bude bomba tikať');
 $e = $fuBoom($t);
 ok($e->g['lives'][1] === 2 && $e->r['stage'] === 'boom' && $e->g['turn'] === null, 'výbuch zoberie život');
+ok(Futbal::view($t, Db::one('SELECT * FROM poker_game_users WHERE id=?', [$u[1]]), 0)['hand']['left'] === null, 'po výbuchu nič netiká');
 $fuNext($t);
 $e = Futbal::run($t, fn($e) => $e);
 ok($e->r['stage'] === 'play' && $e->g['turn'] === 1 && $e->g['bomb'] - $e->g['lit'] >= 15000 && $e->g['bomb'] - $e->g['lit'] <= 45000, 'nová bomba začína u toho, komu vybuchla');

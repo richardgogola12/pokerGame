@@ -105,7 +105,7 @@ final class Guide
   <h2>Kto visí</h2>
   <p>Po <?= Obesenec::PARTS ?> častiach hráč visí, príde o body z tohto slova a počká na ďalšie. Keď visia všetci, slovo sa ukáže a body zaň nemá nikto, kto hádal.</p>
   <h2>Vlastné slová</h2>
-  <p>Pri zakladaní stola sa dá zvoliť, že slová vymýšľajú hráči. Každý ich vymyslí rovnako veľa, preto môže byť slov o niečo viac, ako ste nastavili. Na vymyslenie je <?= intdiv(Obesenec::SET_TIME, 1000) ?> sekúnd, potom slovo vyberie hra. Kto slovo vymyslel, neháda ho a za každého obeseného má <?= Obesenec::SETTER ?> body.</p>
+  <p>Pri zakladaní stola sa dá zvoliť, že slová vymýšľajú hráči. K slovu môžete pripísať nápovedu do <?= Obesenec::HINT ?> znakov, uvidia ju všetci a samotné slovo v nej byť nesmie. Každý vymyslí rovnako veľa slov, preto môže byť slov o niečo viac, ako ste nastavili. Na vymyslenie je <?= intdiv(Obesenec::SET_TIME, 1000) ?> sekúnd, potom slovo vyberie hra. Kto slovo vymyslel, neháda ho a za každého obeseného má <?= Obesenec::SETTER ?> body.</p>
   <h2>Pridanie a odchod</h2>
   <p><?= self::pause(Obesenec::MAX_MISSED) ?> K hre bez žetónov sa dá pridať medzi slovami, začnete s bodmi posledného hráča. Pri hre o žetóny počkáte na ďalšiu hru. Kto odíde skôr, príde o vklad.</p>
   <?php
@@ -186,7 +186,7 @@ final class Guide
     <li>Y sa ráta ako I. Po slove na CH sa pokračuje na CH alebo na H.</li>
   </ol>
   <h2>Bomba</h2>
-  <p>Kedy vybuchne, nevie nikto. Nastavenie stola určuje iba najdlhší čas, skutočný je náhodný, najmenej tretina z neho. Kto bombu práve chytil, má vždy aspoň <?= intdiv(Futbal::GRACE, 1000) ?> sekundy. Komu vybuchne v ruke, príde o život, zapáli sa nová a začína od nového slova.</p>
+  <p>Na stole všetci vidia, koľko sekúnd ešte bude tikať. Každá bomba má iný čas: nastavenie stola určuje najdlhší, náhoda vyberie najmenej tretinu z neho. Kto bombu práve chytil, má vždy aspoň <?= intdiv(Futbal::GRACE, 1000) ?> sekundy, čas sa mu podľa toho predĺži. Telefón s bombou v ruke vibruje pri prihrávke, v posledných sekundách a pri výbuchu. Na iPhone Safari vibrovanie nedovolí, preto sa tam trasie spodok obrazovky a hra zabručí. Komu vybuchne v ruke, príde o život, zapáli sa nová a začína od nového slova.</p>
   <h2>Životy</h2>
   <p>Podľa nastavenia stola má každý 1, 2, 3 alebo 5 životov. Slovo, ktoré má <?= Futbal::LONG ?> a viac písmen, vráti jeden stratený život.</p>
   <h2>Pauza a odchod</h2>
@@ -232,7 +232,7 @@ final class Guide
         ?>
   <h1>Ako sa hrá Meno, mesto, zviera, vec</h1>
   <?php Page::gameSwitch('rules.php', 'mesto') ?>
-  <p>Hrá 2 až 8 ľudí. Padne písmeno a všetci naraz píšu meno, mesto, zviera a vec, ktoré sa ním začínajú. Zakladateľ stola môže pridať aj rastlinu, jedlo a povolanie. Hrá sa na 3, 5 alebo 8 písmen a žiadne sa neopakuje. Písmená Q, W, X a Y nepadnú.</p>
+  <p>Hrá 2 až 8 ľudí. Padne písmeno a všetci naraz píšu meno, mesto, zviera a vec, ktoré sa ním začínajú. Hrá sa na 3, 5 alebo 8 písmen a žiadne sa neopakuje. Písmená Q, W, X a Y nepadnú.</p>
   <h2>Písanie</h2>
   <ol>
     <li>Na písmeno máte 60, 90 alebo 120 sekúnd, podľa nastavenia stola. Čo píšete, sa ukladá priebežne.</li>

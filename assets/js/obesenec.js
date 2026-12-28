@@ -39,8 +39,8 @@
 
   /* ------------------------------------------------------------ slovo na stole */
   function drawWord(old, moving) {
-    const hd = S.hand, box = $('word'), key = hd ? hd.id + JSON.stringify(hd.word) : '';
-    $('cat').textContent = hd && hd.word.length ? hd.cat : '';
+    const hd = S.hand, box = $('word'), key = hd ? hd.id + JSON.stringify([hd.word, hd.hint]) : '';
+    $('cat').replaceChildren(...(hd && hd.word.length ? [hd.cat, ...(hd.hint ? [h('span', 'clue', hd.hint)] : [])] : []));
     if (key === lastWord) return;
     lastWord = key;
     if (!hd) { box.replaceChildren(); return; }
@@ -96,7 +96,7 @@
     for (const e of hd.events) {
       if (e.n <= logged) continue;
       logged = e.n;
-      if (e.a === 'word') Stage.line('hd', e.cat);
+      if (e.a === 'word') Stage.line('hd', e.hint ? `${e.cat}, nápoveda: ${e.hint}` : e.cat);
       else if (e.a === 'end') Stage.line('sys', [h('b', '', `Slovo: ${e.word}`)]);
       else Stage.line('sys', `${e.name || nameOf(e.seat)} ${TEXT[e.a](e)}`);
     }
@@ -139,7 +139,7 @@
         if (c in used) b.setAttribute('aria-label', `${c}, ${used[c] ? 'je v slove' : 'nie je v slove'}`);
         line.append(b);
       }
-      if (i === 2) { const b = button('key solve', 'Celé slovo', '', () => { writing = S.hand.id + '|' + S.hand.seq; G.redraw(); }); b.disabled = b.disabled || !live; line.append(b); }
+      if (i === 2) { const b = button('key solve', 'Celé slovo', '', () => { writing = S.hand.id + '|' + S.hand.seq; G.redraw(); if (field) field.focus(); }); b.disabled = b.disabled || !live; line.append(b); }
       box.append(line);
     });
     return box;
@@ -147,7 +147,7 @@
   /** Políčko na písanie. Počas písania sa neprekresľuje, inak by sa zavrela klávesnica telefónu. */
   function input(label, go, action, max, cancel) {
     const box = h('form', 'typing'), i = h('input', 'form-control'), b = h('button', 'mv r', go);
-    i.maxLength = max; i.autocomplete = 'off'; i.placeholder = label; i.setAttribute('aria-label', label); i.enterKeyHint = 'send'; i.spellcheck = false;
+    i.maxLength = max; i.autocomplete = 'off'; i.placeholder = label; i.setAttribute('aria-label', label); i.enterKeyHint = 'send'; i.spellcheck = false; i.setAttribute('autocorrect', 'off');
     box.append(i, b);
     if (cancel) { const x = h('button', 'mv f', 'Späť'); x.type = 'button'; x.addEventListener('click', () => { writing = ''; field = null; G.redraw(); }); box.append(x); }
     box.addEventListener('submit', async e => {
@@ -159,6 +159,35 @@
     });
     field = i;
     setTimeout(() => { if (field === i) i.focus(); }, 30);
+    return box;
+  }
+
+  /** Slovo pre ostatných a nápoveda k nemu. Pri chybe políčka ostanú, ako boli. */
+  let own = { word: '', hint: '' };
+  function setter() {
+    const box = h('form', 'typing own'), b = h('button', 'mv r', 'Dať hádať');
+    const make = (key, label, max, more) => {
+      const i = h('input', 'form-control');
+      i.maxLength = max; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('autocorrect', 'off'); i.placeholder = more; i.value = own[key];
+      i.addEventListener('input', () => { own[key] = i.value; });
+      box.append(h('label', 'slot', h('span', '', label), i));
+      return i;
+    };
+    const word = make('word', 'Slovo', 24, 'Napríklad veterný mlyn'), hint = make('hint', 'Nápoveda', 60, 'Nepovinná, uvidia ju všetci');
+    word.enterKeyHint = 'next'; hint.enterKeyHint = 'send';
+    box.append(b);
+    let busy = false;
+    box.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (busy) return;
+      if (!word.value.trim()) { word.focus(); return; }
+      if (document.activeElement === word && e.submitter !== b && !hint.value.trim()) { hint.focus(); return; }
+      busy = true;
+      if (await G.send('act', { action: 'word', text: word.value.trim(), hint: hint.value.trim(), hand: S.hand.id, seq: S.hand.seq })) own = { word: '', hint: '' };
+      busy = false;
+    });
+    field = word;
+    setTimeout(() => { if (field === word) word.focus(); }, 30);
     return box;
   }
 
@@ -223,7 +252,7 @@
       if (!hd || hd.result || !me.inHand) {
         wait(h('span', '', !hd ? 'Hra sa začne, keď budú pri stole aspoň dvaja.' : hd.result ? 'Ďalšia hra sa začne o chvíľu.' : hd.pot ? 'Pridáte sa v ďalšej hre.' : 'Pridáte sa pri ďalšom slove.'), !hd && S.table.owner ? button('btn btn-primary', 'Pridať bota', '', () => G.send('bot')) : null);
       } else if (L && L.do === 'set') {
-        inner.append(Room.timebar(hd), h('p', 'hint', 'Slovo alebo krátke spojenie do 24 znakov. Čísla a znamienka nie.'), input('Vaše slovo', 'Dať hádať', 'word', 24, false));
+        inner.append(Room.timebar(hd), setter());
       } else if (L && L.do === 'cut') {
         inner.append(Room.timebar(hd), h('div', 'cut-row', ...(L.own ? [button('mv c', '✂️ Odstrihnúť', 'sebe', () => act('cut'))] : []), ...L.to.map(no => button('mv f', '🪢 Priviazať', nameOf(no), () => act('cut', { to: no })))));
       } else if (L && writing === hd.id + '|' + hd.seq) {

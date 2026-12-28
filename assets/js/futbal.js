@@ -1,8 +1,8 @@
-/* Slovný futbal s bombou: bomba lieta medzi hráčmi, tiká a nikto nevie, kedy vybuchne. */
+/* Slovný futbal s bombou: bomba lieta medzi hráčmi, tiká a každý vidí, koľko sekúnd ešte ostáva. */
 'use strict';
 (() => {
   const { h, num } = UI;
-  const { play, SOUND, tone, noise, sweep, calm, stage } = Stage;
+  const { play, buzz, SOUND, tone, noise, sweep, calm, stage } = Stage;
   const $ = id => document.getElementById(id);
   const flat = matchMedia('(orientation:landscape) and (min-width:500px)');
   const NS = 'http://www.w3.org/2000/svg';
@@ -11,10 +11,12 @@
     tick: () => { noise(0, .015, 3200, .22); tone(1900, 0, .02, .03, 'square'); },
     toss: () => { sweep(300, 900, 0, .16, .3, 3); },
     boom: () => { noise(0, .5, 160, 1.6); noise(0, .16, 900, 1.2); sweep(900, 60, .02, .8, 1, 1); tone(55, 0, .7, .35, 'sawtooth'); },
+    // Bručanie namiesto vibrovania na telefónoch, ktoré ho webu nedovolia.
+    buzz: () => { for (let i = 0; i < 3; i++) tone(165, i * .11, .09, .28, 'square'); },
     heal: () => [523, 784, 1046].forEach((f, i) => tone(f, i * .07, .25, .1, 'triangle')),
   });
 
-  let S = null, bomb = null, held = 0, litAt = 0, logged = 0, game = 0, field = null, draft = '', lastWord = '', ticking = 0;
+  let S = null, bomb = null, held = 0, endAt = 0, second = -1, clock = 0, logged = 0, game = 0, field = null, draft = '', lastWord = '', ticking = 0;
   const nameOf = no => S.seats.find(s => s.no === no)?.name || 'Hráč';
   const mine = () => !!S.legal;
   const alive = () => S.hand && !S.hand.result && (S.seats.find(s => s.no === S.me.seat)?.lives || 0) > 0;
@@ -23,7 +25,7 @@
   function bombNode() {
     const svg = document.createElementNS(NS, 'svg'), el = h('div', 'bomb', svg, h('b'), h('i', 'spark-end'));
     svg.setAttribute('viewBox', '0 0 100 120');
-    for (const [tag, a] of [['path', { d: 'M52 30C52 12 66 6 82 12', class: 'fuse' }], ['rect', { x: 40, y: 24, width: 24, height: 16, rx: 4, class: 'cap' }], ['circle', { cx: 50, cy: 76, r: 42, class: 'ball' }], ['path', { d: 'M22 64C26 50 36 44 46 43', class: 'shine' }]]) {
+    for (const [tag, a] of [['path', { d: 'M52 30C52 12 66 6 82 12', class: 'fuse', pathLength: 1 }], ['rect', { x: 40, y: 24, width: 24, height: 16, rx: 4, class: 'cap' }], ['circle', { cx: 50, cy: 76, r: 42, class: 'ball' }], ['path', { d: 'M22 64C26 50 36 44 46 43', class: 'shine' }]]) {
       const p = document.createElementNS(NS, tag);
       for (const k in a) p.setAttribute(k, a[k]);
       svg.append(p);
@@ -50,20 +52,49 @@
     bomb.animate([{ translate: `${dx}px ${dy}px`, rotate: '0deg' }, { translate: `${dx / 2}px ${dy / 2 + up}px`, rotate: `${dx < 0 ? 180 : -180}deg`, scale: 1.25, offset: .5 }, { translate: '0 0', rotate: `${dx < 0 ? 360 : -360}deg` }], { duration: 420, easing: 'ease-in-out' });
   }
   function drop() { if (bomb) bomb.remove(); bomb = null; held = 0; }
-  /** Tikanie sa zrýchľuje podľa toho, ako dlho bomba horí. Koniec nepozná ani prehliadač. */
+  const rest = () => Math.max(0, endAt - performance.now());
+  /** Zavibruje, a kde to prehliadač nedovolí, zatrasie ovládaním a zabručí. */
+  function shake(pattern, loud) {
+    if (buzz(pattern) || !matchMedia('(pointer:coarse)').matches) return;
+    if (loud) play('buzz');
+    if (!calm.matches) document.querySelector('.controls').animate([{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '-5px' }, { translate: '5px' }, { translate: '0' }], { duration: 130, iterations: loud ? 3 : 1 });
+  }
+  /** Sekundy do výbuchu a zápalná šnúra, ktorá zhorí presne vtedy, keď bomba vybuchne. */
+  function burn() {
+    const hd = S && S.hand, on = !!hd && hd.stage === 'play', box = $('burn');
+    box.hidden = !on;
+    if (!on) { clearInterval(clock); clock = 0; second = -1; return; }
+    if (!clock) clock = setInterval(burn, 100);
+    const ms = rest(), s = Math.ceil(ms / 1000), left = Math.min(1, ms / hd.span);
+    if (bomb) {
+      const fuse = bomb.querySelector('.fuse'), p = fuse.getPointAtLength(fuse.getTotalLength() * left), end = bomb.querySelector('.spark-end');
+      fuse.style.strokeDasharray = `${left} 2`;
+      end.style.left = p.x + '%'; end.style.top = p.y / 1.2 + '%';
+    }
+    if (s === second) return;
+    const falling = s === second - 1;
+    second = s;
+    box.firstChild.textContent = s;
+    box.lastChild.textContent = s === 1 ? 'sekunda' : s > 1 && s < 5 ? 'sekundy' : 'sekúnd';
+    box.classList.toggle('last', s <= 5);
+    // Posledné sekundy cíti v ruke ten, kto bombu drží.
+    if (falling && s && s <= 5 && mine() && !document.hidden) shake(s < 3 ? [90, 60, 90] : 90, false);
+    if (falling && s && s <= 5 && !calm.matches) box.animate([{ scale: 1.35 }, { scale: 1 }], { duration: 260, easing: 'ease-out' });
+  }
+  /** Tikanie sa ku koncu zrýchľuje. */
   function tick() {
     ticking = 0;
     const hd = S && S.hand;
     if (!hd || hd.stage !== 'play' || !bomb) return;
-    const age = Math.max(0, performance.now() - litAt), gap = Math.max(230, 1000 - age / 45);
-    if (age > 0 && !document.hidden) { play('tick'); if (!calm.matches) bomb.firstChild.animate([{ scale: 1 }, { scale: 1.07 + (1000 - gap) / 9000 }, { scale: 1 }], { duration: Math.min(260, gap) }); }
+    const gap = Math.max(200, Math.min(1000, 120 + rest() / 14));
+    if (rest() && !document.hidden) { play('tick'); if (!calm.matches) bomb.firstChild.animate([{ scale: 1 }, { scale: 1.07 + (1000 - gap) / 9000 }, { scale: 1 }], { duration: Math.min(260, gap) }); }
     ticking = setTimeout(tick, gap);
   }
   function explode(e, sounds) {
     const seat = Stage.seat(e.seat), box = stage.getBoundingClientRect(), b = bomb && held === e.seat ? bomb.getBoundingClientRect() : seat ? seat.getBoundingClientRect() : null;
     if (sounds) play('boom');
     drop();
-    if (e.seat === S.me.seat && navigator.vibrate) { try { navigator.vibrate([180, 60, 90]); } catch { /* nepodporované */ } }
+    if (e.seat === S.me.seat) shake([350, 80, 250, 80, 450], true); else buzz(120);
     if (!b || calm.matches) return;
     const el = h('div', 'blast', h('i'), h('i'), h('span', '', '💥'));
     el.style.left = b.left + b.width / 2 - box.left + 'px'; el.style.top = b.top + b.height / 2 - box.top + 'px';
@@ -184,7 +215,7 @@
     pace: () => S.hand && S.hand.stage === 'play' ? 550 : 800,
     before(old, n) {
       S = n;
-      if (n.hand && n.hand.age !== null) { const at = performance.now() - n.hand.age; if (Math.abs(at - litAt) > 700) litAt = at; }
+      if (n.hand && n.hand.left !== null) endAt = performance.now() + n.hand.left;
     },
     draw(old, n, { moving, sounds }) {
       const hd = n.hand;
@@ -196,8 +227,9 @@
       stage.classList.toggle('hot', !!n.legal);
       for (const s of n.seats) { const el = Stage.seat(s.no); if (el) { el.classList.toggle('dead', s.inHand && !s.lives); el.classList.toggle('holds', !!hd && hd.turn === s.no); } }
       if (hd && hd.stage === 'play' && hd.turn) place(hd.turn, moving && held !== hd.turn); else drop();
+      burn();
       if (bomb && !ticking) ticking = setTimeout(tick, 200);
-      if (n.legal && turned !== hd.id + '|' + hd.seq) { turned = hd.id + '|' + hd.seq; if (moving && navigator.vibrate) { try { navigator.vibrate(60); } catch { /* nepodporované */ } } }
+      if (n.legal && turned !== hd.id + '|' + hd.seq) { turned = hd.id + '|' + hd.seq; if (moving) setTimeout(() => shake([90, 60, 90], true), 0); }
       drawLog();
       refresh();
     },

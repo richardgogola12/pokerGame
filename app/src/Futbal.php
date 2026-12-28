@@ -4,7 +4,7 @@ defined('POKER') or exit;
 
 /**
  * Slovný futbal s bombou. Hráč s bombou musí napísať slovo na posledné písmeno predošlého a bomba letí ďalej.
- * Kedy vybuchne, vie iba server: prehliadač dostáva len to, ako dlho už horí. Komu vybuchne v ruke, príde o život.
+ * Ako dlho bude bomba horieť, je náhoda, ale všetci pri stole vidia, koľko sekúnd ešte ostáva. Komu vybuchne v ruke, príde o život.
  * Jeden riadok v poker_game_rounds je celá hra, bank berie posledný živý.
  */
 final class Futbal
@@ -35,7 +35,7 @@ final class Futbal
 
     /**
      * Stav v $g: players, max (životov na začiatku), lives [miesto => životy], order (vyradení po poradí), word a by (posledné slovo a kto ho napísal), last (to isté bez dĺžňov),
-     * used (všetky použité slová), words a best (počet slov a najdlhšie slovo hráča), lit (kedy sa bomba zapálila), bomb (kedy vybuchne, tajné), turn, seq, log, result.
+     * used (všetky použité slová), words a best (počet slov a najdlhšie slovo hráča), lit (kedy sa bomba zapálila), bomb (kedy vybuchne), turn, seq, log, result.
      */
     private static function extra(array $in): array
     {
@@ -322,7 +322,7 @@ final class Futbal
             $hand = [
                 'id' => $this->handId(), 'no' => $r['round_no'], 'stage' => $r['stage'], 'turn' => $g['turn'], 'seq' => $g['seq'], 'pot' => $r['pot'], 'lives' => $g['max'],
                 'word' => $g['word'], 'by' => $r['stage'] === 'play' ? $g['by'] : null, 'letter' => self::letters(Slova::next($g['last'])), 'count' => count($g['used']),
-                'age' => $r['stage'] === 'play' ? $this->now - $g['lit'] : null, 'left' => null, 'span' => null, 'result' => $g['result'], 'events' => $g['log'],
+                'left' => $r['stage'] === 'play' ? max(0, $g['bomb'] - $this->now) : null, 'span' => max(1, $g['bomb'] - $g['lit']), 'result' => $g['result'], 'events' => $g['log'],
             ];
             if ($me !== null && $g['turn'] === $me && !$this->seats[$me]['sit_out']) {
                 $legal = ['do' => 'word'];

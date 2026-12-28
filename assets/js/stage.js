@@ -37,9 +37,17 @@ const Stage = (() => {
     get four() { return UI.prefs.get('poker-four') === '1'; },
   };
   let audio = null;
-  addEventListener('pointerdown', () => {
-    try { audio = audio || new AudioContext(); if (audio.state === 'suspended') audio.resume(); } catch { /* bez zvuku */ }
-  });
+  // Safari na iPhone povolí zvuk až pri zdvihnutí prsta a po hovore alebo zamknutí ho preruší, preto sa budí pri každom dotyku.
+  function wake() {
+    try { audio = audio || new AudioContext(); if (audio.state !== 'running') audio.resume().catch(() => {}); } catch { /* bez zvuku */ }
+  }
+  for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, { passive: true });
+  /** Zavibruje, kde to prehliadač vie. Safari na iPhone vibrovanie z webu nemá, vtedy vráti false. */
+  function buzz(pattern) {
+    if (!navigator.vibrate) return false;
+    try { navigator.vibrate(pattern); } catch { /* nepodporované */ }
+    return true;
+  }
   function tone(freq, at, len, vol = .12, type = 'sine') {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
     o.type = type; o.frequency.value = freq;
@@ -745,7 +753,7 @@ const Stage = (() => {
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S) { arrivals.clear(); drawSeats(true); if (!game) drawBets(); } }, 120); });
 
   return {
-    on, apply, reset, react, hurl, banner, rain, play, pref, line, say, stage,
+    on, apply, reset, react, hurl, banner, rain, play, buzz, pref, line, say, stage,
     // pre inú hru
     use(g) { game = g; }, fun(f) { fun = f; }, get game() { return game; }, redraw: () => { if (S) drawSeats(); }, seat: no => drawn[no] && drawn[no].el, spot, dealTo, fly, sparks, calm, SOUND, tone, noise, sweep,
   };

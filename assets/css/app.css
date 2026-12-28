@@ -103,7 +103,7 @@ form .btn:not(.btn-sm){margin-top:1.1rem}
 .avatar-picker .avatar{width:52px;height:52px;border:4px solid transparent}
 .avatar-picker input:checked+.avatar{border-color:var(--mustard)}
 .avatar-picker input:focus-visible+.avatar{outline:3px solid var(--mustard-2);outline-offset:2px}
-.recovery{font:800 clamp(1.7rem,7vw,2.6rem)/1.2 var(--cond);background:var(--field);padding:1.1rem;border-radius:.6rem;text-align:center;letter-spacing:.04em;user-select:all}
+.recovery{font:800 clamp(1.7rem,7vw,2.6rem)/1.2 var(--cond);background:var(--field);padding:1.1rem;border-radius:.6rem;text-align:center;letter-spacing:.04em;-webkit-user-select:all;user-select:all}
 .checks{list-style:none;padding:0}.checks .yes{color:var(--good)}.checks .no{color:var(--bad)}
 
 /* lobby: každý stôl je malý stôl pri pohľade zhora */
@@ -168,7 +168,8 @@ tr.me td{background:var(--room-3)}
 .dropdown-menu{--bs-dropdown-bg:var(--room-2);--bs-dropdown-link-active-bg:var(--room-3);--bs-dropdown-link-hover-bg:var(--room-3)}
 .dropdown-item{padding-block:.65rem}
 
-.stage{position:relative;overflow:hidden;--w:46px;--av:50px;--c:20px;--miny:58px;--minbet:136px;user-select:none}
+.stage{position:relative;overflow:hidden;--w:46px;--av:50px;--c:20px;--miny:58px;--minbet:136px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.controls,.table-bar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.controls input,.controls textarea{-webkit-user-select:text;user-select:text}
 .rail{position:absolute;inset:14% 9% 10%;border-radius:999px;background:var(--rail);padding:clamp(8px,1.6vmin,16px);box-shadow:inset 0 2px 0 rgba(255,220,210,.22),0 10px 30px rgba(10,0,5,.5)}
 .felt{height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,var(--felt),var(--felt-2) 82%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.22),inset 0 0 0 clamp(12px,3vmin,26px) transparent,inset 0 0 0 calc(clamp(12px,3vmin,26px) + 2px) rgba(251,238,221,.22)}
 .center{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.45rem;width:max-content;max-width:94%}
@@ -723,7 +724,7 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .at-obesenec .center{top:52%;width:84%;gap:.35rem;z-index:3}
 .at-obesenec .pots,.at-obesenec .deck{display:none}
 .at-obesenec .croupier{top:auto;bottom:21%}.at-obesenec .croupier::before{display:none}
-.cat{font-weight:650;color:#ffe0a3;text-shadow:0 1px 3px rgba(0,0,0,.7);min-height:1.3em}
+.cat{font-weight:650;text-align:center;color:#ffe0a3;text-shadow:0 1px 3px rgba(0,0,0,.7);min-height:1.3em}
 .word{--lw:30px;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem calc(var(--lw)*.55)}
 .word .w{display:flex;gap:3px}
 .word .l{width:var(--lw);height:calc(var(--lw)*1.28);border-radius:calc(var(--lw)*.16);display:grid;place-items:center;background:linear-gradient(#fffaf0,#efe2cb);color:var(--ink);font:800 calc(var(--lw)*.98)/1 var(--cond);box-shadow:0 2px 5px rgba(0,0,0,.45)}
@@ -755,6 +756,8 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .key:active:not(:disabled){transform:translateY(2px);box-shadow:none}
 .key:disabled{opacity:.55}.key.yes{background:#1d8a5c;opacity:.9}.key.nope{background:#2b1119;color:#8d6170;opacity:.7;text-decoration:line-through}
 .timebar.off{visibility:hidden}
+.clue{display:block;color:var(--cream);font-weight:700;font-size:1.1em;line-height:1.2;margin:.1rem auto 0;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+.typing.own{display:grid;grid-template-columns:1fr 1fr;max-width:640px;margin:auto}.own .slot{position:relative;display:block;margin:0;min-width:0;grid-column:1/-1}.own .slot span{position:absolute;left:.75rem;top:.3rem;font-size:.82rem;line-height:1;color:var(--dim);pointer-events:none;z-index:1}.own .form-control{width:100%;padding:1.2rem .7rem .25rem}.own .mv{grid-column:1/-1}
 .hint{margin:0 0 .5rem;text-align:center;font-size:.95rem;line-height:1.25;color:var(--dim)}
 .typing{display:flex;gap:.45rem}.typing .form-control{flex:1;min-width:0;min-height:54px;font-size:1.15rem;margin:0}.typing .mv{min-height:54px;padding-inline:.9rem;flex:none}
 .cut-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:.45rem}
@@ -771,6 +774,7 @@ body:not(.casino-klub) .stage .scene::after{content:"";position:absolute;inset:0
 .easel{order:2;flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center}
 .at-kreslenie .word{order:1}.at-kreslenie .message{order:0;min-height:0;max-width:100%}
 #canvas{width:min(100cqw,100cqh);height:min(100cqw,100cqh);background:#fffdf7;border-radius:.5rem;border:7px solid #8a5a2e;border-image:linear-gradient(135deg,#b07a42,#6d431f 55%,#9a6735) 1;box-shadow:0 8px 22px rgba(0,0,0,.5);touch-action:none}
+.drawing .stage,.drawing .controls{touch-action:none}
 #canvas.mine{pointer-events:auto;cursor:crosshair}
 .at-kreslenie .word{--lw:22px;gap:.2rem calc(var(--lw)*.6);max-width:100%}
 .at-kreslenie .word .l{box-shadow:none;background:none;color:var(--cream);border-radius:0;height:calc(var(--lw)*1.2);border-bottom:3px solid var(--mustard)}

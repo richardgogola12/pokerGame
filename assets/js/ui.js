@@ -192,14 +192,15 @@ const UI = (() => {
     const b = f.querySelector('button'); b.disabled = true; b.textContent = f.dataset.once;
   });
 
-  // PWA
+  // PWA. iPad sa hlási ako Mac, prezradí ho dotykový displej.
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(version)).catch(() => {});
   let prompt = null;
   const hint = document.getElementById('install-hint');
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; if (hint) hint.hidden = false; });
   addEventListener('appinstalled', () => { if (hint) hint.hidden = true; });
   if (hint) {
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const ios = isIos;
     if (ios && !navigator.standalone) {
       hint.hidden = false;
       hint.firstElementChild.textContent = 'Na iPhone ťuknite v Safari na Zdieľať a potom na Pridať na plochu. Hra pobeží na celú obrazovku.';
@@ -235,7 +236,7 @@ const UI = (() => {
   }
   async function pushSetup() {
     const buttons = document.querySelectorAll('[data-push]'), box = document.getElementById('push-hint'), note = document.getElementById('push-state');
-    const iosTab = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
+    const iosTab = isIos && !navigator.standalone;
     if (!pushOk || iosTab) {
       if (note) note.textContent = iosTab ? 'Na iPhone si hru najprv pridajte na plochu cez Zdieľať a otvorte ju odtiaľ. Potom sa tu dajú upozornenia zapnúť.' : 'Tento prehliadač upozornenia nepodporuje.';
       for (const b of buttons) b.hidden = true;

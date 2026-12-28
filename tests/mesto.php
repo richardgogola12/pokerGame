@@ -73,11 +73,14 @@ ok($e->r['stage'] === 'done' && $e->g['result']['win'] === [3] && $purse($u[3]) 
 $seven = implode("\n", ['Karol', 'Košice', 'koza', 'kľúč', 'kapusta', 'koláč', 'kuchár']);
 $me($t, $u[1], 'finish', ['text' => $seven]);
 $e = $me($t, $u[2], 'finish', ['text' => $seven]);
-ok($e->r['stage'] === 'check' && count($e->g['sheet'][1]) === 7, 'keď sú hotoví všetci, nečaká sa');
+ok($e->r['stage'] === 'check' && count($e->g['sheet'][1]) === 4, 'keď sú hotoví všetci, nečaká sa a kategórie sú vždy štyri, aj pri stole zo staršej verzie');
+// Hra rozohratá pred verziou 2.9.0 môže mať na papieri ešte sedem odpovedí.
+Mesto::run($t, function (Mesto $e): void { $e->g['cats'] = 7; $e->g['sheet'][1] = $e->g['sheet'][2] = [...$e->g['sheet'][1], 'kapusta', 'koláč', 'kuchár']; });
+ok(Mesto::view($t, ['id' => $u[1], 'role' => 'player'], 0)['hand']['cats'] === ['Meno', 'Mesto', 'Zviera', 'Vec'], 'hráči vidia štyri kategórie');
 $me($t, $u[1], 'object', ['seat' => 2, 'cat' => 0]);
 $me($t, $u[1], 'done');
 $e = $me($t, $u[2], 'done');
-ok($e->g['shown']['gain'] === [1 => 45, 2 => 30], 'vo dvojici stačí námietka súpera');
+ok($e->g['shown']['gain'] === [1 => 30, 2 => 15], 'vo dvojici stačí námietka súpera');
 
 [$t, $u] = mesto(3);
 $me($t, $u[1], 'finish', ['text' => "Karol\nKošice\nkoza\nkľúč"]);

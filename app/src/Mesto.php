@@ -16,9 +16,8 @@ final class Mesto
     public const SEATS = 6;
     public const STAKES = [0, 10, 50, 100, 500, 1000];
     public const GOALS = [3, 5, 8];
-    public const CATS = ['Meno', 'Mesto', 'Zviera', 'Vec', 'Rastlina', 'Jedlo', 'Povolanie'];
-    public const MODES = [4, 7];           // koľko okienok sa vypĺňa
-    public const FORM = ['mode' => ['Okienka', ['4: meno, mesto, zviera, vec', '7: aj rastlina, jedlo, povolanie'], 0], 'goal' => ['Počet písmen', [3 => '3', 5 => '5', 8 => '8'], 5]];
+    public const CATS = ['Meno', 'Mesto', 'Zviera', 'Vec'];
+    public const FORM = ['goal' => ['Počet písmen', [3 => '3', 5 => '5', 8 => '8'], 5]];
     public const TIMES = [60, 90, 120];
     public const TIME = 90;
     public const TIME_LABEL = 'Čas na písmeno';
@@ -33,17 +32,16 @@ final class Mesto
     private const LINES = [];
 
     /**
-     * Stav v $g: players, of (počet písmen), cats (počet okienok), time (ms), pts, done, in (kto píše toto písmeno), letter, letters (použité), sheet [miesto => odpovede],
+     * Stav v $g: players, of (počet písmen), time (ms), pts, done, in (kto píše toto písmeno), letter, letters (použité), sheet [miesto => odpovede],
      * ready (kto je hotový), first (kto bol hotový prvý), until, against ["miesto:okienko" => kto namieta], shown (body za písmeno), seq, log, result.
      */
     private static function extra(array $in): array
     {
         $goal = (int)($in['goal'] ?? 0);
-        $mode = (int)($in['mode'] ?? 0);
-        if (!in_array($goal, self::GOALS, true) || !isset(self::MODES[$mode])) {
-            throw new GameError('Skontrolujte počet okienok a písmen.');
+        if (!in_array($goal, self::GOALS, true)) {
+            throw new GameError('Skontrolujte počet písmen.');
         }
-        return ['goal' => $goal, 'mode' => $mode, 'auto_bots' => 0];
+        return ['goal' => $goal, 'mode' => 0, 'auto_bots' => 0];
     }
 
     // ------------------------------------------------------------------ hodiny hry
@@ -81,7 +79,7 @@ final class Mesto
         }
         $this->r['pot'] = $stake * count($nos);
         $this->g += [
-            'of' => (int)$this->t['goal'], 'cats' => self::MODES[$this->t['mode']], 'time' => $this->t['turn_time'] * 1000, 'pts' => array_fill_keys($nos, 0), 'done' => 0, 'in' => [],
+            'of' => (int)$this->t['goal'], 'time' => $this->t['turn_time'] * 1000, 'pts' => array_fill_keys($nos, 0), 'done' => 0, 'in' => [],
             'letter' => '', 'letters' => '', 'sheet' => [], 'ready' => [], 'first' => null, 'until' => 0, 'against' => [], 'shown' => null,
         ];
         $this->g['round'] = 0;
@@ -109,7 +107,7 @@ final class Mesto
         }
         $left = str_split(str_replace(str_split($g['letters'] . ' '), '', self::LETTERS));
         $letter = $left[random_int(0, count($left) - 1)];
-        $g = ['in' => $in, 'letter' => $letter, 'letters' => $g['letters'] . $letter, 'sheet' => array_fill_keys($in, array_fill(0, $g['cats'], '')), 'ready' => [], 'first' => null, 'against' => [], 'shown' => null] + $g;
+        $g = ['in' => $in, 'letter' => $letter, 'letters' => $g['letters'] . $letter, 'sheet' => array_fill_keys($in, array_fill(0, count(self::CATS), '')), 'ready' => [], 'first' => null, 'against' => [], 'shown' => null] + $g;
         $g['round']++;
         $g['seq']++;
         // Písmeno sa chvíľu losuje, čas beží až potom.
@@ -171,8 +169,8 @@ final class Mesto
     private function points(): array
     {
         $g = $this->g;
-        $out = array_fill_keys($g['in'], array_fill(0, $g['cats'], 0));
-        for ($cat = 0; $cat < $g['cats']; $cat++) {
+        $out = array_fill_keys($g['in'], array_fill(0, count(self::CATS), 0));
+        for ($cat = 0; $cat < count(self::CATS); $cat++) {
             $valid = [];
             foreach ($g['in'] as $no) {
                 $text = $g['sheet'][$no][$cat];
@@ -346,7 +344,7 @@ final class Mesto
     {
         $rows = explode("\n", $text);
         $out = [];
-        for ($i = 0; $i < $this->g['cats']; $i++) {
+        for ($i = 0; $i < count(self::CATS); $i++) {
             $out[] = mb_substr(trim((string)preg_replace('/[\p{C}\s]+/u', ' ', $rows[$i] ?? '')), 0, self::TEXT);
         }
         return $out;
@@ -382,7 +380,7 @@ final class Mesto
             }
             $hand = [
                 'id' => $this->handId(), 'no' => $r['round_no'], 'stage' => $stage, 'round' => $g['round'], 'of' => $g['of'], 'seq' => $g['seq'], 'turn' => null, 'pot' => $r['pot'], 'letter' => $g['letter'],
-                'cats' => array_slice(self::CATS, 0, $g['cats']), 'first' => $g['first'], 'left' => in_array($stage, ['write', 'check'], true) ? max(0, $r['act_at'] - $this->now) : null,
+                'cats' => self::CATS, 'first' => $g['first'], 'left' => in_array($stage, ['write', 'check'], true) ? max(0, $r['act_at'] - $this->now) : null,
                 'span' => $stage === 'check' ? self::CHECK * 1000 : ($g['first'] === null ? $g['time'] : self::LAST * 1000),
                 'sheet' => $open ? $g['sheet'] : null, 'against' => $open ? array_filter($g['against']) : null, 'bad' => $bad, 'mine' => $play && $stage === 'write' ? $g['sheet'][$me] : null,
                 'shown' => $g['shown'], 'result' => $g['result'], 'events' => $g['log'],
@@ -392,7 +390,7 @@ final class Mesto
             }
         }
         return [
-            'table' => $this->tableRow($user) + ['goal' => $this->t['goal'], 'mode' => $this->t['mode']], 'me' => $this->myRow($me, $user), 'seats' => $seats, 'hand' => $hand, 'legal' => $legal,
+            'table' => $this->tableRow($user) + ['goal' => $this->t['goal']], 'me' => $this->myRow($me, $user), 'seats' => $seats, 'hand' => $hand, 'legal' => $legal,
         ] + $this->frame($user['id'], $chatSince);
     }
 
