@@ -107,6 +107,15 @@ final class Guide
             'piskvorky' => 'Kto prvý spojí päť svojich znakov v rade, vyhráva. Na veľkej ploche môžu hrať naraz až štyria.',
             'lodicky' => 'Rozmiestnite si lode a strieľajte na políčka súperov. Vyhráva ten, komu ako poslednému ostane aspoň jedna loď.',
             'postreh' => 'Keď sa obrazovka zmení na zelenú, ťuknite čo najrýchlejšie. Hrá sa na body a bez žetónov, lebo rýchlosť závisí aj od telefónu.',
+            'monopoly' => 'Kupujte slovenské mestá, stavajte domy a vyberajte nájom. Vyhráva ten, kto má na konci najväčší majetok alebo ako jediný neskrachuje.',
+            'scrabble' => 'Skladajte slová z písmen na spoločnej ploche. Každé slovo skontroluje slovník a dĺžne a mäkčene sa neriešia.',
+            'kviz' => 'Všetci odpovedajú na tú istú otázku naraz. Za správnu odpoveď sú body a za rýchlosť ďalšie.',
+            'tabu' => 'Opíšte slovo tak, aby ho ostatní uhádli a vy ste pritom nepoužili žiadne zo zakázaných. Od štyroch hráčov sa hrá na dve družstvá. Boti hrať nevedia.',
+            'ktosom' => 'Všetci vidia, kto ste, iba vy nie. Pýtajte sa otázky, na ktoré sa odpovedá áno alebo nie, a uhádnite to. Treba aspoň dvoch ľudí.',
+            'klamar' => 'K čudnému slovu každý vymyslí falošný význam a potom sa háda, ktorý je pravý. Treba aspoň troch ľudí, boti klamať nevedia.',
+            'pravdy' => 'Každý o sebe napíše dve pravdy a jednu lož. Ostatní hádajú, čo je lož. Treba aspoň dvoch ľudí.',
+            'mafia' => 'V noci mafia vyradí obeť, cez deň sa mesto radí a hlasuje, kto odíde. Treba aspoň štyroch ľudí.',
+            'vety' => 'Všetci dopĺňajú tú istú vetu a potom hlasujú za najvtipnejšiu. Kto ju napísal, sa ukáže až na konci. Treba aspoň troch ľudí.',
         ][$game] ?? '';
     }
 
@@ -498,6 +507,238 @@ final class Guide
   <p>Hrá sa 5, 10 alebo 15 kôl a vyhráva najviac bodov. Čas sa meria priamo vo vašom telefóne alebo počítači, takže pomalý internet neškodí. Hrá sa vždy bez žetónov.</p>
   <h2>Prisadnutie a odchod</h2>
   <p>Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Kto neťukne v <?= Postreh::MAX_MISSED ?> kolách za sebou, dostane pauzu, kým sa nevráti.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function monopoly(): void
+    {
+        ?>
+  <h1>Ako sa hrá Magnát</h1>
+  <?php Page::gameSwitch('rules.php', 'monopoly') ?>
+  <p>Hrá <?= Monopoly::MIN_SEATS ?> až <?= Monopoly::MAX_SEATS ?> hráčov. Každý začína na Štarte s <?= chips(Monopoly::CASH) ?> peniazmi, ktoré platia iba v tejto hre. So žetónmi na účte nemajú nič spoločné.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Hoďte dvoma kockami a figúrka sa posunie. Za prechod cez Štart dostanete <?= Monopoly::PASS ?>.</li>
+    <li>Na voľnom meste alebo vlaku si ho môžete kúpiť. Ak nechcete, nič sa nedeje a ostane voľné.</li>
+    <li>Na cudzom meste alebo vlaku zaplatíte jeho majiteľovi nájom.</li>
+    <li>Keď padnú dve rovnaké čísla, idete znova. Po tretej dvojici za sebou však idete do väzenia.</li>
+  </ol>
+  <h2>Nájom a domy</h2>
+  <p>Základný nájom je desatina ceny mesta. Kto má všetky mestá jednej farby, berie dvojnásobok a môže na nich stavať. Dom stojí polovicu ceny mesta a stavia sa rovnomerne, teda druhý dom až vtedy, keď prvý stojí vo všetkých mestách farby. Stavať môžete pred hodom.</p>
+  <dl class="moves">
+    <dt>1 dom</dt><dd>4-násobok základného nájmu</dd>
+    <dt>2 domy</dt><dd>9-násobok</dd>
+    <dt>3 domy</dt><dd>16-násobok</dd>
+    <dt>Hotel</dt><dd>24-násobok. Je to štvrtý a posledný stupeň.</dd>
+    <dt>Vlak</dt><dd>Nájom 35, a kto má oba vlaky, berie 80.</dd>
+  </dl>
+  <p>Cenu, nájom a majiteľa uvidíte, keď ťuknete na políčko.</p>
+  <h2>Ponuky</h2>
+  <p>Pred hodom môžete inému hráčovi ponúknuť peniaze za jeho mesto alebo vlak. Buď súhlasí, alebo odmietne. V jednom ťahu sa dá dať jedna ponuka a mestá, na ktorých farbe už stoja domy, sa odkúpiť nedajú.</p>
+  <h2>Ostatné políčka</h2>
+  <dl class="moves">
+    <dt>Šanca</dt><dd>Potiahne sa karta. Môže priniesť peniaze, výdavok alebo cestu inam.</dd>
+    <dt>Daň</dt><dd>Zaplatíte 100.</dd>
+    <dt>Do väzenia</dt><dd>Presuniete sa do väzenia. Von idete, keď hodíte dve rovnaké čísla alebo pred hodom zaplatíte <?= Monopoly::BAIL ?>. Po treťom neúspešnom hode zaplatíte a idete von tak či tak.</dd>
+    <dt>Väzenie a Parkovisko</dt><dd>Keď na ne iba prídete, nič sa nedeje.</dd>
+  </dl>
+  <h2>Keď dôjdu peniaze</h2>
+  <p>Banka vám sama odkúpi domy a potom mestá za polovicu ceny, začne tými najlacnejšími. Ak to nestačí, ste na mizine a pre vás sa hra končí.</p>
+  <h2>Koniec hry</h2>
+  <p>Hrá sa 10, 15 alebo 25 kôl, alebo kým neostane posledný, podľa nastavenia stola. Na konci sa zrátajú peniaze a cena miest, vlakov a domov. Najväčší majetok vyhráva a berie bank.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto nestihne ťah, za toho hodí hra a nič nekúpi. <?= self::pause(Monopoly::MAX_MISSED) ?> Kto odíde, príde o vklad a jeho mestá sú znova voľné. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenší majetok. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function scrabble(): void
+    {
+        ?>
+  <h1>Ako sa hrá Písmenká</h1>
+  <?php Page::gameSwitch('rules.php', 'scrabble') ?>
+  <p>Hrajú <?= Scrabble::MIN_SEATS ?> až <?= Scrabble::MAX_SEATS ?> hráči na ploche 15 krát 15 políčok. Každý má v zásobníku sedem písmen, ktoré vidí iba on.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Ťuknite na políčko, kde sa má slovo začať. Ďalším ťuknutím naň zmeníte smer, slovo ide doprava alebo dole.</li>
+    <li>Ťukajte na písmená. Položené písmeno vrátite, keď naň ťuknete.</li>
+    <li>Potvrďte tlačidlom Zahrať a písmená sa vám doplnia z vrecúška.</li>
+  </ol>
+  <p>Prvé slovo ide cez hviezdičku v strede. Každé ďalšie sa musí dotýkať písmen, ktoré už na ploche ležia, a platné musia byť všetky slová, ktoré tým vzniknú.</p>
+  <h2>Slová</h2>
+  <p>Píše sa bez dĺžňov a mäkčeňov, takže Č je C a Á je A. Slovo musí byť v slovníku, inak ho hra nezoberie a môžete skúsiť iné. Prázdny kameň je žolík, zastúpi ktorékoľvek písmeno, ale body zaň nie sú.</p>
+  <h2>Body</h2>
+  <ul>
+    <li>Rátajú sa hodnoty písmen vo všetkých nových slovách.</li>
+    <li>Políčka 2× P a 3× P násobia písmeno, 2× S a 3× S celé slovo. Platia iba v ťahu, v ktorom ste ich zakryli.</li>
+    <li>Kto položí všetkých sedem písmen naraz, dostane <?= Scrabble::ALL ?> bodov navyše.</li>
+  </ul>
+  <h2>Výmena</h2>
+  <p>Namiesto slova môžete vymeniť ľubovoľný počet písmen, kým je ich vo vrecúšku aspoň sedem. Prídete tým o ťah.</p>
+  <h2>Koniec hry</h2>
+  <p>Hra sa končí, keď je vrecúško prázdne a niekto minie všetky písmená, alebo keď sa dlho nikomu nepodarí nič položiť. Za písmená, ktoré vám ostali, sa body odrátajú a kto minul všetky, dostane ich k svojim. Celá hra má 100 písmen, krátka 60. Najviac bodov berie bank.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto nestihne ťah, vynechá ho. <?= self::pause(Scrabble::MAX_MISSED) ?> Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function kviz(): void
+    {
+        ?>
+  <h1>Ako sa hrá Kvíz</h1>
+  <?php Page::gameSwitch('rules.php', 'kviz') ?>
+  <p>Hrá <?= Kviz::MIN_SEATS ?> až <?= Kviz::MAX_SEATS ?> hráčov. Všetci dostanú naraz tú istú otázku a štyri odpovede, z ktorých je jedna správna.</p>
+  <h2>Otázka</h2>
+  <ol>
+    <li>Ťuknite na odpoveď, kým beží čas. Zmeniť sa už nedá.</li>
+    <li>Keď odpovedia všetci alebo sa čas skončí, ukáže sa správna odpoveď aj to, kto čo vybral.</li>
+  </ol>
+  <h2>Body</h2>
+  <p>Správna odpoveď má <?= Kviz::RIGHT ?> bodov a k tomu až <?= Kviz::FAST ?> ďalších za rýchlosť. Za nesprávnu sa nič neodráta, tipovať sa teda oplatí.</p>
+  <h2>Koniec hry</h2>
+  <p>Hrá sa 5, 10, 15 alebo 20 otázok, podľa nastavenia stola. Najviac bodov berie bank, pri zhode sa delí.</p>
+  <h2>Prisadnutie a odchod</h2>
+  <p>Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Kto neodpovie na <?= Kviz::MAX_MISSED ?> otázky za sebou, dostane pauzu, kým sa nevráti. Kto odíde, príde o vklad.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function tabu(): void
+    {
+        ?>
+  <h1>Ako sa hrá Zakázané slová</h1>
+  <?php Page::gameSwitch('rules.php', 'tabu') ?>
+  <p>Hrajú <?= Tabu::MIN_SEATS ?> až <?= Tabu::MAX_SEATS ?> ľudia. Jeden opisuje slovo, ostatní ho hádajú. Pri opise nesmie zaznieť samotné slovo ani päť zakázaných, ktoré má na kartičke.</p>
+  <h2>Družstvá</h2>
+  <p>Od štyroch hráčov sa hrá na dve družstvá, ktoré sa v opisovaní striedajú. Háda iba družstvo toho, kto opisuje, a súperi vidia kartičku a dávajú pozor. Dvaja alebo traja hrajú každý sám za seba, bod potom dostane ten, kto opisoval, aj ten, kto uhádol.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Ťuknite na Začať opisovať. Uvidíte slovo a pod ním zakázané slová.</li>
+    <li>Opisujte, kým beží čas. Po uhádnutí príde hneď ďalšie slovo.</li>
+    <li>Ťažké slovo môžete preskočiť, v jednom ťahu najviac <?= Tabu::SKIPS ?>-krát.</li>
+  </ol>
+  <h2>Písanie alebo naživo</h2>
+  <p>Podľa nastavenia stola si buď píšete, alebo sa rozprávate. Pri písaní hra zakázané slovo ani jeho iný tvar neodošle a uhádnuté slovo spozná sama. Naživo ťuká výsledok ten, kto opisuje. Keď mu zakázané slovo ujde, ťukne na Zaznelo zakázané a o bod sa príde.</p>
+  <h2>Koniec hry</h2>
+  <p>Každý opisuje raz, dva alebo tri razy, podľa nastavenia stola. Najviac bodov berie bank, družstvo si ho rozdelí. Menšie družstvo má rovnako veľa ťahov ako väčšie, niekto z neho teda opisuje viackrát.</p>
+  <h2>Prisadnutie a odchod</h2>
+  <p>Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Kto odíde, príde o vklad. Boti túto hru hrať nevedia.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function ktosom(): void
+    {
+        ?>
+  <h1>Ako sa hrá Kto som</h1>
+  <?php Page::gameSwitch('rules.php', 'ktosom') ?>
+  <p>Hrajú <?= Ktosom::MIN_SEATS ?> až <?= Ktosom::MAX_SEATS ?> ľudia. Každý dostane známu osobnosť alebo postavu. Vidia ju všetci okrem neho a on má otázkami zistiť, kto je.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Kto je na rade, položí otázku, na ktorú sa dá odpovedať áno alebo nie. Napríklad: Som žena?</li>
+    <li>Ostatní odpovedia Áno, Nie alebo Neviem. Platí to, čo povedala väčšina.</li>
+    <li>Keď vyhrá áno alebo sa odpovedať nedá, pýtate sa znova. Po odpovedi nie ide ďalší hráč.</li>
+    <li>Keď si myslíte, že to viete, ťuknite na Viem, kto som! a napíšte meno. Preklep ani chýbajúci dĺžeň neprekážajú, nesprávny tip však stojí ťah.</li>
+  </ol>
+  <p>Podľa nastavenia stola si otázky píšete alebo sa pýtate nahlas. Tipuje sa vždy písaním.</p>
+  <h2>Body</h2>
+  <p>Kolo sa končí, keď neuhádol už iba jeden. Prvý, kto uhádne, má toľko bodov, koľko je hráčov, druhý o bod menej a tak ďalej. Posledný nedostane nič. Hrá sa jedno, dve alebo tri kolá a najviac bodov berie bank.</p>
+  <h2>Prisadnutie a odchod</h2>
+  <p>Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. <?= self::pause(Ktosom::MAX_MISSED) ?> Kto odíde, príde o vklad. Boti túto hru hrať nevedia.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function klamar(): void
+    {
+        ?>
+  <h1>Ako sa hrá Klamár</h1>
+  <?php Page::gameSwitch('rules.php', 'klamar') ?>
+  <p>Hrajú <?= Klamar::MIN_SEATS ?> až <?= Klamar::MAX_SEATS ?> ľudia. Hra ukáže čudné, ale skutočné slovo a vy k nemu vymyslíte falošný význam, ktorému ostatní uveria.</p>
+  <h2>Kolo</h2>
+  <ol>
+    <li>Každý napíše svoj falošný význam. Keby ste náhodou trafili pravdu, hra vás požiada o iný.</li>
+    <li>Všetky významy sa premiešajú a pridá sa k nim ten pravý.</li>
+    <li>Ťuknite na význam, ktorému veríte. Vlastný vybrať nemôžete a máte na to <?= Klamar::PICK ?> sekúnd.</li>
+    <li>Ukáže sa pravda aj to, kto koho nachytal.</li>
+  </ol>
+  <h2>Body</h2>
+  <p>Za uhádnutú pravdu sú <?= Klamar::TRUTH ?> body a za každého, kto uveril vášmu významu, jeden. Hrajú sa 3, 5 alebo 8 slov a najviac bodov berie bank.</p>
+  <h2>Prisadnutie a odchod</h2>
+  <p>Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Kto dva razy za sebou nič nenapíše, dostane pauzu, kým sa nevráti. Kto odíde, príde o vklad. Boti túto hru hrať nevedia.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function pravdy(): void
+    {
+        ?>
+  <h1>Ako sa hrá Dve pravdy a lož</h1>
+  <?php Page::gameSwitch('rules.php', 'pravdy') ?>
+  <p>Hrajú <?= Pravdy::MIN_SEATS ?> až <?= Pravdy::MAX_SEATS ?> ľudia. Najlepšia je s kamarátmi, o ktorých si myslíte, že ich poznáte.</p>
+  <h2>Kolo</h2>
+  <ol>
+    <li>Každý napíše o sebe tri vety, dve pravdivé a jednu vymyslenú. Tlačidlom Lož označí tú vymyslenú.</li>
+    <li>Potom prídu všetci po jednom na rad. Ostatní majú <?= Pravdy::PICK ?> sekúnd na to, aby ťukli na vetu, ktorú považujú za lož.</li>
+    <li>Hra ukáže, čo bola lož a kto na ktorú vetu ťukol.</li>
+  </ol>
+  <h2>Body</h2>
+  <p>Kto lož odhalí, má bod. Za každého, kto sa nechal nachytať, dostane bod autor viet. Hrá sa jedno, dve alebo tri kolá a najviac bodov berie bank.</p>
+  <h2>Dobré vedieť</h2>
+  <p>Vety vidia všetci pri stole. Nepíšte teda nič, čo by sa ostatní nemali dozvedieť.</p>
+  <h2>Prisadnutie a odchod</h2>
+  <p>Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Kto vety nenapíše, v tom kole iba háda. Kto odíde, príde o vklad. Boti túto hru hrať nevedia.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function mafia(): void
+    {
+        ?>
+  <h1>Ako sa hrá Mafia</h1>
+  <?php Page::gameSwitch('rules.php', 'mafia') ?>
+  <p>Hrá <?= Mafia::MIN_SEATS ?> až <?= Mafia::MAX_SEATS ?> ľudí. Na začiatku každý tajne dostane rolu. Mafia sa skrýva medzi obyvateľmi mesta a tí ju majú nájsť skôr, než ovládne mesto.</p>
+  <h2>Roly</h2>
+  <dl class="moves">
+    <dt>Mafia</dt><dd>Každú noc vyberie, kto z hry odíde. Do šiestich hráčov je v hre jeden mafián, od siedmich dvaja a tí o sebe vedia.</dd>
+    <dt>Detektív</dt><dd>Každú noc preverí jedného hráča a dozvie sa, či patrí k mafii.</dd>
+    <dt>Doktor</dt><dd>Každú noc ochráni jedného hráča, aj seba. V hre je od piatich hráčov.</dd>
+    <dt>Občan</dt><dd>V noci nič zvláštne nerobí, iba ťukne na toho, koho podozrieva. Vďaka tomu nikto nespozná, kto má akú rolu.</dd>
+  </dl>
+  <h2>Noc a deň</h2>
+  <ol>
+    <li>V noci si každý vyberie na svojom mobile, má na to <?= Mafia::NIGHT ?> sekúnd. Keď sa dvaja mafiáni nezhodnú, rozhodne náhoda.</li>
+    <li>Ráno sa všetci dozvedia, či niekto odišiel.</li>
+    <li>Cez deň sa radíte, nahlas alebo v chate. Keď všetci ťuknú, že môžu hlasovať, čaká sa menej.</li>
+    <li>V hlasovaní vyberiete, kto odíde, alebo zvolíte Nikoho. Odíde ten, kto má najviac hlasov. Pri rovnosti neodíde nikto.</li>
+  </ol>
+  <p>Kto z hry odišiel, môže sa už iba pozerať a do chatu nepíše. V noci do chatu nepíše nikto. Či sa rola toho, kto odišiel, ukáže, určuje nastavenie stola.</p>
+  <h2>Koniec hry</h2>
+  <p>Mesto vyhráva, keď v hre neostane nikto z mafie. Mafia vyhráva, keď je jej aspoň toľko ako ostatných. Bank si rozdelí celá víťazná strana, aj tí, čo už z hry odišli.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto si v noci nevyberie, tomu noc prepadne. Kto sa od stola postaví, príde o vklad a z hry vypadáva. Boti túto hru hrať nevedia.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto ako jediný prehral.', '');
+    }
+
+    private static function vety(): void
+    {
+        ?>
+  <h1>Ako sa hrá Doplň vetu</h1>
+  <?php Page::gameSwitch('rules.php', 'vety') ?>
+  <p>Hrajú <?= Vety::MIN_SEATS ?> až <?= Vety::MAX_SEATS ?> ľudia. Všetci dostanú tú istú nedokončenú vetu a snažia sa ju doplniť čo najvtipnejšie.</p>
+  <h2>Kolo</h2>
+  <ol>
+    <li>Napíšte, čo do vety patrí. Fantázii sa medze nekladú.</li>
+    <li>Doplnené vety sa ukážu premiešané a bez mien. Máte <?= Vety::PICK ?> sekúnd na to, aby ste hlasovali za najlepšiu. Za vlastnú hlasovať nemôžete.</li>
+    <li>Ukáže sa, kto čo napísal a koľko hlasov dostal.</li>
+  </ol>
+  <h2>Body</h2>
+  <p>Každý hlas je bod a kto má v kole hlasov najviac, dostane jeden navyše. Ak je takých viac, bod navyše nedostane nikto. Hrajú sa 3, 5, 8 alebo 12 viet a najviac bodov berie bank.</p>
+  <h2>Prisadnutie a odchod</h2>
+  <p>Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Kto dva razy za sebou nič nenapíše, dostane pauzu, kým sa nevráti. Kto odíde, príde o vklad. Boti túto hru hrať nevedia.</p>
   <?php
         self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
     }

@@ -72,8 +72,16 @@ const Party = (() => {
     G = {
       id: o.id, name: o.name, what: o.what, botless: !!o.botless, squeeze: !!o.squeeze, croupier: true, waiting: 'Prisadnete si hneď po skončení tejto hry.', send: null, redraw: null,
       spot(turn) {
-        const n = S.table.seats, slot = turn < n / 2 ? 4 : 5;
-        if (!flat.matches) { const x = (turn + .5) / n * 100; stage.style.setProperty('--sw', Math.min(96, stage.clientWidth / n - 3) + 'px'); return { slot: x < 50 ? 4 : 5, p: [x, 6, x, 30] }; }
+        let n = S.table.seats;
+        // Kto už sedí, nepotrebuje vidieť voľné miesta a mená majú viac priestoru.
+        if (S.me.seat) {
+          const taken = S.seats.map(s => (s.no - S.me.seat + S.table.seats) % S.table.seats).sort((a, b) => a - b);
+          if (!taken.includes(turn)) return { slot: 0, p: [50, 50, 50, 50], hidden: true };
+          turn = taken.indexOf(turn);
+          n = Math.max(2, taken.length);
+        }
+        const slot = turn < n / 2 ? 4 : 5;
+        if (!flat.matches) { const x = (turn + .5) / n * 100; stage.style.setProperty('--sw', Math.min(104, stage.clientWidth / n - 3) + 'px'); return { slot: x < 50 ? 4 : 5, p: [x, 6, x, 30] }; }
         stage.style.removeProperty('--sw');
         const left = Math.ceil(n / 2), side = turn < left, i = side ? left - 1 - turn : turn - left, k = side ? left : n - left, rows = Math.max(k, 2);
         return { slot, p: [side ? 8 : 92, (i + .5) / rows * (stage.clientHeight < 400 ? 82 : 86) + 3, side ? 22 : 78, 50] };

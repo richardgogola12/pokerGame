@@ -7,7 +7,7 @@ final class Tables
 {
     /** Hry, z ktorých si hráč vyberá. */
     public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack', 'obesenec' => 'Obesenec', 'kreslenie' => 'Kreslenie a hádanie', 'zolik' => 'Žolík', 'clovece' => 'Človeče, nehnevaj sa', 'futbal' => 'Slovný futbal s bombou', 'spion' => 'Kto je špión', 'mesto' => 'Meno, mesto, zviera, vec',
-        'uno' => 'Posledná karta', 'prezident' => 'Prezident', 'kocky' => 'Kocky', 'pexeso' => 'Pexeso', 'piskvorky' => 'Piškvorky', 'lodicky' => 'Lodičky', 'postreh' => 'Postreh'];
+        'uno' => 'Posledná karta', 'prezident' => 'Prezident', 'monopoly' => 'Magnát', 'kocky' => 'Kocky', 'pexeso' => 'Pexeso', 'piskvorky' => 'Piškvorky', 'lodicky' => 'Lodičky', 'scrabble' => 'Písmenká', 'kviz' => 'Kvíz', 'tabu' => 'Zakázané slová', 'ktosom' => 'Kto som', 'klamar' => 'Klamár', 'pravdy' => 'Dve pravdy a lož', 'mafia' => 'Mafia', 'vety' => 'Doplň vetu', 'postreh' => 'Postreh'];
     /** Názov hry v 4. páde („zahrať si …“). */
     public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack', 'obesenec' => 'obesenca', 'kreslenie' => 'kreslenie a hádanie', 'zolik' => 'žolíka', 'clovece' => 'Človeče, nehnevaj sa', 'futbal' => 'slovný futbal s bombou', 'spion' => 'hru Kto je špión', 'mesto' => 'Meno, mesto, zviera, vec',
         'uno' => 'poslednú kartu', 'prezident' => 'prezidenta', 'monopoly' => 'magnáta', 'kocky' => 'kocky', 'pexeso' => 'pexeso', 'piskvorky' => 'piškvorky', 'lodicky' => 'lodičky', 'scrabble' => 'písmenká', 'kviz' => 'kvíz', 'tabu' => 'zakázané slová', 'ktosom' => 'hru Kto som', 'klamar' => 'klamára', 'pravdy' => 'Dve pravdy a lož', 'mafia' => 'mafiu', 'vety' => 'hru Doplň vetu', 'postreh' => 'postreh'];
@@ -181,7 +181,7 @@ final class Tables
 
     public static function create(array $user, array $in): string
     {
-        $kind = is_string($in['kind'] ?? null) && ($in['kind'] === 'sng' || ($in['kind'] !== 'poker' && isset(self::GAMES[$in['kind']])) || (PHP_SAPI === 'cli' && isset(self::ROOMS[$in['kind'] ?? '']))) ? $in['kind'] : 'cash';
+        $kind = is_string($in['kind'] ?? null) && ($in['kind'] === 'sng' || ($in['kind'] !== 'poker' && isset(self::GAMES[$in['kind']]))) ? $in['kind'] : 'cash';
         $tour = $kind === 'sng';
         $row = self::settings($in, $kind);
         if (self::gameOf($kind) !== 'poker') {
@@ -237,7 +237,7 @@ final class Tables
     /** Hra, do ktorej druh stola patrí. */
     public static function gameOf(string $kind): string
     {
-        return isset(self::GAMES[$kind]) || isset(self::ROOMS[$kind]) ? $kind : 'poker';
+        return isset(self::GAMES[$kind]) ? $kind : 'poker';
     }
 
     /** Trieda, ktorá pri stole vedie hru. */

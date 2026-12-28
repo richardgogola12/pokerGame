@@ -92,8 +92,11 @@ const UI = (() => {
   }
 
   function toast(text, bad = false) {
-    const el = h('div', 'toast-msg' + (bad ? ' bad' : ''), text);
-    document.getElementById('toasts').append(el);
+    const el = h('div', 'toast-msg' + (bad ? ' bad' : ''), text), box = document.getElementById('toasts');
+    // Rovnaká správa sa neopakuje pod sebou a naraz ostanú najviac tri.
+    for (const old of [...box.children]) if (old.textContent === text) old.remove();
+    while (box.children.length > 2) box.firstChild.remove();
+    box.append(el);
     setTimeout(() => el.remove(), 4200);
   }
 

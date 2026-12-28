@@ -286,8 +286,9 @@ const Stage = (() => {
     if (force) { box.replaceChildren(); drawn = {}; }
     const handId = S.hand ? S.hand.id : 0;
     for (let no = 1; no <= S.table.seats; no++) {
-      const s = S.seats.find(x => x.no === no);
-      const { slot, p } = spot(no);
+      const s = S.seats.find(x => x.no === no), at = spot(no);
+      if (at.hidden) { drawn[no]?.el.remove(); delete drawn[no]; continue; }
+      const { slot, p } = at;
       // Prekreslí sa iba miesto, ktorého sa zmena týka, inak by animácie kariet blikali.
       const key = JSON.stringify([s, slot, p, s && lastAction(s), S.hand && s && [S.hand.turn === no, S.hand.dealer === no, handId, S.hand.stage === 'done', !game && no === S.me.seat && [S.hand.strength, S.hand.board.length > 0]], S.me.seat, S.tour && S.tour.state, S.me.seat ? 0 : S.me.chips >= S.table.minBuyin, s && bubbles.get(s.name), game && s && game.key(s)]);
       if (drawn[no] && drawn[no].key === key) continue;

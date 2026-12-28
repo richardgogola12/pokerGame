@@ -9,6 +9,7 @@
 .play.empty{pointer-events:none}
 .play.scroll{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain}
 .party-game .controls{min-height:calc(132px + var(--under))}
+.party-game .controls,.party-game .controls .inner{grid-template-columns:minmax(0,1fr)}
 .party-game .controls .inner{display:grid;gap:.45rem}.party-game .timebar{margin:0}
 .party-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.45rem}.party-row .mv{min-height:52px}.party-game .mv small{display:block;font-weight:600;font-size:.86rem;opacity:.85;line-height:1.1}
 .party-note{margin:0;text-align:center;line-height:1.3;color:var(--cream)}.party-note.hot{color:var(--mustard);font-weight:750}

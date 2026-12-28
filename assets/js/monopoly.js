@@ -16,7 +16,7 @@
       : [h('li', '', { start: 'Za prechod dostanete 200.', card: 'Ťahá sa karta šance.', jail: 'Ste tu iba na návšteve.', tax: 'Zaplatíte 100.', park: 'Tu sa nič nedeje.', police: 'Odtiaľto sa ide rovno do väzenia.' }[kind])];
     return h('div', 'deed g-' + (g || 'x'), h('b', '', name), h('ul', '', ...rows, kind === 'town' || kind === 'rail' ? li('Majiteľ', by ? P.name(by) : 'banka') : null));
   }
-  const spot = (i, no) => { const [r, c] = grid(i), k = who(no) - 1; return [((c - .5) + (k % 3 - 1) * .3) / 7 * 100, ((r - .5) + (k < 3 ? -.02 : .3)) / 7 * 100]; };
+  const spot = (i, no) => { const [r, c] = grid(i), k = who(no) - 1; return [((c - .5) + (k % 3 - 1) * .3) / 7 * 100, ((r - .5) + (k < 3 ? .12 : .34)) / 7 * 100]; };
   const place = (no, i) => { const [x, y] = spot(i, no), p = pawns[no]; if (p) { p.style.left = x + '%'; p.style.top = y + '%'; } };
   /** Figúrka prejde políčko po políčku. */
   async function walk(no, from, n, to) {
@@ -65,7 +65,7 @@
     message(S) {
       const d = S.hand, t = P.name(d.turn);
       if (d.offer) return `${P.name(d.offer.from)} ponúka ${num(d.offer.sum)} za ${town(d.offer.i)}.`;
-      return P.mine() ? { roll: 'Ste na ťahu.', buy: `Chcete kúpiť ${town(S.legal.i)}?`, offer: '' }[S.legal.do] : d.stage === 'buy' ? `${t} zvažuje kúpu.` : `Na ťahu je ${t}.`;
+      return P.mine() && S.legal ? (S.legal.do === 'buy' ? `Chcete kúpiť ${town(S.legal.i)}?` : S.legal.jail ? 'Ste vo väzení.' : 'Ste na ťahu.') : d.stage === 'buy' ? `${t} zvažuje kúpu.` : `Na ťahu je ${t}.`;
     },
     event(e, snd) {
       if (snd) play({ roll: 'dice', buy: 'cash', rent: 'pay', tax: 'pay', pass: 'cash', home: 'house', jail: 'jail', deal: 'cash', bust: 'bad' }[e.a] || '');

@@ -11,7 +11,7 @@ Poker, faraón, krížová sedma, blackjack, žolík, obesenec a kreslenie pre v
 - Slovný futbal s bombou (`Futbal.php`, `Slova.php`, slovník v `assets/slova`, `assets/js/futbal.js`, `assets/css/futbal.css`)
 - Kto je špión (`Spion.php`, miesta a roly v `Miesta.php`, `assets/js/spion.js`, `assets/css/spion.css`)
 - Meno, mesto, zviera, vec (`Mesto.php`, `assets/js/mesto.js`, `assets/css/mesto.css`)
-- Posledná karta, Prezident, Kocky, Pexeso, Piškvorky, Lodičky a Postreh na spoločnom základe `PartyGame.php` a `assets/js/party.js`, každá hra má svoju triedu, skript a štýl; ďalšie rozpracované hry sú iba v `Tables::ROOMS` a hráči ich uvidia až po doplnení do `Tables::GAMES`
+- Posledná karta, Prezident, Magnát, Kocky, Pexeso, Piškvorky, Lodičky, Písmenká, Kvíz, Zakázané slová, Kto som, Klamár, Dve pravdy a lož, Mafia, Doplň vetu a Postreh na spoločnom základe `PartyGame.php` a `assets/js/party.js`; každá hra má svoju triedu, skript a štýl, texty sú v `Texty.php` a `Otazky.php`
 - vykladaný žolík (`Zolik.php`, `ZolikRules.php`, `assets/js/zolik.js`)
 - kreslenie a hádanie, jeden kreslí prstom a ostatní píšu, čo to je (`Kreslenie.php`, `Sketch.php`, `assets/js/kreslenie.js`)
 - krížová sedma pre štyroch vo dvojiciach s botmi a vlastným rebríčkom (`Sedma.php`, `SedmaRules.php`, `assets/js/sedma.js`), spoločný základ s faraónom je v `CardGame.php` a `assets/js/sevens.js`
