@@ -361,7 +361,7 @@ final class Texty
         foreach ($bans as $ban) {
             $s = self::stem($ban);
             foreach ($words as $w) {
-                if (strlen($s) < 4 ? $w === $s : (str_starts_with($w, $s) && (strlen($s) > 4 || strlen($w) < 9)) || (strlen($s) > 4 && str_contains($w, $s))) {
+                if (strlen($s) < 4 ? str_starts_with($w, $s) && strlen($w) <= strlen($s) + 2 : (str_starts_with($w, $s) && (strlen($s) > 4 || strlen($w) < 9)) || (strlen($s) > 4 && str_contains($w, $s))) {
                     return $ban;
                 }
             }

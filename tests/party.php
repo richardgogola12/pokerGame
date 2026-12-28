@@ -253,3 +253,99 @@ $e = $tap(2, 250);
 ok($e->r['stage'] === 'show' && $e->g['pts'] === [1 => 2, 2 => 3, 3 => 0], 'najrýchlejší má tri body');
 $c::close($t);
 partyDone('postreh s botmi', partyPlay('postreh', 1, 4, fn($v) => $v['hand']['stage'] === 'go' ? ['tap', ['ms' => 333]] : null), 0);
+
+// ---- Zakázané slová
+ok(count(Texty::tabu()) > 100 && !array_filter(Texty::tabu(), fn($b) => count($b) !== 5) && count(Texty::words()) > 70 && count(Texty::sentences()) > 75 && count(Texty::heroes()) > 100, 'texty hier sú úplné');
+ok(Texty::caught('Je to pri mori', ['more']) === null && Texty::caught('mám veľa práce', ['práca']) === 'práca' && Texty::caught('snehový', ['sneh']) === 'sneh' && Texty::caught('biela guľa', ['mrkva']) === null, 'zakázané slovo sa spozná aj v inom tvare');
+$bad = array_filter(array_keys(Texty::tabu()), fn($w) => !Texty::hit($w, $w) || !Texty::hit("je to $w", $w));
+ok(!$bad && Texty::hit('dovolenku', 'dovolenka') && !Texty::hit('most', 'mast'), 'uhádnuté slovo sa spozná aj s preklepom');
+[$t, $u, $c] = partyTable('tabu', 3);
+$e = $c::run($t, fn($e) => $e);
+$who = $e->g['who'];
+$else = $who === 1 ? 2 : 1;
+ok($e->g['teams'] === null && rejected(fn() => partyMove($c, $t, $u[$else], 'start')), 'tabu: traja hrajú každý za seba a začína opisujúci');
+partyMove($c, $t, $u[$who], 'start');
+$set(['word' => 'zubár', 'bans' => ['zub', 'vŕtať', 'bolesť', 'lekár', 'ústa']]);
+$see = function (int $no) use (&$c, &$t, &$u): array {
+    return $c::view($t, ['id' => $u[$no], 'role' => 'player'], 0);
+};
+ok($see($who)['hand']['word'] === 'zubár' && $see($else)['hand']['word'] === null, 'slovo vidí iba ten, kto opisuje');
+ok(rejected(fn() => partyMove($c, $t, $u[$who], 'clue', ['text' => 'Chodí sa k nemu so zubmi'])) && rejected(fn() => partyMove($c, $t, $u[$else], 'clue', ['text' => 'ahoj'])), 'zakázané slovo ani cudzia nápoveda neprejdú');
+partyMove($c, $t, $u[$who], 'clue', ['text' => 'Sedíte v kresle a bojíte sa']);
+partyMove($c, $t, $u[$else], 'guess', ['text' => 'holič']);
+$e = partyMove($c, $t, $u[$else], 'guess', ['text' => 'ZUBAR']);
+ok($e->g['pts'][$who] === 1 && $e->g['pts'][$else] === 1 && $e->g['word'] !== 'zubár', 'bod má ten, kto uhádol, aj ten, kto opisoval');
+for ($i = 0; $i < 3; $i++) {
+    partyMove($c, $t, $u[$who], 'skip');
+}
+ok(rejected(fn() => partyMove($c, $t, $u[$who], 'skip')), 'preskočiť sa dá trikrát');
+$c::close($t);
+[$t, $u, $c] = partyTable('tabu', 5, ['mode' => 1]);
+$e = $c::run($t, fn($e) => $e);
+$who = $e->g['who'];
+$foe = array_search(1 - $e->g['side'], $e->g['teams'], true);
+$mate = array_values(array_diff(array_keys($e->g['teams'], $e->g['side'], true), [$who]))[0];
+partyMove($c, $t, $u[$who], 'start');
+ok($see($foe)['hand']['word'] !== null && $see($mate)['hand']['word'] === null, 'súperi kartu vidia a strážia, spoluhráč nie');
+partyMove($c, $t, $u[$who], 'hit');
+partyMove($c, $t, $u[$who], 'hit');
+$e = partyMove($c, $t, $u[$foe], 'ban');
+ok($e->g['pts'][$mate] === 1 && $e->g['pts'][$foe] === 0 && rejected(fn() => partyMove($c, $t, $u[$mate], 'ban')), 'bod má celé družstvo a zakázané slovo ho berie');
+$c::close($t);
+$tabu = fn($v) => ['start' => ['start'], 'describe' => $v['hand']['card'] < 4 ? ['hit', ['by' => 1 + $v['me']['seat'] % 2]] : null][$v['legal']['do'] ?? ''] ?? null;
+partyDone('tabu dvaja', partyPlay('tabu', 2, 0, $tabu, ['mode' => 1]));
+partyDone('tabu siedmi', partyPlay('tabu', 7, 0, $tabu, ['mode' => 1]));
+
+// ---- Klamár a Doplň vetu
+[$t, $u, $c] = partyTable('klamar', 3);
+$set(['word' => 'geleta', 'truth' => 'drevená nádoba, do ktorej sa na salaši dojí']);
+ok(rejected(fn() => partyMove($c, $t, $u[1], 'write', ['text' => 'Drevená nádoba do ktorej sa na salaši dojí.'])) && !str_contains(json_encode($see(1)), 'dojí'), 'klamár: pravda sa napísať nedá a pred hlasovaním ju nevidno');
+partyMove($c, $t, $u[1], 'write', ['text' => 'Taliansky dezert']);
+$c::run($t, function ($e) use ($u): void { $e->act($u[2], ['action' => 'write', 'text' => 'taliansky dezert.', 'hand' => $e->handId()]); });
+$e = partyMove($c, $t, $u[3], 'write', ['text' => 'druh tanca']);
+ok($e->r['stage'] === 'pick' && count($e->g['list']) === 3, 'rovnaké výmysly sa spoja');
+$at = fn(string $x) => array_search($x, array_column($e->g['list'], 0), true);
+ok(rejected(fn() => partyMove($c, $t, $u[1], 'pick', ['i' => $at('taliansky dezert')])) && !str_contains(json_encode($see(1)['hand']['list']), '"by"'), 'za vlastný význam sa nehlasuje a autorov nevidno');
+partyMove($c, $t, $u[1], 'pick', ['i' => $at($e->g['truth'])]);
+partyMove($c, $t, $u[2], 'pick', ['i' => $at('druh tanca')]);
+$e = partyMove($c, $t, $u[3], 'pick', ['i' => $at('taliansky dezert')]);
+ok($e->g['pts'] === [1 => 3, 2 => 1, 3 => 1], 'dva body za pravdu a bod za každého nachytaného');
+$c::close($t);
+$write = fn($v, $no) => $v['legal']['do'] === 'write' ? ($v['hand']['my'] ? null : ['write', ['text' => 'pokus ' . str_repeat(chr(96 + $no), 9)]]) : ($v['hand']['vote'] !== null ? null : ['pick', ['i' => $any(array_keys(array_filter($v['hand']['list'], fn($x) => !$x['mine'])))]]);
+partyDone('klamár', partyPlay('klamar', 5, 0, $write));
+partyDone('klamár, nikto nepíše', partyPlay('klamar', 3, 0, fn() => null));
+[$t, $u, $c] = partyTable('vety', 3);
+foreach ([1, 2, 3] as $no) {
+    $e = partyMove($c, $t, $u[$no], 'write', ['text' => "vtip $no"]);
+}
+$at = fn(int $no) => array_search($no, array_column($e->g['list'], 1), true);
+ok(rejected(fn() => partyMove($c, $t, $u[1], 'pick', ['i' => $at(1)])), 'vety: za seba sa nehlasuje');
+partyMove($c, $t, $u[1], 'pick', ['i' => $at(2)]);
+partyMove($c, $t, $u[2], 'pick', ['i' => $at(3)]);
+$e = partyMove($c, $t, $u[3], 'pick', ['i' => $at(2)]);
+ok($e->g['pts'] === [1 => 0, 2 => 3, 3 => 1], 'bod za hlas a bod navyše pre najlepšiu vetu');
+$c::close($t);
+partyDone('doplň vetu', partyPlay('vety', 6, 0, $write));
+
+// ---- Písmenká
+[$t, $u, $c] = partyTable('scrabble', 2);
+$set(['turn' => 1, 'racks' => [1 => 'KNIHA?A', 2 => 'STOLYBE']]);
+$put = fn(int $no, string $cells) => partyMove($c, $t, $u[$no], 'lay', ['cells' => $cells]);
+ok(array_sum(array_column(Scrabble::TILES, 0)) === 100 && rejected(fn() => $put(1, '0K,1N,2I,3H,4A')) && rejected(fn() => $put(1, '110H,111K,112N,113I,114A')) && rejected(fn() => $put(1, '110K,111O,112S,113A')), 'písmenká: prvé slovo cez stred, zo slovníka a z vlastných písmen');
+$e = $put(1, '108K,109N,110I,111H,112A');
+ok($e->g['pts'][1] === 2 * (4 + 1 + 1 + 3 + 1) && strlen($e->g['racks'][1]) === 7, 'body s násobkom písmena aj slova');
+ok(rejected(fn() => $put(2, '0S,1T,2O,3L')) && rejected(fn() => $put(2, '113S,114T')), 'slovo musí nadviazať a predĺženie musí dávať zmysel');
+$set(['racks' => [1 => 'STOLYBE', 2 => 'LSTOYBE']]);
+$e = $put(2, '95L,125S,140T');
+ok($e->g['pts'][2] === 7 && $e->g['last']['words'] === ['LIST'], 'nové slovo cez písmeno na ploche');
+$see(1)['hand']['rack'] === 'STOLYBE' && ok(!str_contains(json_encode($see(1)), json_encode($e->g['racks'][2])), 'cudzie písmená nevidno');
+$e = partyMove($c, $t, $u[1], 'swap', ['letters' => 'YB']);
+ok(strlen($e->g['racks'][1]) === 7 && $e->g['turn'] === 2, 'výmena písmen stojí ťah');
+$set(['turn' => 2, 'bag' => '', 'racks' => [1 => 'KO', 2 => 'Y']]);
+$e = $put(2, '155Y');
+ok($e->r['stage'] === 'done' && $e->g['pts'][2] === 7 + 7 + 3 && $e->g['pts'][1] === 17, 'kto minie posledné písmeno, dostane hodnotu zvyšných');
+$c::close($t);
+$t0 = microtime(true);
+partyDone('písmenká s botmi', partyPlay('scrabble', 1, 3, fn($v) => ['pass']));
+partyDone('krátke písmenká', partyPlay('scrabble', 1, 1, fn($v) => $v['legal']['swap'] ? ['swap', ['letters' => $v['hand']['rack'][0]]] : ['pass'], ['goal' => 1]));
+echo '    čas ' . round(microtime(true) - $t0, 1) . " s\n";
