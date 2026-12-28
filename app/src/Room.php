@@ -51,6 +51,8 @@ final class Room
       </div>
       <div class="melds" id="melds"></div>
       <div class="zhand" id="hand"></div>
+      <?php elseif (in_array($game, Tables::PARTY, true)): ?>
+      <div class="party" id="party"></div>
       <?php elseif ($game === 'sedma'): ?>
       <div class="cross" id="cross" aria-label="Štich"></div>
       <?php endif ?>

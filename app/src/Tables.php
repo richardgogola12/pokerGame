@@ -6,11 +6,16 @@ defined('POKER') or exit;
 final class Tables
 {
     /** Hry, z ktorých si hráč vyberá. */
-    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack', 'obesenec' => 'Obesenec', 'kreslenie' => 'Kreslenie a hádanie', 'zolik' => 'Žolík', 'clovece' => 'Človeče, nehnevaj sa', 'futbal' => 'Slovný futbal s bombou', 'spion' => 'Kto je špión', 'mesto' => 'Meno, mesto, zviera, vec'];
+    public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack', 'obesenec' => 'Obesenec', 'kreslenie' => 'Kreslenie a hádanie', 'zolik' => 'Žolík', 'clovece' => 'Človeče, nehnevaj sa', 'futbal' => 'Slovný futbal s bombou', 'spion' => 'Kto je špión', 'mesto' => 'Meno, mesto, zviera, vec',
+        'uno' => 'Posledná karta', 'prezident' => 'Prezident', 'monopoly' => 'Magnát', 'kocky' => 'Kocky', 'pexeso' => 'Pexeso', 'piskvorky' => 'Piškvorky', 'lodicky' => 'Lodičky', 'scrabble' => 'Písmenká', 'kviz' => 'Kvíz', 'tabu' => 'Zakázané slová', 'ktosom' => 'Kto som', 'klamar' => 'Klamár', 'pravdy' => 'Dve pravdy a lož', 'mafia' => 'Mafia', 'vety' => 'Doplň vetu', 'postreh' => 'Postreh'];
     /** Názov hry v 4. páde („zahrať si …“). */
-    public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack', 'obesenec' => 'obesenca', 'kreslenie' => 'kreslenie a hádanie', 'zolik' => 'žolíka', 'clovece' => 'Človeče, nehnevaj sa', 'futbal' => 'slovný futbal s bombou', 'spion' => 'hru Kto je špión', 'mesto' => 'Meno, mesto, zviera, vec'];
+    public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack', 'obesenec' => 'obesenca', 'kreslenie' => 'kreslenie a hádanie', 'zolik' => 'žolíka', 'clovece' => 'Človeče, nehnevaj sa', 'futbal' => 'slovný futbal s bombou', 'spion' => 'hru Kto je špión', 'mesto' => 'Meno, mesto, zviera, vec',
+        'uno' => 'poslednú kartu', 'prezident' => 'prezidenta', 'monopoly' => 'magnáta', 'kocky' => 'kocky', 'pexeso' => 'pexeso', 'piskvorky' => 'piškvorky', 'lodicky' => 'lodičky', 'scrabble' => 'písmenká', 'kviz' => 'kvíz', 'tabu' => 'zakázané slová', 'ktosom' => 'hru Kto som', 'klamar' => 'klamára', 'pravdy' => 'Dve pravdy a lož', 'mafia' => 'mafiu', 'vety' => 'hru Doplň vetu', 'postreh' => 'postreh'];
     /** Hry so spoločným základom RoomGame. */
-    public const ROOMS = ['blackjack' => Blackjack::class, 'obesenec' => Obesenec::class, 'kreslenie' => Kreslenie::class, 'zolik' => Zolik::class, 'clovece' => Clovece::class, 'futbal' => Futbal::class, 'spion' => Spion::class, 'mesto' => Mesto::class];
+    public const ROOMS = ['blackjack' => Blackjack::class, 'obesenec' => Obesenec::class, 'kreslenie' => Kreslenie::class, 'zolik' => Zolik::class, 'clovece' => Clovece::class, 'futbal' => Futbal::class, 'spion' => Spion::class, 'mesto' => Mesto::class,
+        'uno' => Uno::class, 'prezident' => Prezident::class, 'monopoly' => Monopoly::class, 'kocky' => Kocky::class, 'pexeso' => Pexeso::class, 'piskvorky' => Piskvorky::class, 'lodicky' => Lodicky::class, 'scrabble' => Scrabble::class, 'kviz' => Kviz::class, 'tabu' => Tabu::class, 'ktosom' => Ktosom::class, 'klamar' => Klamar::class, 'pravdy' => Pravdy::class, 'mafia' => Mafia::class, 'vety' => Vety::class, 'postreh' => Postreh::class];
+    /** Hry na základe PartyGame, v prehliadači ich vedie party.js. */
+    public const PARTY = ['uno', 'prezident', 'monopoly', 'kocky', 'pexeso', 'piskvorky', 'lodicky', 'scrabble', 'kviz', 'tabu', 'ktosom', 'klamar', 'pravdy', 'mafia', 'vety', 'postreh'];
     public const BLINDS = [5, 10, 25, 50, 100, 500];
     public const ENTRIES = [0, 100, 500, 1000, 2500, 5000];
     public const LEVEL_MINUTES = [2, 3, 5, 10];
@@ -112,7 +117,7 @@ final class Tables
         }
         if (!$poker) {
             echo '<div class="row g-3">';
-            $select('stake', $game === 'blackjack' ? 'Najnižšia stávka, najvyššia je jej dvadsaťnásobok' : 'Vklad každého hráča na celú hru', $map($room ? $room::STAKES : Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? (in_array($game, ['obesenec', 'kreslenie'], true) ? 0 : 100), 'col-12');
+            $select('stake', $game === 'blackjack' ? 'Najnižšia stávka, najvyššia je jej dvadsaťnásobok' : 'Vklad každého hráča na celú hru', $map($room ? $room::STAKES : Faraon::STAKES, static fn($x) => $x ? chips($x) . ' žetónov' : 'bez žetónov, len tak'), $t['entry'] ?? (in_array($game, ['obesenec', 'kreslenie'], true) || (in_array($game, self::PARTY, true) && defined("$room::BOTLESS")) || ($room && $room::STAKES === [0]) ? 0 : 100), 'col-12');
             echo '</div>';
         }
         if ($room && defined("$room::MODES")) {
@@ -155,9 +160,9 @@ final class Tables
         }
         echo '<div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="f-fun" name="fun"' . (!$t || $t['fun'] ? ' checked' : '') . '>
             <label class="form-check-label" for="f-fun">Žarty: tresty pre porazených, fľaky, opitý stôl, krupiérove poznámky, sliepka a pohreb</label></div>';
-        echo '<div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="f-private" name="private"' . (!$t || $t['is_private'] ? ' checked' : '') . '>
+        echo '<div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="f-private" name="private"' . ($t && $t['is_private'] ? ' checked' : '') . '>
             <label class="form-check-label" for="f-private">Súkromný stôl, príde iba ten, komu pošlem odkaz</label></div>
-            <div id="f-pass-box"' . ($t && !$t['is_private'] ? ' hidden' : '') . '><label class="form-label" for="f-pass">' . ($t && $t['pass_hash'] !== '' ? 'Nové heslo stola (prázdne ponechá súčasné)' : 'Heslo stola (nepovinné)') . '</label>
+            <div id="f-pass-box"' . (!$t || !$t['is_private'] ? ' hidden' : '') . '><label class="form-label" for="f-pass">' . ($t && $t['pass_hash'] !== '' ? 'Nové heslo stola (prázdne ponechá súčasné)' : 'Heslo stola (nepovinné)') . '</label>
             <input class="form-control" id="f-pass" name="password" maxlength="40" autocomplete="off">';
         if ($t && $t['pass_hash'] !== '') {
             echo '<div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="f-nopass" name="nopass"><label class="form-check-label" for="f-nopass">Zrušiť heslo</label></div>';
