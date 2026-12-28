@@ -1,0 +1,3 @@
+/* Klamár */
+.guess-list{display:grid;gap:.5rem;justify-items:center;width:100%;margin-block:auto}
+.at-klamar .sheet-card .big{font-size:min(2.1rem,9cqw)}

@@ -1,0 +1,5 @@
+/* Kvíz */
+.quiz{display:grid;gap:.55rem;justify-items:center;width:100%;margin:auto}
+.quiz .pick{min-height:min(58px,11cqh)}
+.at-kviz .controls{min-height:calc(74px + var(--under))}
+@media(min-width:800px),(orientation:landscape){.at-kviz .quiz .picks{grid-template-columns:1fr 1fr;width:min(100%,46rem)}}

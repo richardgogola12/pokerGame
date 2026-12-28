@@ -1,0 +1,7 @@
+/* Dve pravdy a lož */
+.guess-list{display:grid;gap:.5rem;justify-items:center;width:100%;margin-block:auto}
+.at-pravdy .culprit{display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:1.25rem;font-weight:750}.at-pravdy .culprit .avatar{width:44px;height:44px}
+.three{display:grid;gap:.35rem;max-width:640px;margin:auto;width:100%}.three label{display:flex;gap:.4rem;align-items:center}.three .form-control{min-height:46px;margin:0;font-size:1.05rem;flex:1;min-width:0}
+.three .lie{flex:none;min-width:4.2rem;min-height:46px;border:0;border-radius:.6rem;background:var(--room-3);color:var(--cream);font-weight:700}.three .lie[aria-pressed=true]{background:#c23a30;color:#fff}
+.at-pravdy .controls{min-height:calc(74px + var(--under))}
+@media(orientation:landscape) and (min-width:500px) and (max-height:520px){.three{gap:.25rem}.three .lie{min-width:3rem;min-height:42px}.three .form-control{min-height:42px;padding-inline:.4rem}}

@@ -177,11 +177,13 @@ const Party = (() => {
     const line = list => { const r = h('div', `handrow ${cls}` + (w * per + lap * (per - 1) > wide + 2 ? ' many' : ''), ...list); r.style.setProperty('--lap', lap + 'px'); return r; };
     return rows === 1 ? line(cards) : h('div', 'hands', line(cards.slice(0, per)), line(cards.slice(per)));
   }
+  /** Malé obrázky hráčov, ktorí si vybrali túto možnosť. */
+  const voters = list => list.length ? h('span', 'who', ...list.slice(0, 6).map(s => { const i = UI.icon('a-' + s.avatar, 'avatar'); i.removeAttribute('aria-hidden'); i.setAttribute('aria-label', s.name); return i; })) : null;
   /** Hracia kocka. */
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const die = v => { const d = h('span', 'ldie', ...Array.from({ length: 9 }, (_, i) => h('i', (PIPS[v] || []).includes(i) ? 'on' : ''))); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `Kocka ${v || ''}`); return d; };
   Object.assign(Stage.SOUND, { dice: () => { for (let i = 0; i < 6; i++) Stage.noise(i * .07 + Math.random() * .03, .04, 1500 + Math.random() * 1500, .5); Stage.noise(.5, .06, 700, .8); }, good: () => [784, 1175].forEach((f, i) => Stage.tone(f, i * .08, .16, .12, 'triangle')), bad: () => [240, 180].forEach((f, i) => Stage.tone(f, i * .12, .18, .1, 'square')) });
   /** Poradie hráčov podľa bodov. */
   const table = (gain = null) => h('ol', 'party-table', ...S.seats.filter(s => s.inHand).sort((a, b) => b.pts - a.pts).map(s => h('li', s.no === me() ? 'me' : '', UI.icon('a-' + s.avatar, 'avatar'), h('span', '', s.name), gain ? h('i', gain[s.no] > 0 ? 'plus' : '', gain[s.no] > 0 ? '+' + num(gain[s.no]) : gain[s.no] < 0 ? '−' + num(-gain[s.no]) : '') : null, h('b', '', num(s.pts)))));
-  return { game: game_, button, row, note, people, entry, writer, once, pop, no, fan, die, table, act, quick, redraw, repaint, seat, name, me, mine, others, plural, points, flat, get S() { return S; }, get panel() { return panel; }, draft: (id, v) => { if (v !== undefined) drafts[id] = v; return drafts[id] || ''; } };
+  return { game: game_, button, row, note, people, entry, writer, once, pop, no, fan, voters, die, table, act, quick, redraw, repaint, seat, name, me, mine, others, plural, points, flat, get S() { return S; }, get panel() { return panel; }, draft: (id, v) => { if (v !== undefined) drafts[id] = v; return drafts[id] || ''; } };
 })();
