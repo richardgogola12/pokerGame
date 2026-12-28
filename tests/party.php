@@ -349,3 +349,159 @@ $t0 = microtime(true);
 partyDone('písmenká s botmi', partyPlay('scrabble', 1, 3, fn($v) => ['pass']));
 partyDone('krátke písmenká', partyPlay('scrabble', 1, 1, fn($v) => $v['legal']['swap'] ? ['swap', ['letters' => $v['hand']['rack'][0]]] : ['pass'], ['goal' => 1]));
 echo '    čas ' . round(microtime(true) - $t0, 1) . " s\n";
+
+// ---- Kto som
+[$t, $u, $c] = partyTable('ktosom', 3);
+$set(['turn' => 1, 'hero' => [1 => 'Homer Simpson', 2 => 'Krtko', 3 => 'Drakula']]);
+$h = (array)$see(1)['hand']['hero'];
+ok($h[1] === null && $h[2] === 'Krtko' && $h[3] === 'Drakula' && !str_contains(json_encode($see(1)), 'Homer'), 'kto som: vlastnú postavu nevidno');
+partyMove($c, $t, $u[1], 'ask', ['text' => 'Som človek?']);
+partyMove($c, $t, $u[2], 'answer', ['say' => 'y']);
+$e = partyMove($c, $t, $u[3], 'answer', ['say' => 'y']);
+ok($e->g['turn'] === 1 && $e->g['notes'][1] === [['Som človek?', 'y']], 'po áno sa pýta ďalej');
+partyMove($c, $t, $u[1], 'ask', ['text' => 'Som žena?']);
+partyMove($c, $t, $u[2], 'answer', ['say' => 'n']);
+$e = partyMove($c, $t, $u[3], 'answer', ['say' => 'n']);
+ok($e->g['turn'] === 2, 'po nie ide ďalší');
+$e = partyMove($c, $t, $u[2], 'guess', ['text' => 'krtek']);
+ok($e->g['done'] === [] && $e->g['turn'] === 3, 'zlý tip stojí ťah');
+$e = partyMove($c, $t, $u[3], 'guess', ['text' => 'dracula']);
+ok($e->g['done'] === [3] && $e->g['turn'] === 1, 'preklep v mene nevadí');
+$e = partyMove($c, $t, $u[1], 'guess', ['text' => 'homer simpson']);
+ok($e->r['stage'] === 'show' && $e->g['pts'] === [1 => 2, 2 => 0, 3 => 3], 'skorší má viac bodov');
+$c::close($t);
+$names = Texty::heroes();
+ok(!array_filter($names, fn($n) => !Texty::person(explode('/', $n)[0], $n)) && !Texty::person('Peter', 'Peter Sagan') && Texty::person('Sagan', 'Peter Sagan'), 'mená postáv sa spoznajú, krstné meno nestačí');
+$who = fn($v) => match (true) {
+    $v['legal']['do'] === 'answer' => ($v['hand']['say'] ?? null) === null ? ['answer', ['say' => $any(['y', 'n', 'n', 'x'])]] : null,
+    random_int(0, 3) === 0 => ['guess', ['text' => 'ktosi']],
+    default => ['ask', ['text' => 'Som to ja?']],
+};
+partyDone('kto som', partyPlay('ktosom', 4, 0, $who));
+partyDone('kto som naživo', partyPlay('ktosom', 2, 0, fn($v) => ['told', ['say' => $any(['y', 'n'])]], ['mode' => 1, 'goal' => 2]));
+
+// ---- Dve pravdy a lož
+[$t, $u, $c] = partyTable('pravdy', 3);
+$three = ['a' => 'Mám psa.', 'b' => 'Bol som v Peru.', 'c' => 'Viem hrať na husle.', 'lie' => 1];
+ok(rejected(fn() => partyMove($c, $t, $u[1], 'write', ['c' => 'mám psa.'] + $three)), 'pravdy: vety musia byť rôzne');
+foreach ([1, 2, 3] as $no) {
+    $e = partyMove($c, $t, $u[$no], 'write', $three);
+}
+$who = $e->g['who'];
+[$texts, $lie] = $e->g['sets'][$who];
+[$a, $b] = array_values(array_diff([1, 2, 3], [$who]));
+ok($texts[$lie] === 'Bol som v Peru.' && $see($a)['hand']['shown'] === null && rejected(fn() => partyMove($c, $t, $u[$who], 'pick', ['i' => 0])), 'lož nevidno a o sebe sa nehlasuje');
+partyMove($c, $t, $u[$a], 'pick', ['i' => $lie]);
+$e = partyMove($c, $t, $u[$b], 'pick', ['i' => ($lie + 1) % 3]);
+ok($e->r['stage'] === 'show' && $e->g['pts'][$a] === 1 && $e->g['pts'][$b] === 0 && $e->g['pts'][$who] === 1, 'bod za odhalenie aj za nachytaného');
+$c::close($t);
+partyDone('dve pravdy a lož', partyPlay('pravdy', 5, 0, fn($v) => $v['legal']['do'] === 'write' ? ['write', $three] : ($v['hand']['vote'] === null ? ['pick', ['i' => random_int(0, 2)]] : null), ['goal' => 2]));
+
+// ---- Mafia
+[$t, $u, $c] = partyTable('mafia', 7);
+$set(['roles' => [1 => 'mafia', 2 => 'mafia', 3 => 'doktor', 4 => 'detektiv', 5 => 'obcan', 6 => 'obcan', 7 => 'obcan']]);
+$night = fn(array $p) => array_map(fn($no, $to) => $c::run($t, function ($e) use ($u, $no, $to): void { $e->act($u[$no], ['action' => 'pick', 'to' => $to, 'hand' => $e->handId()]); }), array_keys($p), $p);
+partySkip($c, $t);
+ok((array)$see(1)['hand']['roles'] === [1 => 'mafia', 2 => 'mafia'] && (array)$see(5)['hand']['roles'] === [5 => 'obcan'], 'mafia sa pozná, občan pozná iba seba');
+ok(rejected(fn() => Mafia::hush($t, $u[5])), 'v noci sa nepíše');
+$night([1 => 5, 2 => 5, 3 => 5, 4 => 1, 5 => 1, 6 => 1, 7 => 1]);
+$e = $c::run($t, fn($e) => $e);
+ok($e->r['stage'] === 'dawn' && !$e->g['dead'] && $e->g['news']['kind'] === 'saved' && (array)$see(4)['hand']['known'] === [1 => true] && !(array)$see(5)['hand']['known'], 'doktor zachránil a detektív vie svoje');
+partySkip($c, $t);
+$night2 = fn() => array_map(fn($no) => $c::run($t, function ($e) use ($u, $no): void { $e->act($u[$no], ['action' => 'ready', 'hand' => $e->handId()]); }), [1, 2, 3, 4, 5, 6, 7]);
+$night2();
+$night([1 => 3, 2 => 3, 3 => 1, 4 => 1, 5 => 1, 6 => 1, 7 => 0]);
+$e = $c::run($t, fn($e) => $e);
+ok($e->r['stage'] === 'verdict' && isset($e->g['dead'][1]) && $e->g['news']['role'] === 'mafia', 'mesto vyhlasovalo mafiu');
+ok(rejected(fn() => Mafia::hush($t, $u[1])) && count((array)$see(1)['hand']['roles']) === 7 && $see(1)['legal'] === null, 'vyradený mlčí a vidí všetko');
+partySkip($c, $t);
+ok(!in_array(5, $see(3)['legal']['to'], true), 'doktor nechráni dvakrát po sebe toho istého');
+$night([2 => 4, 3 => 3, 4 => 2, 5 => 2, 6 => 2, 7 => 2]);
+partySkip($c, $t);
+partySkip($c, $t);
+$night([2 => 0, 3 => 2, 5 => 2, 6 => 2, 7 => 0]);
+$e = $c::run($t, fn($e) => $e);
+ok($e->r['stage'] === 'done' && $e->g['result']['win'] === [3, 4, 5, 6, 7] && array_sum($e->g['result']['won']) === 700, 'mesto vyhráva, delí sa aj s vyradenými');
+$c::close($t);
+$maf = fn($v) => $v['hand']['pick'] !== null ? null : ($v['legal']['do'] === 'day' ? ['ready'] : ($v['legal']['to'] ? ['pick', ['to' => $any($v['legal']['to'])]] : null));
+foreach ([4, 5, 7, 9] as $n) {
+    partyDone("mafia $n", partyPlay('mafia', $n, 0, $maf));
+}
+
+// ---- Kvíz
+$q = Otazky::all();
+ok(count($q) > 130 && !array_filter($q, fn($x) => count($x[1]) !== 4 || count(array_unique($x[1])) !== 4) && count(array_unique(array_column($q, 0))) === count($q), 'kvíz: otázok ' . count($q));
+[$t, $u, $c] = partyTable('kviz', 2);
+$e = $c::run($t, fn($e) => $e);
+$good = $e->g['good'];
+ok(!str_contains(json_encode($see(1)['hand']), 'good'), 'správnu odpoveď vopred nevidno');
+partyMove($c, $t, $u[1], 'pick', ['i' => $good]);
+ok(rejected(fn() => partyMove($c, $t, $u[1], 'pick', ['i' => $good])), 'odpoveď sa nemení');
+$e = partyMove($c, $t, $u[2], 'pick', ['i' => ($good + 1) % 4]);
+ok($e->g['pts'] === [1 => 10, 2 => 0] && $see(2)['hand']['shown']['good'] === $good, 'rýchla správna odpoveď má desať bodov');
+$c::close($t);
+partyDone('kvíz s botmi', partyPlay('kviz', 1, 5, fn($v) => ['pick', ['i' => 0]]));
+
+// ---- Magnát
+[$t, $u, $c] = partyTable('monopoly', 3);
+$set(['turn' => 1, 'cash' => [1 => 1000, 2 => 500, 3 => 60], 'own' => [1 => 1, 3 => 2, 23 => 1, 22 => 1], 'homes' => [22 => 1, 23 => 2]]);
+ok(rejected(fn() => partyMove($c, $t, $u[1], 'home', ['i' => 1])) && rejected(fn() => partyMove($c, $t, $u[1], 'home', ['i' => 23])), 'magnát: stavia sa iba na celej farbe a rovnomerne');
+$e = partyMove($c, $t, $u[1], 'home', ['i' => 22]);
+ok($e->g['homes'][22] === 2 && $e->g['cash'][1] === 1000 - 180, 'dom stojí polovicu ceny mesta');
+$e = partyMove($c, $t, $u[1], 'offer', ['i' => 3, 'sum' => 200]);
+ok($e->g['turn'] === 2 && $e->r['stage'] === 'offer', 'ponuka ide majiteľovi');
+$e = partyMove($c, $t, $u[2], 'yes');
+ok($e->g['own'][3] === 1 && $e->g['cash'][2] === 700 && $e->g['turn'] === 1 && rejected(fn() => partyMove($c, $t, $u[1], 'offer', ['i' => 3, 'sum' => 20])), 'obchod prebehne a ťah pokračuje');
+$rent = (fn(int $i) => $this->rent($i));
+ok($rent->call($e, 1) === 12 && $rent->call($e, 23) === 40 * 9, 'nájom za celú farbu a s domami');
+(fn() => $this->pay(2, 2000, 1))->call($e);
+ok($e->g['out'] === [2] && $e->g['cash'][2] === 0 && !in_array(2, $e->g['own'], true), 'kto nemá na zaplatenie, končí a mestá sa vrátia banke');
+$c::close($t);
+$mono = fn($v) => match ($v['legal']['do']) { 'buy' => ['buy'], 'offer' => [$any(['yes', 'no'])], default => (array)$v['legal']['sites'] ? ['home', ['i' => array_key_first((array)$v['legal']['sites'])]] : ['roll'] };
+foreach ([[1, 1, 60], [2, 4, 25], [1, 3, 10]] as [$h, $b, $goal]) {
+    partyDone('magnát s botmi', partyPlay('monopoly', $h, $b, $mono, ['goal' => $goal]));
+}
+
+// ---- Odchody, pauzy a náhradníci uprostred hry
+echo "Nové hry, odchody uprostred hry\n";
+foreach (Tables::PARTY as $kind) {
+    $trouble = null;
+    $bots = !defined(Tables::ROOMS[$kind] . '::BOTLESS');
+    for ($try = 0; $try < 6 && !$trouble; $try++) {
+        $class = Tables::ROOMS[$kind];
+        $n = max($class::MIN_SEATS + 1, min($class::MAX_SEATS, 4));
+        $n = min($n, $class::MAX_SEATS);
+        [$t, $u, $c] = partyTable($kind, $n, $try % 2 ? ['stake' => 0] : []);
+        try {
+            $steps = random_int(1, 40);
+            for ($i = 0; $i < $steps + 60; $i++) {
+                partySkip($c, $t);
+                $no = array_rand($u);
+                if ($i >= $steps && $i % 6 === 0) {
+                    $c::run($t, function ($e) use ($u, $no, $i): void {
+                        if (isset($e->seats[$no])) {
+                            $i % 4 ? $e->leave($u[$no]) : $e->sitOut($u[$no], (bool)random_int(0, 1));
+                        } else {
+                            $e->sit($u[$no], $no);
+                        }
+                    });
+                }
+                foreach ($u as $id) {
+                    $c::view($t, ['id' => $id, 'role' => 'player'], 0);
+                }
+            }
+        } catch (GameError $x) {
+            // odmietnuté sadnutie alebo pauza nie je chyba
+        } catch (Throwable $x) {
+            $trouble = get_class($x) . ' ' . $x->getMessage() . ' ' . basename($x->getFile()) . ':' . $x->getLine();
+        }
+        $c::close($t);
+        $sum = partyChips($u) - (int)Db::value("SELECT COALESCE(SUM(amount),0) FROM poker_game_ledger WHERE kind='level' AND user_id IN (" . implode(',', $u) . ')');
+        if ($sum !== 10000 * count($u) && $try % 2) {
+            $trouble = "žetóny $sum";
+        } elseif ($sum > 10000 * count($u)) {
+            $trouble = "pribudli žetóny $sum";
+        }
+    }
+    ok(!$trouble, $kind . ($trouble ? ": $trouble" : ''));
+}

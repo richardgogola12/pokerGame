@@ -66,7 +66,9 @@ trait RoomGame
         if ($pay && $human) {
             Wallet::take($uid, $pay, self::KIND, $this->t['id']);
         }
-        Db::insert('round_players', ['round_id' => $this->r['id'], 'user_id' => $uid, 'seat_no' => $no, 'paid' => $pay]);
+        // Kto počas dlhej hry bez žetónov odíde a vráti sa, má už v nej svoj riadok.
+        Db::run("INSERT INTO poker_game_round_players (round_id, user_id, seat_no, paid) VALUES (?,?,?,?)
+            ON DUPLICATE KEY UPDATE seat_no=VALUES(seat_no), paid=paid+VALUES(paid), won=0, note=''", [$this->r['id'], $uid, $no, $pay]);
         $this->g['players'][$no] = $uid;
         ksort($this->g['players']);
     }

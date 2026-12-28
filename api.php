@@ -180,6 +180,8 @@ if ($do === 'chat') {
     }
     if ($t['kind'] === 'kreslenie') {
         Kreslenie::hush($t['id'], $msg);
+    } elseif ($t['kind'] === 'mafia' && $kind === 'text') {
+        Mafia::hush($t['id'], $uid);
     }
     Db::insert('chat', ['table_id' => $t['id'], 'user_id' => $uid, 'kind' => $kind, 'message' => $msg, 'created_at' => time()]);
     Db::run('UPDATE poker_game_tables SET version=version+1 WHERE id=?', [$t['id']]);

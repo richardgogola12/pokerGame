@@ -220,7 +220,7 @@ final class Scrabble
     private function idle(int $no): void
     {
         $g = &$this->g;
-        if (++$g['idle'] >= 2 * count($g['players'])) {
+        if (++$g['idle'] >= max(6, 2 * count($g['players']))) {
             $this->finish(null);
         } else {
             $this->turn(self::after($no, $this->nos()));
@@ -313,7 +313,7 @@ final class Scrabble
         $wild = substr_count($rack, '?');
         $have = count_chars($rack, 1);
         $out = [];
-        $words = array_filter(array_map(strtoupper(...), array_keys(Slova::bots())), fn($w) => strlen($w) <= $longest);
+        $words = array_filter(array_map(strtoupper(...), [...array_keys(Slova::bots()), ...explode(' ', trim(self::SHORT))]), fn($w) => strlen($w) <= $longest);
         $t0 = hrtime(true);
         foreach ([1, $n] as $d) {
             for ($k = 0; $k < $n; $k++) {
