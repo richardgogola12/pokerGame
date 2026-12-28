@@ -37,11 +37,8 @@ Page::head($invited ? 'Pozvánka k stolu' : 'Prihlásenie', null, '', 'landing')
 <main class="container landing-grid">
   <section class="landing-show" aria-hidden="true">
     <div class="spread">
-      <div class="spread-poker" data-cards="Ks Qh As"></div>
-      <div class="spread-seven" data-seven="7c Hg Dz"></div>
-      <div class="spread-word" data-word="HR_ME"></div>
-      <div class="spread-sketch" data-sketch="1"></div>
-      <div class="spread-chips" data-chips="7685"></div>
+      <?php foreach (['poker', 'clovece', 'kreslenie', 'futbal', 'spion', 'obesenec'] as $g): ?><?= Guide::art($g) ?><?php endforeach ?>
+
     </div>
   </section>
   <section class="landing-form">

@@ -6,6 +6,26 @@
   const $inv = document.getElementById('invites');
   let last = '';
 
+  // Výber podľa počtu ľudí: hry, ktoré sa v toľkých nedajú hrať, sa schovajú. Druhé ťuknutie na to isté číslo ukáže zasa všetky.
+  const many = document.getElementById('howmany');
+  if (many) many.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const n = btn.getAttribute('aria-pressed') === 'true' ? 0 : +btn.value;
+    let left = 0;
+    for (const b of many.querySelectorAll('button')) b.setAttribute('aria-pressed', n === +b.value);
+    for (const s of document.querySelectorAll('.shelf')) {
+      let some = 0;
+      for (const g of s.querySelectorAll('.game')) { g.hidden = n > 0 && (n < +g.dataset.min || n > +g.dataset.max); some += !g.hidden; }
+      s.hidden = !some;
+      document.querySelector(`.shelf-nav .${s.id}`).hidden = !some;
+      left += some;
+    }
+    document.getElementById('howmany-note').textContent = !n ? '' : `${left} ${left === 1 ? 'hra' : left > 1 && left < 5 ? 'hry' : 'hier'} ${n === 1 ? 'pre jedného, súperov nahradia boti' : `pre ${n}${n === 8 ? ' a viac' : ''} hráčov`}.`;
+  });
+
+  const stakes = t => (t.game !== 'poker' ? (t.game === 'blackjack' ? 'Stávka od ' + num(t.entry) : t.entry ? 'Vklad ' + num(t.entry) + ' na každú hru' : 'Bez žetónov') : t.tour ? (t.entry ? 'Turnaj, vstup ' + num(t.entry) : 'Turnaj, vstup zadarmo') : `Blindy ${num(t.sb)}/${num(t.bb)}, vklad od ${num(t.min)}`) + (t.private ? ', súkromný' : '');
+
   function tableCard(t) {
     const wrap = h('div', 'mini-wrap', h('div', 'mini', h('b', '', t.game !== 'poker' ? (t.entry ? num(t.entry) : 'Voľná hra') : t.tour ? 'Turnaj' : `${num(t.sb)}/${num(t.bb)}`), h('span', '', t.running ? 'práve sa hrá' : `${t.players.length} z ${t.seats} miest`)));
     for (let i = 0; i < t.seats; i++) {
@@ -19,6 +39,12 @@
     }
     const a = h('a', 'tcard', wrap, h('h2', '', t.name),
       h('p', '', t.mine ? 'Tu sedíte, vrátiť sa k hre' : `${t.game !== 'poker' ? (t.game === 'blackjack' ? 'Stávka od ' + num(t.entry) : t.entry ? 'Vklad na každú hru' : 'Bez žetónov') : t.tour ? (t.entry ? 'Vstup ' + num(t.entry) : 'Vstup zadarmo') : `Vklad ${num(t.min)} až ${num(t.max)}`}${t.private ? ', súkromný' : ''}`));
+    a.href = 'table.php?t=' + encodeURIComponent(t.code);
+    return a;
+  }
+
+  function freeRow(t) {
+    const a = h('a', 'free-row', h('b', '', t.name), h('span', '', stakes(t)), h('span', 'free-seats', t.seats + (t.seats > 4 ? ' miest' : ' miesta')));
     a.href = 'table.php?t=' + encodeURIComponent(t.code);
     return a;
   }
@@ -54,7 +80,9 @@
       const key = JSON.stringify(d.tables);
       if (key !== last) {
         last = key;
-        box.replaceChildren(...(d.tables.length ? d.tables.map(tableCard)
+        // Hore stoly, pri ktorých niekto sedí, prázdne verejné stoly pod nimi v krátkom zozname.
+        const full = d.tables.filter(t => t.mine || t.players.length), free = d.tables.filter(t => !full.includes(t));
+        box.replaceChildren(...(d.tables.length ? [...full.map(tableCard), free.length ? h('section', 'free-list', h('h2', '', full.length ? 'Voľné stoly' : 'Nikto práve nehrá, sadnite si k voľnému stolu'), ...free.map(freeRow)) : '']
           : [h('div', 'empty', h('h2', '', 'Žiadny stôl zatiaľ nie je otvorený'), h('p', 'muted', 'Založte si vlastný a pošlite kamarátom odkaz.' + (document.querySelector('[name=bots]') ? ' Ak je vás málo, k stolu si pridáte botov.' : '')))]));
       }
     } catch (e) { if (e.game) say(e); }

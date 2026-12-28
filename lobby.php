@@ -12,9 +12,12 @@ if (!isset(Tables::GAMES[$game])) {
 <main class="container choose">
   <div id="invites"></div>
   <h1>Čo si dnes zahráte?</h1>
-  <div class="games">
-    <?php Guide::tiles($busy) ?>
-  </div>
+  <fieldset class="howmany" id="howmany">
+    <legend>Koľko vás bude hrať?</legend>
+    <?php foreach (range(1, 8) as $n): ?><button type="button" value="<?= $n ?>" aria-pressed="false"><?= $n === 8 ? '8+' : $n ?></button><?php endforeach ?>
+    <p id="howmany-note" role="status"></p>
+  </fieldset>
+  <?php Guide::tiles($busy) ?>
   <p class="muted">Žetóny, priateľov aj úroveň máte vo všetkých hrách spoločné.</p>
 </main>
     <?php
@@ -30,7 +33,7 @@ Page::head('Stoly', $user, 'lobby');
   <?php if ($update && $update['available']): ?>
   <div class="alert alert-info">Je dostupná nová verzia hry <?= e($update['version']) ?>. <a href="admin.php">Otvoriť správu</a></div>
   <?php endif ?>
-  <div class="page-head game-head <?= $game ?>">
+  <div class="page-head game-head <?= Guide::group($game) ?>">
     <?= Guide::art($game) ?>
     <h1><?= Tables::GAMES[$game] ?></h1>
     <div class="page-actions">

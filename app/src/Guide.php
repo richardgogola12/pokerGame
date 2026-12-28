@@ -5,33 +5,84 @@ defined('POKER') or exit;
 /** Texty o hrách: výber hry, zakladanie stola a pravidlá novších hier. */
 final class Guide
 {
-    /** Škatule na výbere hry: obrázok, veta pod názvom a počet hráčov. Farba škatule je v assets/css/site.css. */
+    /** Skupiny na výbere hry. Farba škatúľ skupiny je v assets/css/site.css. */
+    public const GROUPS = ['karty' => 'Karty', 'stolove' => 'Stolové hry', 'slova' => 'Slová a vedomosti', 'blaf' => 'Blafovanie', 'party' => 'Párty'];
+
+    /**
+     * Škatule na výbere hry v poradí, v akom sa ukážu: skupina, veta pod názvom, najmenej a najviac hráčov, či chýbajúcich nahradia boti.
+     * Obrázok je assets/img/hry/<hra>.png. Ukážu sa iba hry, ktoré sú v Tables::GAMES.
+     */
     private const TILES = [
-        'poker' => ['data-cards="Ks Qh As"', 'Texas Hold\'em o žetóny alebo turnaj', '2 až 9 hráčov'],
-        'faraon' => ['data-seven="7c Hg Dz"', 'Sedmové karty, kto prehrá kolo, má o kartu menej', '2 až 5 hráčov'],
-        'sedma' => ['data-seven="Ac 7z Tg"', 'Dvaja proti dvom, spoluhráč sedí oproti', '4 hráči'],
-        'blackjack' => ['data-cards="As Jh"', 'Celý stôl spolu proti krupiérovi', '1 až 6 hráčov'],
-        'obesenec' => ['data-word="O_ES_N_C"', 'Každý má svoju šibenicu a povraz pre súpera', '2 až 6 hráčov'],
-        'kreslenie' => ['data-sketch="1"', 'Jeden kreslí prstom, ostatní píšu, čo to je', '2 až 8 ľudí'],
-        'zolik' => ['data-cards="Qh Kh Ah"', 'Postupky a trojice, dlhšia pokojná hra', '2 až 4 hráči'],
-        'clovece' => ['data-emoji="🎲"', 'Hádžte, bežte do cieľa a vyhadzujte paradajkami', '2 až 4 hráči'],
-        'futbal' => ['data-emoji="💣"', 'Slovo na posledné písmeno, kým bomba nevybuchne', '2 až 8 hráčov'],
-        'spion' => ['data-emoji="🕵️"', 'Jeden nevie, kde ste, a blafuje', '3 až 8 ľudí'],
-        'mesto' => ['data-emoji="✏️"', 'Padne písmeno a všetci píšu naraz', '2 až 8 ľudí'],
+        'poker' => ['karty', 'Texas Hold\'em o žetóny alebo turnaj', 2, 9, true],
+        'zolik' => ['karty', 'Vykladajte postupky a trojice, kým vám neostane žiadna karta', 2, 4, true],
+        'uno' => ['karty', 'Priložte rovnakú farbu alebo číslo a zbavte sa kariet prví', 2, 8, true],
+        'prezident' => ['karty', 'Prebíjajte vyššou kartou. Kto skončí posledný, slúži prezidentovi', 3, 7, true],
+        'faraon' => ['karty', 'Sedmové karty. Kto prehrá kolo, má nabudúce o kartu menej', 2, 5, true],
+        'sedma' => ['karty', 'Dvaja proti dvom, spoluhráč sedí oproti vám', 4, 4, true],
+        'blackjack' => ['karty', 'Celý stôl spolu proti krupiérovi, cieľ je 21', 1, 6, true],
+        'clovece' => ['stolove', 'Hádžte kockou, bežte do cieľa a vyhadzujte súperov', 2, 4, true],
+        'monopoly' => ['stolove', 'Kupujte ulice, stavajte domy a vyberajte nájom', 2, 6, true],
+        'kocky' => ['stolove', 'Päť kociek, tri hody a čo najlepšia kombinácia', 2, 6, true],
+        'lodicky' => ['stolove', 'Schovajte svoje lode a potopte súperove', 2, 4, true],
+        'piskvorky' => ['stolove', 'Päť v rade na veľkej ploche, aj viacerí naraz', 2, 4, true],
+        'pexeso' => ['stolove', 'Otáčajte kartičky a hľadajte dvojice', 2, 6, true],
+        'scrabble' => ['slova', 'Skladajte slovenské slová z písmen na spoločnej ploche', 2, 4, true],
+        'obesenec' => ['slova', 'Hádajte slovo po písmenách, každý má svoju šibenicu', 2, 6, true],
+        'futbal' => ['slova', 'Slovo na posledné písmeno, kým bomba nevybuchne', 2, 8, true],
+        'mesto' => ['slova', 'Padne písmeno a všetci píšu naraz', 2, 8, false],
+        'kviz' => ['slova', 'Otázky na čas, rýchla správna odpoveď má viac bodov', 2, 8, true],
+        'spion' => ['blaf', 'Jeden z vás nevie, kde ste, a blafuje', 3, 8, false],
+        'mafia' => ['blaf', 'V noci mafia vyradí obeť, cez deň ju hľadáte hlasovaním', 4, 9, false],
+        'klamar' => ['blaf', 'Vymyslite k čudnému slovu falošný význam a nachytajte ostatných', 3, 8, false],
+        'pravdy' => ['blaf', 'Povedzte o sebe tri veci, ostatní hádajú, čo je lož', 2, 8, false],
+        'kreslenie' => ['party', 'Jeden kreslí prstom, ostatní píšu, čo to je', 2, 8, false],
+        'tabu' => ['party', 'Opíšte slovo tak, aby vám neušlo žiadne zo zakázaných', 2, 8, false],
+        'ktosom' => ['party', 'Na čele máte postavu, ktorú vidia všetci okrem vás', 2, 8, false],
+        'vety' => ['party', 'Doplňte vetu a hlasujte, čia je najvtipnejšia', 3, 8, false],
+        'postreh' => ['party', 'Kto prvý ťukne, keď sa obrazovka zmení na zelenú', 2, 8, true],
     ];
 
-    public static function art(string $game): string
+    /** Hry po skupinách, iba tie, ktoré sa už dajú hrať. @return array<string,list<string>> */
+    public static function groups(): array
     {
-        return '<span class="game-cards" ' . self::TILES[$game][0] . ' aria-hidden="true"></span>';
+        $out = array_fill_keys(array_keys(self::GROUPS), []);
+        foreach (self::TILES as $id => $tile) {
+            if (isset(Tables::GAMES[$id])) {
+                $out[$tile[0]][] = $id;
+            }
+        }
+        return array_filter($out);
+    }
+
+    public static function group(string $game): string
+    {
+        return self::TILES[$game][0];
+    }
+
+    public static function art(string $game, bool $lazy = false): string
+    {
+        return '<img class="game-art" src="' . Page::asset("img/hry/$game.png") . '" width="480" height="360" alt=""' . ($lazy ? ' loading="lazy" decoding="async"' : '') . '>';
     }
 
     public static function tiles(array $busy): void
     {
-        foreach (self::TILES as $id => $tile) {
-            $b = $busy[$id];
-            echo '<a class="game ' . $id . '" href="lobby.php?hra=' . $id . '">' . self::art($id)
-                . '<span class="game-text"><b>' . Tables::GAMES[$id] . '</b><span>' . $tile[1] . '</span><small>' . ($tile[2] ?? '') . '</small></span>'
-                . ($b['tables'] ? '<span class="game-open">' . ($b['people'] ? 'Pri stoloch: ' . $b['people'] : 'Otvorené stoly: ' . $b['tables']) . '</span>' : '') . '</a>';
+        $groups = self::groups();
+        echo '<nav class="shelf-nav" aria-label="Druhy hier">';
+        foreach ($groups as $group => $games) {
+            echo '<a class="' . $group . '" href="#' . $group . '">' . self::GROUPS[$group] . '</a>';
+        }
+        echo '</nav>';
+        $n = 0;
+        foreach ($groups as $group => $games) {
+            echo '<section class="shelf" id="' . $group . '" aria-labelledby="h-' . $group . '"><h2 id="h-' . $group . '">' . self::GROUPS[$group] . '</h2><div class="games">';
+            foreach ($games as $id) {
+                [, $about, $min, $max, $bots] = self::TILES[$id];
+                $b = $busy[$id];
+                echo '<a class="game ' . $group . '" href="lobby.php?hra=' . $id . '" data-min="' . ($bots ? 1 : $min) . '" data-max="' . $max . '">' . self::art($id, ++$n > 4)
+                    . '<span class="game-text"><b>' . Tables::GAMES[$id] . '</b><span>' . $about . '</span><small>' . ($min === $max ? $min : "$min až $max") . ($max > 4 ? ' hráčov' : ' hráči') . ($bots ? ', <span>aj s&nbsp;botmi</span>' : '') . '</small></span>'
+                    . ($b['people'] ? '<span class="game-open">Hrá sa: ' . $b['people'] . '</span>' : '') . '</a>';
+            }
+            echo '</div></section>';
         }
     }
 
