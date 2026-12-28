@@ -12,7 +12,7 @@ const Party = (() => {
   const others = () => S.seats.filter(s => s.inHand && s.no !== S.me.seat);
   const act = (action, more = {}) => G.send('act', { action, hand: S.hand.id, seq: S.hand.seq, ...more });
   /** Príkaz, ktorý platí celé kolo, aj keď sa medzitým zmenil ťah. */
-  const quick = (action, more = {}) => act(action, { seq: null, ...more });
+  const quick = (action, more = {}) => act(action, { seq: undefined, ...more });
   /** Prekreslí ovládanie, napríklad po otvorení podponuky. */
   const redraw = (p = panel) => { panel = p; drawn = ''; G.redraw(); };
   /** Prekreslí plochu a hlásenie po zmene, ktorá sa stala iba v prehliadači. */

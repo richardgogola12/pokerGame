@@ -100,6 +100,13 @@ final class Guide
             'futbal' => 'Kto má bombu, píše slovo na posledné písmeno predošlého a bomba letí ďalej. Komu vybuchne v ruke, príde o život. Posledný živý berie bank.',
             'spion' => 'Všetci poznajú tajné miesto, iba špión nie. Otázkami ho odhaľte skôr, než miesto uhádne. Treba aspoň troch ľudí, boti blafovať nevedia.',
             'mesto' => 'Padne písmeno a všetci naraz vypĺňajú okienka. Kto je hotový prvý, ostatných popoháňa. O sporných odpovediach sa hlasuje. Treba aspoň dvoch ľudí.',
+            'uno' => 'Prikladá sa karta rovnakej farby alebo rovnakého znaku. Kto sa zbaví všetkých kariet prvý, vyhráva kolo. Chýbajúcich hráčov nahradia boti.',
+            'prezident' => 'Prebíjajte vyššími kartami a zbavte sa ich čo najskôr. Kto skončí prvý, je v ďalšom kole prezident, posledný je otrok a odovzdá mu svoje najlepšie karty.',
+            'kocky' => 'Päť kociek, na každý ťah tri hody. Výsledok si zapíšete do jedného políčka hárku a vyhráva najvyšší súčet.',
+            'pexeso' => 'Otočte dve kartičky. Ak sú rovnaké, necháte si ich a idete znova. Vyhráva ten, kto nájde najviac dvojíc.',
+            'piskvorky' => 'Kto prvý spojí päť svojich znakov v rade, vyhráva. Na veľkej ploche môžu hrať naraz až štyria.',
+            'lodicky' => 'Rozmiestnite si lode a strieľajte na políčka súperov. Vyhráva ten, komu ako poslednému ostane aspoň jedna loď.',
+            'postreh' => 'Keď sa obrazovka zmení na zelenú, ťuknite čo najrýchlejšie. Hrá sa na body a bez žetónov, lebo rýchlosť závisí aj od telefónu.',
         ][$game] ?? '';
     }
 
@@ -326,6 +333,173 @@ final class Guide
   <p>Keď nestihnete ťah, hra hodí alebo potiahne za vás. <?= self::pause(Clovece::MAX_MISSED) ?> Kto odíde, tomu figúrky zmiznú z dráhy a príde o vklad. Ak ostane pri stole jediný hráč, vyhráva. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
   <?php
         self::pranks('Dostane ho ten, kto má na konci figúrky najďalej od cieľa.', '');
+    }
+
+    private static function uno(): void
+    {
+        ?>
+  <h1>Ako sa hrá Posledná karta</h1>
+  <?php Page::gameSwitch('rules.php', 'uno') ?>
+  <p>Hrá <?= Uno::MIN_SEATS ?> až <?= Uno::MAX_SEATS ?> hráčov so 108 kartami štyroch farieb. Každý dostane sedem kariet a kto sa zbaví všetkých prvý, vyhráva kolo.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Na kôpku priložte kartu rovnakej farby alebo rovnakého čísla či znaku, aký má vrchná karta. Divokú kartu môžete dať na všetko.</li>
+    <li>Kto nemá čo priložiť alebo nechce, potiahne si jednu kartu. Ak sa hodí, môže ju hneď priložiť, inak ide ďalší hráč.</li>
+  </ol>
+  <h2>Karty so zvláštnym účinkom</h2>
+  <dl class="moves">
+    <dt>Stojí</dt><dd>Ďalší hráč príde o ťah.</dd>
+    <dt>Zmena smeru</dt><dd>Hrá sa opačným smerom. Pri dvoch hráčoch súper stojí a idete znova.</dd>
+    <dt>+2</dt><dd>Ďalší hráč berie dve karty a príde o ťah.</dd>
+    <dt>Divoká</dt><dd>Vyberiete farbu, ktorá platí ďalej.</dd>
+    <dt>Divoká +4</dt><dd>Vyberiete farbu a ďalší hráč berie štyri karty a príde o ťah. Priložiť ju môžete, iba keď nemáte žiadnu kartu platnej farby.</dd>
+  </dl>
+  <p>Podľa nastavenia stola sa karty +2 a +4 môžu sčítavať. Kto má brať, môže priložiť ďalšiu +2 na +2 alebo +4 na ktorúkoľvek z nich a všetky karty potom berie až ten, kto už nemá čím odpovedať.</p>
+  <h2>Posledná karta!</h2>
+  <p>Skôr než priložíte predposlednú kartu, ťuknite na Ohlásiť poslednú. Ak na to zabudnete, môžete to ešte ohlásiť dodatočne, no kým to nespravíte, môže vás ktokoľvek nachytať a beriete dve karty. Čas na to je do ďalšej priloženej karty.</p>
+  <h2>Koniec hry</h2>
+  <p>Víťaz kola dostane body za karty, ktoré ostali ostatným: číslo má svoju hodnotu, karty so znakom 20 a divoké 50. Hrá sa na jedno kolo, do 200 alebo do 500 bodov, podľa nastavenia stola. Celkový víťaz berie bank.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto nestihne ťah, potiahne si kartu. <?= self::pause(Uno::MAX_MISSED) ?> Kto odíde, príde o vklad. Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function prezident(): void
+    {
+        ?>
+  <h1>Ako sa hrá Prezident</h1>
+  <?php Page::gameSwitch('rules.php', 'prezident') ?>
+  <p>Hrajú <?= Prezident::MIN_SEATS ?> až <?= Prezident::MAX_SEATS ?> hráči s 52 kartami, ktoré sa rozdajú všetky. Cieľom je zbaviť sa kariet čo najskôr. Najnižšia je trojka, nad esom je už iba dvojka.</p>
+  <h2>Štich</h2>
+  <ol>
+    <li>Prvý hráč vynesie jednu kartu alebo dve, tri či štyri rovnakej hodnoty. V prvom kole začína ten, kto má krížovú trojku, vyniesť však môže čokoľvek.</li>
+    <li>Ostatní po poradí prebíjajú rovnakým počtom kariet vyššej hodnoty alebo pasujú. Kto pasoval, čaká do konca štichu.</li>
+    <li>Keď už nikto neprebije, ten, kto dal posledné karty, vynáša znova.</li>
+    <li>Dvojka štich hneď ukončí, prebiť sa nedá.</li>
+  </ol>
+  <h2>Prezident a otrok</h2>
+  <p>Kto sa zbaví kariet prvý, je v ďalšom kole prezident. Posledný je otrok a hneď po rozdaní mu odovzdá svoje dve najlepšie karty. Prezident mu vráti dve, ktoré si sám vyberie. Od štyroch hráčov si predposledný s druhým takto vymenia jednu kartu. Kolo potom začína prezident.</p>
+  <h2>Body</h2>
+  <p>Posledný v kole nedostane nič, predposledný bod, ten pred ním dva a tak ďalej. Hrá sa na toľko kôl, koľko určil zakladateľ stola, a kto má na konci najviac bodov, berie bank. Pri zhode sa bank delí.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto nestihne ťah, pasuje, a keď vynáša, zahrá najnižšiu kartu. <?= self::pause(Prezident::MAX_MISSED) ?> Kto odíde, príde o vklad. Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function kocky(): void
+    {
+        ?>
+  <h1>Ako sa hrá Kocky</h1>
+  <?php Page::gameSwitch('rules.php', 'kocky') ?>
+  <p>Hrajú <?= Kocky::MIN_SEATS ?> až <?= Kocky::MAX_SEATS ?> hráči s piatimi kockami. Každý má svoj hárok a do každého políčka zapíše raz. Vyhráva najvyšší súčet.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Hoďte všetkými piatimi kockami.</li>
+    <li>Ťuknite na kocky, ktoré si chcete nechať, a hoďte ostatnými. Spolu máte tri hody, skončiť môžete aj skôr.</li>
+    <li>Výsledok zapíšte do jedného voľného políčka. Ak sa nikam nehodí, niektoré musíte obetovať za nula bodov.</li>
+  </ol>
+  <h2>Políčka</h2>
+  <dl class="moves">
+    <dt>Jednotky až šestky</dt><dd>Súčet kociek s daným číslom. Kto ich v tejto časti nazbiera aspoň 63, dostane 35 bodov navyše.</dd>
+    <dt>3 rovnaké</dt><dd>Aspoň tri rovnaké, ráta sa súčet všetkých kociek.</dd>
+    <dt>4 rovnaké</dt><dd>Aspoň štyri rovnaké, ráta sa súčet všetkých kociek.</dd>
+    <dt>Full house</dt><dd>Tri rovnaké a dve rovnaké, 25 bodov.</dd>
+    <dt>Malá postupka</dt><dd>Štyri čísla po sebe, 30 bodov.</dd>
+    <dt>Veľká postupka</dt><dd>Päť čísel po sebe, 40 bodov.</dd>
+    <dt>5 rovnakých</dt><dd>50 bodov.</dd>
+    <dt>Šanca</dt><dd>Súčet všetkých kociek, čokoľvek padne.</dd>
+  </dl>
+  <h2>Ďalších päť rovnakých</h2>
+  <p>Ak už máte za päť rovnakých zapísaných 50 bodov a padnú vám znova, dostanete 100 bodov navyše. Zapísať ich musíte k ich číslu. Keď je už toto políčko plné, platia vám ako full house alebo ktorákoľvek postupka.</p>
+  <p>V krátkej hre sa hrá iba na sedem náhodne vybraných políčok, pre všetkých rovnakých.</p>
+  <h2>Čas a odchod</h2>
+  <p>Keď nestihnete ťah, hra ho dohrá za vás. <?= self::pause(Kocky::MAX_MISSED) ?> Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function pexeso(): void
+    {
+        ?>
+  <h1>Ako sa hrá pexeso</h1>
+  <?php Page::gameSwitch('rules.php', 'pexeso') ?>
+  <p>Hrá <?= Pexeso::MIN_SEATS ?> až <?= Pexeso::MAX_SEATS ?> hráčov. Na stole leží 24, 36, 48 alebo 64 kartičiek obrázkom dole a každý obrázok je tam dvakrát.</p>
+  <h2>Ťah</h2>
+  <ol>
+    <li>Otočte dve kartičky. Vidia ich všetci pri stole.</li>
+    <li>Ak je na nich rovnaký obrázok, dvojica je vaša a idete znova.</li>
+    <li>Ak nie, kartičky sa otočia späť a ide ďalší hráč. Zapamätajte si, kde boli.</li>
+  </ol>
+  <h2>Koniec hry</h2>
+  <p>Hrá sa, kým nie sú nájdené všetky dvojice alebo kým už vedúceho nikto nemôže dobehnúť. Kto má dvojíc najviac, berie bank, pri zhode sa delí.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto nestihne ťah, ide ďalší. <?= self::pause(Pexeso::MAX_MISSED) ?> Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej dvojíc. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function piskvorky(): void
+    {
+        ?>
+  <h1>Ako sa hrá piškvorky</h1>
+  <?php Page::gameSwitch('rules.php', 'piskvorky') ?>
+  <p>Hrajú <?= Piskvorky::MIN_SEATS ?> až <?= Piskvorky::MAX_SEATS ?> hráči na ploche 15 krát 15 políčok, každý má svoj znak a farbu.</p>
+  <h2>Ťah</h2>
+  <p>Ťuknite na voľné políčko a ťah potvrďte. Pri dotyku tak znak nepoložíte omylom vedľa. Kto prvý spojí päť svojich znakov vodorovne, zvislo alebo šikmo, vyhráva kolo. Viac ako päť v rade platí tiež.</p>
+  <p>V nastavení stola sa dajú zvoliť aj štyri v rade. Hra je potom rýchlejšia a hodí sa najmä pre troch a štyroch.</p>
+  <h2>Koniec hry</h2>
+  <p>Hrá sa na jednu, dve alebo tri vyhrané kolá. Začína vždy niekto iný. Keď sa zaplní celá plocha, kolo je nerozhodné a hrá sa odznova. Ak sa to stane druhýkrát, vyhráva ten, kto má viac vyhraných kôl, a pri zhode sa bank delí.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto nestihne ťah, príde oň. <?= self::pause(Piskvorky::MAX_MISSED) ?> Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej výhier. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function lodicky(): void
+    {
+        ?>
+  <h1>Ako sa hrá lodičky</h1>
+  <?php Page::gameSwitch('rules.php', 'lodicky') ?>
+  <p>Hrajú <?= Lodicky::MIN_SEATS ?> až <?= Lodicky::MAX_SEATS ?> hráči, každý má vlastné more 10 krát 10 políčok a desať lodí. Súperi ich nevidia.</p>
+  <h2>Rozmiestnenie</h2>
+  <p>Máte jednu loď na štyri políčka, dve na tri, tri na dve a štyri na jedno. Lode sa nesmú dotýkať, ani rohom. Hra vám ich rozloží sama. Ak chcete loď presunúť, ťuknite na ňu a potom na nové miesto, tlačidlom ju otočíte. Rozloženie si môžete dať aj zamiešať. Na to je 75 sekúnd.</p>
+  <h2>Streľba</h2>
+  <ol>
+    <li>Pri viacerých súperoch si najprv vyberte, na koho strieľate.</li>
+    <li>Ťuknite na políčko a vystreľte.</li>
+    <li>Po zásahu strieľate znova, po vode ide ďalší hráč. V nastavení stola sa dá zvoliť, že sa hráči striedajú po každom výstrele.</li>
+    <li>Keď zasiahnete všetky políčka lode, je potopená a voda okolo nej sa vyznačí.</li>
+  </ol>
+  <h2>Koniec hry</h2>
+  <p>Kto príde o všetky lode, vypadáva. Posledný, komu nejaká ostala, berie bank.</p>
+  <h2>Čas a odchod</h2>
+  <p>Kto nestihne vystreliť, ide ďalší. <?= self::pause(Lodicky::MAX_MISSED) ?> Kto odíde, príde o vklad. Pri hre bez žetónov môžete miesto bota prevziať aj počas hry.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto mal v hre najmenej zásahov. Ak sú takí viacerí, nedostane ho nikto.', '');
+    }
+
+    private static function postreh(): void
+    {
+        ?>
+  <h1>Ako sa hrá Postreh</h1>
+  <?php Page::gameSwitch('rules.php', 'postreh') ?>
+  <p>Hrá <?= Postreh::MIN_SEATS ?> až <?= Postreh::MAX_SEATS ?> hráčov naraz. Čakáte na zelenú a kto ťukne prvý, má najviac bodov.</p>
+  <h2>Kolo</h2>
+  <ol>
+    <li>Obrazovka je červená. Čakajte, čas do zelenej je zakaždým iný.</li>
+    <li>Keď sa zmení na zelenú, ťuknite kamkoľvek na ňu.</li>
+    <li>Najrýchlejší dostane 3 body, druhý 2 a tretí 1.</li>
+    <li>Kto ťukne pred zelenou, príde o bod. Pod nulu sa klesnúť nedá.</li>
+  </ol>
+  <p>Podľa nastavenia stola môže najprv blysnúť žltá alebo modrá. Na tie neťukajte.</p>
+  <h2>Koniec hry</h2>
+  <p>Hrá sa 5, 10 alebo 15 kôl a vyhráva najviac bodov. Čas sa meria priamo vo vašom telefóne alebo počítači, takže pomalý internet neškodí. Hrá sa vždy bez žetónov.</p>
+  <h2>Prisadnutie a odchod</h2>
+  <p>Do hry bez žetónov sa dá pridať aj neskôr, začnete od ďalšieho kola. Kto neťukne v <?= Postreh::MAX_MISSED ?> kolách za sebou, dostane pauzu, kým sa nevráti.</p>
+  <?php
+        self::pranks('Dostane ho ten, kto má na konci najmenej bodov. Ak sú takí viacerí, nedostane ho nikto.', '');
     }
 
     private static function pause(int $n): string

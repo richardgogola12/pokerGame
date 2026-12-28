@@ -7,7 +7,7 @@ final class Tables
 {
     /** Hry, z ktorých si hráč vyberá. */
     public const GAMES = ['poker' => 'Poker', 'faraon' => 'Faraón', 'sedma' => 'Krížová sedma', 'blackjack' => 'Blackjack', 'obesenec' => 'Obesenec', 'kreslenie' => 'Kreslenie a hádanie', 'zolik' => 'Žolík', 'clovece' => 'Človeče, nehnevaj sa', 'futbal' => 'Slovný futbal s bombou', 'spion' => 'Kto je špión', 'mesto' => 'Meno, mesto, zviera, vec',
-        'uno' => 'Posledná karta', 'prezident' => 'Prezident', 'monopoly' => 'Magnát', 'kocky' => 'Kocky', 'pexeso' => 'Pexeso', 'piskvorky' => 'Piškvorky', 'lodicky' => 'Lodičky', 'scrabble' => 'Písmenká', 'kviz' => 'Kvíz', 'tabu' => 'Zakázané slová', 'ktosom' => 'Kto som', 'klamar' => 'Klamár', 'pravdy' => 'Dve pravdy a lož', 'mafia' => 'Mafia', 'vety' => 'Doplň vetu', 'postreh' => 'Postreh'];
+        'uno' => 'Posledná karta', 'prezident' => 'Prezident', 'kocky' => 'Kocky', 'pexeso' => 'Pexeso', 'piskvorky' => 'Piškvorky', 'lodicky' => 'Lodičky', 'postreh' => 'Postreh'];
     /** Názov hry v 4. páde („zahrať si …“). */
     public const WHAT = ['poker' => 'poker', 'faraon' => 'faraóna', 'sedma' => 'krížovú sedmu', 'blackjack' => 'blackjack', 'obesenec' => 'obesenca', 'kreslenie' => 'kreslenie a hádanie', 'zolik' => 'žolíka', 'clovece' => 'Človeče, nehnevaj sa', 'futbal' => 'slovný futbal s bombou', 'spion' => 'hru Kto je špión', 'mesto' => 'Meno, mesto, zviera, vec',
         'uno' => 'poslednú kartu', 'prezident' => 'prezidenta', 'monopoly' => 'magnáta', 'kocky' => 'kocky', 'pexeso' => 'pexeso', 'piskvorky' => 'piškvorky', 'lodicky' => 'lodičky', 'scrabble' => 'písmenká', 'kviz' => 'kvíz', 'tabu' => 'zakázané slová', 'ktosom' => 'hru Kto som', 'klamar' => 'klamára', 'pravdy' => 'Dve pravdy a lož', 'mafia' => 'mafiu', 'vety' => 'hru Doplň vetu', 'postreh' => 'postreh'];
@@ -23,6 +23,7 @@ final class Tables
     public const BOMB_EVERY = [0, 5, 10, 20];
     public const TURN_TIMES = [15, 20, 30, 60];
     private const IDLE_CLOSE = 1800;
+    private const PER_OWNER = 20;
 
     /** Overí nastavenia stola zo vstupu a vráti hodnoty stĺpcov. */
     public static function settings(array $in, string $kind): array
@@ -180,7 +181,7 @@ final class Tables
 
     public static function create(array $user, array $in): string
     {
-        $kind = is_string($in['kind'] ?? null) && ($in['kind'] === 'sng' || ($in['kind'] !== 'poker' && isset(self::GAMES[$in['kind']]))) ? $in['kind'] : 'cash';
+        $kind = is_string($in['kind'] ?? null) && ($in['kind'] === 'sng' || ($in['kind'] !== 'poker' && isset(self::GAMES[$in['kind']])) || (PHP_SAPI === 'cli' && isset(self::ROOMS[$in['kind'] ?? '']))) ? $in['kind'] : 'cash';
         $tour = $kind === 'sng';
         $row = self::settings($in, $kind);
         if (self::gameOf($kind) !== 'poker') {
@@ -196,8 +197,8 @@ final class Tables
                 'small_blind' => Engine::LEVELS[0], 'big_blind' => 2 * Engine::LEVELS[0],
             ];
         }
-        if ((int)Db::value('SELECT COUNT(*) FROM poker_game_tables WHERE owner_id=? AND is_open=1 AND finished_at=0', [$user['id']]) >= 5) {
-            throw new GameError('Môžete mať najviac päť otvorených stolov.');
+        if ((int)Db::value('SELECT COUNT(*) FROM poker_game_tables WHERE owner_id=? AND is_open=1 AND finished_at=0', [$user['id']]) >= self::PER_OWNER) {
+            throw new GameError('Môžete mať najviac ' . self::PER_OWNER . ' otvorených stolov. Niektorý najprv zatvorte.');
         }
         Security::throttle('create|' . $user['id'], 20, 3600);
         $code = Auth::randomCode(10);
@@ -236,7 +237,7 @@ final class Tables
     /** Hra, do ktorej druh stola patrí. */
     public static function gameOf(string $kind): string
     {
-        return isset(self::GAMES[$kind]) ? $kind : 'poker';
+        return isset(self::GAMES[$kind]) || isset(self::ROOMS[$kind]) ? $kind : 'poker';
     }
 
     /** Trieda, ktorá pri stole vedie hru. */
@@ -287,8 +288,8 @@ final class Tables
              FROM poker_game_tables t JOIN poker_game_users u ON u.id=t.owner_id
              WHERE t.is_open=1 AND t.finished_at=0 AND IF(t.kind IN (\'cash\',\'sng\'),\'poker\',t.kind)=? AND (t.is_private=0 OR t.owner_id=?
                 OR EXISTS (SELECT 1 FROM poker_game_members m WHERE m.table_id=t.id AND m.user_id=?))
-             ORDER BY t.active_at DESC LIMIT 60',
-            [$game, $user['id'], $user['id']]
+             ORDER BY EXISTS (SELECT 1 FROM poker_game_seats s WHERE s.table_id=t.id) DESC, t.owner_id=? DESC, t.active_at DESC LIMIT 60',
+            [$game, $user['id'], $user['id'], $user['id']]
         );
         $seats = [];
         if ($rows) {
@@ -308,19 +309,20 @@ final class Tables
         ], $rows);
     }
 
-    /** Opustené stoly dohrajú a zatvoria sa, žetóny sa vrátia hráčom. */
+    /** Opustené hry sa zrušia a žetóny sa vrátia hráčom. Súkromný stôl a turnaj sa pritom zatvoria, verejný stôl ostáva voľný pre ďalších. */
     private static function sweep(): void
     {
         $now = time();
         $stale = Db::all(
-            'SELECT t.id, t.kind FROM poker_game_tables t WHERE t.is_open=1 AND t.active_at<?
+            'SELECT t.id, t.kind, t.is_private FROM poker_game_tables t WHERE t.is_open=1 AND t.active_at<?
+             AND (t.is_private=1 OR t.kind=\'sng\' OR EXISTS (SELECT 1 FROM poker_game_seats x WHERE x.table_id=t.id))
              AND NOT EXISTS (SELECT 1 FROM poker_game_seats s JOIN poker_game_users u ON u.id=s.user_id
                              WHERE s.table_id=t.id AND u.is_bot=0 AND s.last_seen_at>=?) LIMIT 3',
             [$now - self::IDLE_CLOSE, $now - 300]
         );
         foreach ($stale as $t) {
             try {
-                self::engine($t)::close($t['id']);
+                self::engine($t)::close($t['id'], !$t['is_private'] && $t['kind'] !== 'sng');
                 Live::changed($t['id']);
             } catch (GameError) {
                 // Medzitým ho zatvoril niekto iný.

@@ -259,10 +259,10 @@ trait CardGame
         }
     }
 
-    /** Vráti vklady rozohranej hry a zatvorí stôl. */
-    public static function close(int $tableId): void
+    /** Vráti vklady rozohranej hry, uvoľní miesta a zatvorí stôl. S $keep ostane prázdny stôl otvorený. */
+    public static function close(int $tableId, bool $keep = false): void
     {
-        Db::tx(static function () use ($tableId): void {
+        Db::tx(static function () use ($tableId, $keep): void {
             $e = new self($tableId);
             if ($e->r && $e->r['stage'] !== 'done') {
                 $e->cancel();
@@ -275,7 +275,7 @@ trait CardGame
                 $e->removeSeat($no);
             }
             Db::run('DELETE FROM poker_game_queue WHERE table_id=?', [$tableId]);
-            $e->t['is_open'] = 0;
+            $e->t['is_open'] = $keep ? 1 : 0;
             $e->changed = true;
             $e->save();
         });

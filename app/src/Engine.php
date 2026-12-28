@@ -1332,10 +1332,10 @@ final class Engine
         }
     }
 
-    /** Zruší rozohranú hru, vráti vklady a zatvorí stôl. */
-    public static function close(int $tableId): void
+    /** Zruší rozohranú hru, vráti vklady a zatvorí stôl. S $keep ostane prázdny stôl otvorený. */
+    public static function close(int $tableId, bool $keep = false): void
     {
-        Db::tx(static function () use ($tableId): void {
+        Db::tx(static function () use ($tableId, $keep): void {
             $e = new self($tableId);
             if ($e->h && $e->h['stage'] !== 'done') {
                 foreach ($e->isTournament() ? [] : $e->hp as $no => $p) {
@@ -1358,7 +1358,7 @@ final class Engine
                 $e->removeSeat($no);
             }
             Db::run('DELETE FROM poker_game_queue WHERE table_id=?', [$tableId]);
-            $e->t['is_open'] = 0;
+            $e->t['is_open'] = $keep ? 1 : 0;
             $e->changed = true;
             $e->save();
         });

@@ -125,12 +125,13 @@ final class Friends
 
     public static function invitesFor(int $userId): array
     {
-        return Db::all(
+        $rows = Db::all(
             'SELECT i.id, t.code, t.name, t.kind, u.username AS sender, u.avatar FROM poker_game_invites i
              JOIN poker_game_tables t ON t.id=i.table_id JOIN poker_game_users u ON u.id=i.from_id
              WHERE i.to_id=? AND i.created_at>? AND t.is_open=1 AND t.finished_at=0
              AND NOT EXISTS (SELECT 1 FROM poker_game_seats s WHERE s.table_id=t.id AND s.user_id=i.to_id)
              ORDER BY i.id DESC LIMIT 5', [$userId, time() - 7200]
         );
+        return array_map(static fn($i) => $i + ['what' => Tables::WHAT[Tables::gameOf($i['kind'])]], $rows);
     }
 }
