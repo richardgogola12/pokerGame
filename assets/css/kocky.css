@@ -8,3 +8,4 @@
 .score-who{margin:0;color:var(--cream);font-weight:700}
 @container (max-height:330px){.score{gap:.12rem .3rem}.score button,.score .sum{font-size:.86rem}.score b{font-size:1rem}.score-who{display:none}.dice5{min-height:44px}.score button,.score .sum{min-height:calc((100cqh - 58px)/7 - 3px)}}
 .at-kocky .controls{min-height:calc(86px + var(--under))}
+@media(orientation:portrait) and (max-width:600px) and (max-height:740px){.score .sum{padding-left:3.1rem;font-size:.9rem}}
