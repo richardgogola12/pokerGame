@@ -4,3 +4,4 @@
 !/app/storage/.htaccess
 !/app/storage/index.html
 *.zip
+__pycache__/
