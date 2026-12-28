@@ -8,13 +8,11 @@ final class Page
     public const SITE = 'Hry s kamarátmi';
     private static bool $atTable = false;
 
-    /** Názvy všetkých hier vo vete: Poker, faraón, … a žolík. */
+    /** Čo sa tu dá hrať, jednou vetou. */
     public static function gamesList(): string
     {
-        $names = array_map(static fn($g) => mb_strtolower($g), array_values(Tables::GAMES));
-        $last = array_pop($names);
-        $text = implode(', ', $names) . ' a ' . $last;
-        return mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1);
+        $n = count(Tables::GAMES);
+        return $n . ($n > 4 ? ' hier' : ' hry') . ' pre partiu: karty, stolové hry, slová, blafovanie aj kreslenie';
     }
 
     public static function asset(string $path): string
@@ -41,11 +39,15 @@ final class Page
 
     public static function gameSwitch(string $page, string $game): void
     {
-        echo '<nav class="game-switch" aria-label="Hra">';
-        foreach (Tables::GAMES as $id => $label) {
-            echo '<a href="' . $page . '?hra=' . $id . '"' . ($id === $game ? ' aria-current="page"' : '') . '>' . $label . '</a>';
+        echo '<form class="pick-game" action="' . $page . '"><label for="pick-game">Hra</label><select class="form-select" id="pick-game" name="hra">';
+        foreach (Guide::groups() as $group => $games) {
+            echo '<optgroup label="' . Guide::GROUPS[$group] . '">';
+            foreach ($games as $id) {
+                echo '<option value="' . $id . '"' . ($id === $game ? ' selected' : '') . '>' . Tables::GAMES[$id] . '</option>';
+            }
+            echo '</optgroup>';
         }
-        echo '</nav>';
+        echo '</select><noscript><button class="btn btn-primary">Ukázať</button></noscript></form>';
     }
 
     public static function avatar(string $id): string

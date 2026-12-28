@@ -35,7 +35,7 @@ Poker, faraón, krížová sedma, blackjack, žolík, obesenec a kreslenie pre v
 
 ## Vzhľad
 
-Herné stoly majú štýly v `assets/css/app.css`, stránky okolo nich (prihlásenie, výber hry, ponuka, rebríček) navyše v `assets/css/site.css`. Vzor modrotlače, bordúru a zdroje ikon kreslí `tools/modrotlac.py`. Nová hra potrebuje riadok v `Guide::TILES` a farbu škatule v `site.css`.
+Herné stoly majú štýly v `assets/css/app.css`, stránky okolo nich (prihlásenie, výber hry, ponuka, rebríček) navyše v `assets/css/site.css`. Vzor modrotlače, bordúru a zdroje ikon kreslí `tools/modrotlac.py`. Nová hra potrebuje riadok v `Guide::TILES` (skupina, veta, počet hráčov) a obrázok `assets/img/hry/<hra>.png`, ktorý sa renderuje v `tools/hry`.
 
 ## Inštalácia
 
